@@ -8,6 +8,7 @@ import { useStore } from './store'
 import * as Icon from './icons'
 import { DEFAULT_LIST_ID, fromLocalStamp, toLocalStamp } from './store/reminders'
 import { spaceFolderId, type IdeaCard, type PageId, type Reminder } from './types'
+import { companionFits, roomPage, setPane, type PaneId } from './companion/state'
 
 type Kind = 'notes' | 'reminders' | 'ideas'
 const KINDS: { id: Kind; one: string; many: string; hint: string; icon: JSX.Element }[] = [
@@ -23,14 +24,14 @@ function lastType(): Kind {
 
 /** The next whole hour, for a reminder written with no time said (same rule as Reminders' Today list). Late at
  *  night that hour is already tomorrow, so it becomes 23:59 today and the reminder still lands on Today. */
-function nextHour(now: Date): string {
+export function nextHour(now: Date): string {
   const d = new Date(now); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1)
   if (d.getDate() !== now.getDate()) d.setTime(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59).getTime())
   return toLocalStamp(d)
 }
 
 /** First free spot on the board, the same rule the Claude connector uses. */
-function freeSpot(board: IdeaCard[]): { x: number; y: number } {
+export function freeSpot(board: IdeaCard[]): { x: number; y: number } {
   const taken = (x: number, y: number) => board.some((c) => Math.abs(c.x - x) < 200 && Math.abs(c.y - y) < 160)
   let x = 40, y = 40
   for (let i = 0; i < 200 && taken(x, y); i++) { x = 40 + (i % 6) * 240; y = 40 + Math.floor(i / 6) * 200 }
@@ -86,7 +87,12 @@ export function CapturePanel({ page, setPage }: { page: PageId; setPage: (p: Pag
     setText('')
     input.current?.focus()
   }
-  const go = (p: PageId) => { setOpen(false); setPage(p) }
+  /* Beside the page when there is room for a companion (his pick, 2026-11-28), a full page otherwise. */
+  const go = (k: Kind) => {
+    setOpen(false)
+    if (companionFits() && !roomPage(page)) setPane(k as PaneId)
+    else setPage(k)
+  }
   const cur = KINDS.find((k) => k.id === kind)!
 
   return (

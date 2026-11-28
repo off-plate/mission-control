@@ -1,0 +1,68 @@
+/* THE COMPANION PANE (his pick, 2026-11-28, from three navigation models: "Side pane, one main page, a companion
+   beside it"). The page you are on stays; Jarvis, today's habits, Reminders, Notes and Ideas open beside it from a
+   rail on the right edge, so a tool no longer replaces the page. The Zone and the full Jarvis room are rooms of
+   their own and have no companion. Desktop only: a window under 900px has neither rail nor pane. */
+import { useEffect } from 'react'
+import * as Icon from './icons'
+import { HabitsPane, IdeasPane, JarvisPane, NotesPane, RemindersPane } from './companion/panes'
+import { PANE_PAGE, PANE_TITLE, PANE_W, RAIL_W, setPane, useCompanionOn, usePane, type PaneId } from './companion/state'
+import type { PageId } from './types'
+
+const LIFE: { id: PaneId; label: string; icon: JSX.Element }[] = [
+  { id: 'jarvis', label: 'Jarvis', icon: <Icon.Waveform size={16} /> },
+  { id: 'habits', label: 'Habits', icon: <Icon.TabHabits size={16} /> },
+  { id: 'reminders', label: 'Reminders', icon: <Icon.DockChecklist size={16} /> },
+  { id: 'notes', label: 'Notes', icon: <Icon.DockNote size={16} /> },
+  { id: 'ideas', label: 'Ideas', icon: <Icon.DockBulb size={16} /> },
+]
+/* Business has no habits, reminders or ideas of its own to keep beside the page. */
+const BIZ = LIFE.filter((p) => p.id === 'jarvis' || p.id === 'notes')
+
+export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (p: PageId) => void; biz: boolean }) {
+  const on = useCompanionOn(page)
+  const stored = usePane()
+  const rail = biz ? BIZ : LIFE
+  const pane = on && stored && rail.some((r) => r.id === stored) ? stored : null
+
+  /* The floating menu and its notices step left of the rail and the pane instead of sitting on them. */
+  useEffect(() => {
+    document.documentElement.style.setProperty('--cp-w', on ? `${RAIL_W + (pane ? PANE_W : 0)}px` : '0px')
+    return () => { document.documentElement.style.removeProperty('--cp-w') }
+  }, [on, pane])
+  useEffect(() => {
+    if (!pane) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target instanceof HTMLElement && e.target.closest('input, textarea'))) setPane(null) }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [pane])
+
+  if (!on) return null
+  return (
+    <aside className="cp" aria-label="Companions">
+      {pane && (
+        <section className="cp-pane" aria-label={PANE_TITLE[pane]}>
+          <header className="cp-head">
+            <h2 className="cp-title">{PANE_TITLE[pane]}</h2>
+            <button className="cp-link" onClick={() => setPage(PANE_PAGE[pane])}>Open full page</button>
+            <button className="cp-link" onClick={() => setPane(null)} aria-label="Close the pane">Close</button>
+          </header>
+          <div className="cp-body">
+            {pane === 'jarvis' && <JarvisPane setPage={setPage} />}
+            {pane === 'habits' && <HabitsPane setPage={setPage} />}
+            {pane === 'reminders' && <RemindersPane />}
+            {pane === 'notes' && <NotesPane setPage={setPage} />}
+            {pane === 'ideas' && <IdeasPane />}
+          </div>
+        </section>
+      )}
+      <nav className="cp-rail" aria-label="Open beside the page">
+        {rail.map((r) => (
+          <button key={r.id} className={`btn btn-ghost btn-sq${pane === r.id ? ' is-on' : ''}`} onClick={() => setPane(pane === r.id ? null : r.id)} aria-pressed={pane === r.id} aria-label={PANE_TITLE[r.id]} title={PANE_TITLE[r.id]}>
+            {r.icon}
+            <span className="btn-sq-label">{r.label}</span>
+          </button>
+        ))}
+      </nav>
+    </aside>
+  )
+}

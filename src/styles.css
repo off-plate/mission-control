@@ -13340,3 +13340,53 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .capture-n { margin-left: auto; font-weight: 600; font-size: 13px; color: #5F5A4E; }
 .capture-n b { color: var(--accent-text); font-weight: 800; }
 .is-hud .capture-panel { background: #0E171E; border-color: rgba(77,219,235,.38); }
+
+/* ---------- Companion pane (side pane beside the page) ---------- */
+.work { display: flex; align-items: flex-start; }
+.work > main { flex: 1; min-width: 0; }
+.cp { position: sticky; top: var(--top-h, 70px); height: calc(100vh - var(--top-h, 70px)); display: flex; flex: none; z-index: 20; }
+.cp-pane { width: 440px; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--hairline); }
+.cp-head { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--hairline); flex: none; }
+.cp-title { margin: 0 auto 0 0; font: 800 16px var(--font-display); letter-spacing: -0.01em; }
+.cp-link { font: 700 12.5px var(--font-body); color: var(--muted); padding: 7px 9px; border-radius: 8px; }
+.cp-link:hover { background: var(--paper-2, #F0EDE6); color: var(--ink); }
+.cp-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 20px; }
+.cp-rail { width: 62px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-left: 1px solid var(--hairline); background: var(--bg); }
+.cp-rail .btn-sq { width: 54px; height: 46px; min-height: 46px; padding: 0; justify-content: center; flex-direction: column; gap: 3px; border-color: transparent; }
+.cp-rail .btn-sq.is-on { border-color: var(--accent-text); background: var(--surface); }
+.cp-add { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid rgba(18,16,12,.22); border-radius: 10px; background: var(--bg); color: var(--muted); margin-bottom: 10px; }
+.cp-add:focus-within { border-color: var(--accent); }
+.cp-add input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 500 14px var(--font-body); color: var(--ink); }
+.cp-h { display: flex; align-items: center; gap: 8px; margin: 16px 2px 4px; font: 700 11px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cp-h.first { margin-top: 4px; }
+.cp-h span { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.cp-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.cp-row { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--hairline); }
+.cp-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid rgba(18,16,12,.35); display: grid; place-items: center; color: #fff; }
+.cp-check:hover { border-color: var(--accent); }
+.cp-check.is-on { background: var(--progress, #1E7A4A); border-color: var(--progress, #1E7A4A); }
+.cp-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(18,16,12,.18); }
+.cp-main { min-width: 0; display: grid; }
+.cp-main b { font: 600 14.5px var(--font-body); overflow-wrap: anywhere; }
+.cp-main small, .cp-note small { font: 500 12px var(--font-body); color: var(--muted); }
+.cp-empty { margin: 14px 4px; color: var(--muted); font: 500 14px var(--font-body); }
+.cp-bar { display: flex; gap: 8px; margin-bottom: 8px; }
+.cp-search { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid rgba(18,16,12,.22); border-radius: 10px; background: var(--bg); font: 500 14px var(--font-body); color: var(--ink); outline: none; }
+.cp-search:focus { border-color: var(--accent); }
+.cp-new { width: 42px; height: 42px; }
+.cp-note { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 4px; border-bottom: 1px solid var(--hairline); border-radius: 0; }
+.cp-note:hover { background: var(--paper-2, #F0EDE6); }
+.cp-note b { font: 600 14.5px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-more { display: block; margin: 14px 4px 0; font: 600 13px var(--font-body); color: var(--accent-text); text-align: left; }
+.cp-more:hover { text-decoration: underline; }
+.cp-jarvis { margin: -12px -14px -20px; min-height: 100%; }
+/* The floating menu steps left of the rail and the pane. */
+.dock, .dock-notify { right: calc(20px + var(--cp-w, 0px)); }
+
+/* The pages answer to the window's width, not to the room left beside the pane, so while a pane is open Plan takes the
+   same two- and one-column layouts it takes in a narrower window (the pane and rail take 502px). */
+@media (max-width: 1682px) {
+  .work:has(.cp-pane) .pf-grid { grid-template-columns: minmax(240px, 270px) minmax(0, 1fr); }
+  .work:has(.cp-pane) .pf-pool { grid-column: 1 / -1; }
+}
+@media (max-width: 1362px) { .work:has(.cp-pane) .pf-grid { grid-template-columns: minmax(0, 1fr); } }

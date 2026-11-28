@@ -5,14 +5,13 @@ import type { LastWrite, Tomb } from '../sync-merge'
 import type { Undoable } from './undo'
 import type { IdeaBoardSlice } from './ideaboard'
 import type { RemindersSlice } from './reminders'
-import type { PromptsSlice } from './prompts'
 import type { PeopleSlice } from './people'
 import type { ProspectsSlice } from './prospects'
 import type { InvoicesSlice } from './invoices'
 import type { GymSlice } from './gym'
 import type {
   ViewId, FocusSession, HabitSlip, HabitTick, RoutineDone, StepEntry, StepTick, RoutineCadence,
-  AssistantEntry, CoachSession, DayTaskLog, Goal, Idea, IdeaCard, Reminder, ReminderList, PromptItem,
+  AssistantEntry, CoachSession, DayTaskLog, Goal, Idea, IdeaCard, Reminder, ReminderList,
   Person, PersonBond, PersonContact, Prospect, GymGoal, Invoice, InvoiceClient, InvoiceProfile,
   Note, NoteFolder, Routine, HabitDef, LedgerEntry, PageId, PlanState, Project, ReviewState, SpaceId, Task,
 } from '../types'
@@ -102,8 +101,8 @@ export interface PersistedState {
   ideaBoard?: IdeaCard[]
   reminders?: Reminder[]
   reminderLists?: ReminderList[]
-  /** Prompts waiting for the Claude usage window. */
-  prompts?: PromptItem[]
+  /** Saved prompts from the removed Prompts page, carried untouched so they are never lost. */
+  prompts?: unknown[]
   /** The People page: who, who knows whom, and every logged contact. */
   people?: Person[]
   personBonds?: PersonBond[]
@@ -163,11 +162,6 @@ export interface Store extends PersistedState {
   setReels: (list: string[]) => void
   tunes: string[]
   setTunes: (list: string[]) => void
-  prompts: PromptItem[]
-  addPrompt: PromptsSlice['addPrompt']
-  updatePrompt: PromptsSlice['updatePrompt']
-  setPromptSent: PromptsSlice['setPromptSent']
-  deletePrompt: PromptsSlice['deletePrompt']
   ideaBoard: IdeaCard[]
   addIdeaCard: IdeaBoardSlice['addIdeaCard']
   updateIdeaCard: IdeaBoardSlice['updateIdeaCard']

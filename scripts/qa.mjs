@@ -377,20 +377,19 @@ await step('the menu is five tabs, and what left it is reachable from the header
      Goals) and navFor() appends Calendar to every workspace (App.tsx), so the
      rendered row has always been one longer than the array. The count here
      was written against the array and had been red since 2026-09-04. */
-  await fresh('today')
+  await fresh('plan')
   const tabs = await page.locator('.nav-tab').allInnerTexts()
   /* FOUR since 2026-09-15: Projects moved under Plan (a hover list), on his
      instruction. Today, Plan, Habits & Goals, Calendar. */
-  if (tabs.length !== 4) throw new Error(`${tabs.length} tabs: ${tabs.join(', ')}`)
+  if (tabs.length !== 2) throw new Error(`${tabs.length} tabs: ${tabs.join(', ')}`)
   if (tabs.some((t) => /projects/i.test(t))) throw new Error('Projects is still a tab; it lives under Plan now')
-  if (!tabs.some((t) => /calendar/i.test(t))) throw new Error(`Calendar is not in the row: ${tabs.join(', ')}`)
+  if (tabs.some((t) => /calendar/i.test(t))) throw new Error(`Calendar is back in the row: ${tabs.join(', ')}`)
   if (tabs.some((t) => /apps/i.test(t))) throw new Error('Apps is still a tab')
   if (!tabs.some((t) => /habits & goals/i.test(t))) throw new Error(`no merged tab: ${tabs.join(', ')}`)
   if (tabs.filter((t) => /goals/i.test(t)).length !== 1) throw new Error('Goals is still a tab of its own')
   if (tabs.some((t) => /routines/i.test(t))) throw new Error('Routines is still a tab')
   /* Calendar IS in this list now, in Personal like everywhere else. The
      calendar test below owns that rule. */
-  if (!tabs.some((t) => /calendar/i.test(t))) throw new Error('Calendar is not a tab')
   for (const gone of ['Avoidance', 'Assistant', 'Notes', 'Focus', 'Money', 'Reflect', 'Achievements', 'Timeline', "Why's", 'Why']) {
     if (tabs.includes(gone)) throw new Error(`${gone} is still a tab`)
   }
@@ -409,13 +408,16 @@ await step('the menu is five tabs, and what left it is reachable from the header
      and Ideas. Apps and Settings live in the dock's More instead. */
   const topRight = page.locator('.topbar-right')
   /* Jar and Bills joined the top right, out of the dock (2026-09-27). */
-  for (const want of ['Jar', 'Notes', 'Ideas', 'People', 'Bills']) {
+  /* Notes, Ideas and Reminders became one Capture door (2026-11-28, his pick). Bills left the header for the floating button on 2026-11-07. */
+  for (const want of ['Jar', 'Capture', 'People']) {
     if (!(await topRight.getByRole('button', { name: want, exact: true }).count())) throw new Error(`${want} is not in the top right`)
+  }
+  for (const gone of ['Notes', 'Ideas', 'Reminders']) {
+    if (await topRight.getByRole('button', { name: gone, exact: true }).count()) throw new Error(`${gone} is back as its own header button; it lives in Capture`)
   }
   const order = await topRight.locator('.btn-sq-label').allInnerTexts()
   const idx = (n) => order.indexOf(n)
-  if (!(idx('Jarvis') < idx('Jar') && idx('Jar') < idx('Notes'))) throw new Error(`Jar is not between Jarvis and Notes (${order.join(', ')})`)
-  if (!(idx('People') < idx('Bills'))) throw new Error(`Bills is not after People (${order.join(', ')})`)
+  if (!(idx('Jarvis') < idx('Jar') && idx('Jar') < idx('Capture') && idx('Capture') < idx('People'))) throw new Error(`header order is wrong (${order.join(', ')})`)
   if (await topRight.getByRole('button', { name: 'Apps', exact: true }).count()) throw new Error('Apps is still in the header')
   if (await topRight.getByRole('button', { name: /^Settings/ }).count()) throw new Error('Settings is still in the header')
   const dockOpen = page.getByRole('button', { name: 'Open quick tools' })
@@ -430,12 +432,12 @@ await step('the menu is five tabs, and what left it is reachable from the header
   const moreLabels = await page.locator('.dock-more-cell').allInnerTexts()
   const allLabels = [...dockLabels, ...moreLabels]
   /* His apps sit in More as themselves (2026-09-16), not behind a second
-     "Apps" page one more tap away -- Challengers and Nexus stand in for the
+     "Apps" page one more tap away -- Nexus stands in for the
      whole APPS list here. */
   /* JARVIS left the dock for the header, beside the Zone (2026-10-04). */
   if (allLabels.some((l) => l.trim() === 'Assistant')) throw new Error(`the assistant is still in the dock (${allLabels.join(', ')})`)
   if (!(await page.getByRole('button', { name: 'JARVIS, the assistant' }).count())) throw new Error('JARVIS has no header button')
-  for (const want of ['Challengers', 'Nexus', 'Settings']) {
+  for (const want of ['Nexus', 'Settings']) {
     if (!allLabels.some((l) => l.trim() === want || l.trim().startsWith(want))) throw new Error(`${want} is not in the dock (${allLabels.join(', ')})`)
   }
   if (allLabels.some((l) => l.trim() === 'Apps')) throw new Error(`Apps is still its own grid cell (${allLabels.join(', ')})`)
@@ -443,7 +445,7 @@ await step('the menu is five tabs, and what left it is reachable from the header
   for (const gone of ['Note', 'Ideas', 'Health', 'Bills', 'Cookie Jar', 'Jar']) {
     if (allLabels.some((l) => l.trim() === gone || l.trim().startsWith(`${gone}\n`))) throw new Error(`${gone} is still in the dock (${allLabels.join(', ')})`)
   }
-  await fresh('today')
+  await fresh('plan')
   await dockOpen.click(); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Close quick tools' }).click(); await page.waitForTimeout(400)
   /* The FAB sits fixed bottom-right; the cursor is still resting there right
@@ -470,7 +472,7 @@ await step('the menu is five tabs, and what left it is reachable from the header
   if (!(await page.locator('.tl-why').count())) throw new Error('#/timeline did not render the Timeline page')
 })
 await step('projects: hovering Plan lists them, and All projects opens the directory', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.locator('.topbar-left').hover(); await page.waitForTimeout(350)
   await page.locator('.nav-tab', { hasText: /^Plan$/ }).hover(); await page.waitForTimeout(450)
   const menu = page.locator('.projnav-menu.is-open')
@@ -481,15 +483,28 @@ await step('projects: hovering Plan lists them, and All projects opens the direc
   const lit = await page.locator('.nav-tab[aria-current="page"]').allInnerTexts()
   if (lit.map((t) => t.trim().toLowerCase()).join() !== 'plan') throw new Error(`the project directory lights ${lit.join(', ') || 'no tab'}, not Plan`)
 })
-await step('Notes and Ideas open from the top right, and the dock Focus row opens Focus', async () => {
-  /* His instruction (2026-09-15): Notes and Ideas live in the top right as
-     icon buttons, so they left the floating dock. */
-  await fresh('today')
+await step('Capture opens Notes, Reminders and Ideas and adds to each, and the dock Focus row opens Focus', async () => {
+  /* One header door for the three pages (his pick, 2026-11-28): a field with a type, and three rows that open the pages. */
+  await fresh('plan')
   const topRight = page.locator('.topbar-right')
-  await topRight.getByRole('button', { name: 'Notes', exact: true }).click(); await page.waitForTimeout(500)
-  if (!(await page.locator('.nt-app').count())) throw new Error('the Notes button did not open the Notes page')
-  await topRight.getByRole('button', { name: 'Ideas', exact: true }).click(); await page.waitForTimeout(600)
-  if (!(await page.locator('.ib-board').count())) throw new Error('the Ideas button did not open the Ideas board')
+  const open = async () => { await topRight.getByRole('button', { name: 'Capture', exact: true }).click(); await page.waitForTimeout(300) }
+  await open()
+  if ((await page.evaluate(() => document.activeElement?.id)) !== 'capture-input') throw new Error('the field is not focused when Capture opens')
+  for (const [kind, said] of [['Note', 'Note started.'], ['Reminder', 'Reminder added for today'], ['Idea', 'Idea parked.']]) {
+    await page.locator('.capture-chips button', { hasText: kind }).click()
+    await page.locator('#capture-input').fill(`Gate capture ${kind}`); await page.locator('#capture-input').press('Enter'); await page.waitForTimeout(250)
+    if (!(await page.locator('.capture-said').innerText()).startsWith(said)) throw new Error(`${kind} did not confirm: ${await page.locator('.capture-said').innerText()}`)
+  }
+  const due = await page.locator('.capture-rows button', { hasText: 'Reminders' }).innerText()
+  if (!/1\s*due/.test(due)) throw new Error(`the reminder is not counted as due: ${due}`)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+  if (await page.locator('.capture-panel').count()) throw new Error('Escape did not close the panel')
+  await open(); await page.locator('.capture-rows button', { hasText: 'Notes' }).click(); await page.waitForTimeout(500)
+  if (!(await page.locator('.nt-app').count())) throw new Error('the Notes row did not open the Notes page')
+  await open(); await page.locator('.capture-rows button', { hasText: 'Ideas' }).click(); await page.waitForTimeout(600)
+  if (!(await page.locator('.ib-board').count())) throw new Error('the Ideas row did not open the Ideas board')
+  await open(); await page.locator('.capture-rows button', { hasText: 'Reminders' }).click(); await page.waitForTimeout(500)
+  if (!/#\/reminders/.test(page.url())) throw new Error('the Reminders row did not open Reminders')
   await page.mouse.move(20, 300)
   await page.getByRole('button', { name: 'Open quick tools' }).click(); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Open the focus history' }).click(); await page.waitForTimeout(600)
@@ -500,7 +515,7 @@ await step('the header opens JARVIS beside the Zone, and pressing it again goes 
   /* His ask (2026-10-04): "pull the AI assistant out of the bottom right
      floating menu and put it next to the zone button". So it is a header
      square now, a toggle like the Zone, and it is gone from the dock. */
-  await fresh('today')
+  await fresh('plan')
   const btn = page.getByRole('button', { name: 'JARVIS, the assistant' })
   await btn.waitFor({ state: 'visible', timeout: 10000 })
   const beside = await btn.evaluate((b) => b.nextElementSibling?.getAttribute('aria-label') ?? '')
@@ -509,7 +524,7 @@ await step('the header opens JARVIS beside the Zone, and pressing it again goes 
   if (!(await page.locator('.as-page.jv').count())) throw new Error('the button did not open the JARVIS room')
   await page.getByRole('button', { name: 'Leave JARVIS' }).click(); await page.waitForTimeout(400)
   if (await page.locator('.as-page.jv').count()) throw new Error('pressing it again did not leave the room')
-  if (!/#\/today/.test(page.url())) throw new Error(`leaving went to ${page.url()}, not back to Today`)
+  if (!/#\/plan/.test(page.url())) throw new Error(`leaving went to ${page.url()}, not back to Plan`)
   const openDock = page.getByRole('button', { name: 'Open quick tools' })
   await openDock.click(); await page.waitForTimeout(400)
   if (await page.locator('.dock-more-btn').count()) { await page.locator('.dock-more-btn').click(); await page.waitForTimeout(250) }
@@ -518,7 +533,7 @@ await step('the header opens JARVIS beside the Zone, and pressing it again goes 
 })
 
 await step('the zone: header stays, and the first move starts it', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => { localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal') })
   // A real task on today's list, so the empty-state message is not the one
   // under test here.
@@ -604,7 +619,7 @@ await step('the zone: header stays, and the first move starts it', async () => {
   if (ringColor !== 'rgb(123, 213, 234)') throw new Error(`the running ring reads ${ringColor}, not the ice accent`)
 
   // Leaving the zone brings the nav and the switcher straight back.
-  await page.goto(`${URL}#/today`); await page.waitForTimeout(500)
+  await page.goto(`${URL}#/plan`); await page.waitForTimeout(500)
   if (!(await page.locator('.nav').count())) throw new Error('the nav did not come back on Today')
   if (!(await page.locator('.spaces').count())) throw new Error('the workspace switcher did not come back on Today')
   await page.goto(`${URL}#/zone`); await page.waitForTimeout(500)
@@ -689,7 +704,7 @@ await step('the zone: the water deepens the further into the block he is', async
   }
 })
 await step('the zone: with more than one task open, he can choose which one to focus on', async () => {
-  await fresh('today')
+  await fresh('plan')
   // The Zone step before this one starts a real focus block and never
   // stops it; mc-pomodoro is its own key and fresh() does not touch it, so
   // without this the room opens here already "running" from that block and
@@ -749,7 +764,7 @@ await step('the zone: with more than one task open, he can choose which one to f
   if (stored !== true) throw new Error(`ticking in the room did not reach the stored task (done = ${stored})`)
 })
 await step('the zone: a broken-down task shows its steps, and they tick from in here', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => {
     localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
     localStorage.removeItem('mc-pomodoro')
@@ -915,7 +930,7 @@ await step('watchless: tidying repairs the captions on his own key, and only whe
 })
 
 await step('the zone: adding links never drops the ones already there', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => {
     localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
     localStorage.removeItem('mc-pomodoro'); localStorage.removeItem('mc-tune-titles')
@@ -976,7 +991,7 @@ await step('the zone: the timer never shrinks, no matter how long the queue gets
      so the room's flex column handed the rail whatever it asked for and the
      timer above shrank to make room. The rail is a fixed height now; a long
      queue scrolls inside it instead of growing it. */
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => {
     localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
     localStorage.removeItem('mc-pomodoro')
@@ -1022,7 +1037,7 @@ await step('the zone: pasting new links never wipes the ones already there', asy
     const id = decodeURIComponent(r.request().url()).split('v=')[1]?.split('&')[0] ?? '?'
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ title: `Track ${id}` }) })
   })
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => {
     localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
     localStorage.removeItem('mc-pomodoro')
@@ -1072,7 +1087,7 @@ await step('mundi opus: leaving the zone does not stop the music, and the corner
   await page.waitForSelector('.mo-host iframe', { timeout: 15000 })
   // Nothing has been pressed yet: the corner has nothing to say about a
   // player he has not touched.
-  await page.goto(`${URL}#/today`); await page.waitForTimeout(500)
+  await page.goto(`${URL}#/plan`); await page.waitForTimeout(500)
   if (await page.locator('.pomo-media').count()) throw new Error('the corner shows media controls before he ever pressed play')
 
   await page.goto(`${URL}#/zone`); await page.waitForTimeout(600)
@@ -1088,7 +1103,7 @@ await step('mundi opus: leaving the zone does not stop the music, and the corner
 
   // Leaving the room: the same play state has to survive, not reset because
   // the tile that used to own the iframe is gone.
-  await page.goto(`${URL}#/today`); await page.waitForTimeout(600)
+  await page.goto(`${URL}#/plan`); await page.waitForTimeout(600)
   /* Rewritten 2026-09-04: the dock rebuild (2026-09-01/02) turned the
      always-visible corner pill into a dock item that only exists once
      mo.started (see the panels array in dock.tsx) -- Player now has to be
@@ -1131,152 +1146,13 @@ await step('notes: one list, no folders, done hidden by default', async () => {
   if (Math.abs(m.short) > 1) throw new Error(`the notes stop ${Math.round(m.short)}px short of the window`)
 })
 
-await step('today: the room says the real minute, the real weekday, and the band does not', async () => {
-  await fresh('today')
-  /* This asserted a `.clockw` widget sitting leftmost in the react-grid on
-     Today. The widget grid is gone: it repeated the countdown, the date, the
-     week, the schedule, the habits and the goals the room already shows, each
-     of them twice on one screen. The FACTS it protected are unchanged and are
-     asserted here against the room, in the same order and with the same
-     tolerances: Today prints the real minute, the real weekday, and the band
-     at the top does not print a clock as well. */
-  const c = await page.evaluate(() => {
-    const room = document.querySelector('.troom')
-    if (!room) return null
-    const d = new Date()
-    return {
-      time: room.querySelector('.tr-nowt')?.textContent ?? '',
-      day: room.querySelector('.tr-clock ~ .tr-tile .tr-l')?.textContent ?? '',
-      realTime: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-      /* The minute BEFORE now, and it is not slack. The room renders when the
-         page loads and this assertion reads it some time later, so a rollover
-         in between made a correct clock fail. It failed exactly that way on
-         2026-08-25 at 21:03/21:04 on an otherwise green run. Accepting either
-         minute still catches a clock that is stuck, blank, or wrong by more
-         than the gap this test itself creates. */
-      prevTime: new Date(d.getTime() - 60_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-      realDay: d.toLocaleDateString('en-GB', { weekday: 'long' }),
-      bandHasClock: [...document.querySelectorAll('.band-metric .v')].some((el) => /^\d{2}:\d{2}$/.test(el.textContent ?? '')),
-      grid: document.querySelectorAll('.react-grid-layout').length,
-    }
-  })
-  if (!c) throw new Error('there is no Today room')
-  if (c.time !== c.realTime && c.time !== c.prevTime) throw new Error(`the room reads ${c.time}, the browser says ${c.realTime}`)
-  if (c.day.toLowerCase() !== c.realDay.toLowerCase()) throw new Error(`the room reads ${c.day}, the browser says ${c.realDay}`)
-  if (c.bandHasClock) throw new Error('the clock is in the band as well')
-  if (c.grid) throw new Error('the widget grid is back on Today, and it duplicates the room')
-})
-await step('today: the focused quarters, the numbers and the week are his own', async () => {
-  await fresh('today')
-  // Two blocks with known stamps, one task finished today, one pinned ahead.
-  await page.evaluate((K) => {
-    const s = JSON.parse(localStorage.getItem(K))
-    const d = new Date()
-    const key = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
-    const today = key(d)
-    const at = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x.toISOString() }
-    s.focusSessions = [
-      { id: 'gate-f1', day: today, minutes: 30, space: 'personal', label: 'Gate block one', at: at(9, 30) },
-      { id: 'gate-f2', day: today, minutes: 45, space: 'personal', label: 'Gate block two', at: at(14, 45) },
-    ]
-    s.tasks = [
-      { id: 'gate-t1', title: 'Gate finished thing', source: 'mc', estimateMin: 20, done: true, doneAt: new Date().toISOString(), space: 'personal', list: 'today', category: 'admin', createdAt: today, plannedOn: today },
-      { id: 'gate-t2', title: 'Gate pinned thing', source: 'mc', estimateMin: 20, done: false, space: 'personal', list: 'today', category: 'admin', createdAt: today, plannedOn: today, at: '18:00' },
-    ]
-    localStorage.setItem(K, JSON.stringify(s))
-  }, KEY)
-  await page.reload(); await page.waitForTimeout(700)
-
-  /* The day line is gone from Today; the room draws the day as ninety six
-     quarter hours instead. The facts it protected are asserted here against
-     that field, at the same minutes, with the same tolerance: two focus blocks
-     at 09:00 and 14:00, and the now marker where the clock says it is. */
-  const face = await page.evaluate(() => {
-    const q = (sel) => [...document.querySelectorAll(sel)].map((el) => Number(el.dataset.q))
-    const d = new Date()
-    return {
-      focus: q('.troom .tr-q.is-focus'),
-      nowQ: q('.troom .tr-q.is-now')[0] ?? -1,
-      realQ: Math.floor((d.getHours() * 60 + d.getMinutes()) / 15),
-      nums: [...document.querySelectorAll('.troom [data-stat]')].map((el) => ({
-        v: el.querySelector('.v')?.textContent ?? '', k: el.querySelector('.k')?.textContent ?? '',
-      })),
-      // The bare focus/habit strip this used to be is gone: Today now shows
-      // the same Almanac week widget Plan uses (.weekplan-day), always open,
-      // Monday to Sunday of the current week -- not the last-seven-days strip
-      // where today was always the final card.
-      days: [...document.querySelectorAll('.weekplan-day')].map((el) => ({
-        label: el.querySelector('.weekplan-daynum')?.textContent ?? '', today: el.classList.contains('is-today'), past: el.classList.contains('is-past'),
-      })),
-    }
-  })
-
-  // 09:30 finish less 30 minutes starts at 09:00, quarter 36. 14:45 less 45 is 14:00, quarter 56.
-  if (!face.focus.length) throw new Error('no focused quarters drawn in the day field')
-  if (!face.focus.includes(36)) throw new Error(`quarter 36 (09:00) is not marked focused: ${face.focus}`)
-  if (!face.focus.includes(56)) throw new Error(`quarter 56 (14:00) is not marked focused: ${face.focus}`)
-  // 30 + 45 minutes is five quarters of real work, and nothing else should be lit.
-  if (face.focus.length !== 5) throw new Error(`${face.focus.length} focused quarters, expected 5: ${face.focus}`)
-  if (Math.abs(face.nowQ - face.realQ) > 1) throw new Error(`the now marker is at quarter ${face.nowQ}, the clock says ${face.realQ}`)
-
-  if (face.nums.length !== 4) throw new Error(`${face.nums.length} numbers, not 4`)
-  if (face.nums[0].v !== '1h 15m') throw new Error(`focused reads ${face.nums[0].v}, not 1h 15m`)
-  if (!/^\d+\/\d+$/.test(face.nums[1].v)) throw new Error(`habits kept reads ${face.nums[1].v}`)
-  if (face.nums[2].v !== '1') throw new Error(`finished reads ${face.nums[2].v}, not 1`)
-
-  if (face.days.length !== 7) throw new Error(`${face.days.length} days in the week widget`)
-  // Today can land on any of the 7 cards depending which weekday this runs
-  // on -- Monday to Sunday of the real week, not a fixed last slot.
-  if (face.days.filter((d) => d.today).length !== 1) throw new Error('exactly one day should be marked today')
-
-  // A day card is a way into that day's record, for a day already gone --
-  // the new widget steps future/today cards onto Plan instead, so this only
-  // holds for a genuinely past card. The morning review offers itself over
-  // the top of the page, so it is answered first rather than swallowing the
-  // click.
-  const notNow = page.getByRole('button', { name: 'Not today' })
-  if (await notNow.count()) { await notNow.first().click(); await page.waitForTimeout(400) }
-  const pastCard = page.locator('.weekplan-day.is-past .weekplan-daybtn').first()
-  if (await pastCard.count()) {
-    await pastCard.click({ timeout: 5000 }); await page.waitForTimeout(500)
-    if (!/#\/day\/\d{4}-\d{2}-\d{2}/.test(page.url())) throw new Error(`a past day card went to ${page.url()}`)
-  }
-})
-await step('today: a task finished right after midnight still counts as finished today', async () => {
-  /* His own report, indirectly: the app is in Prague (UTC+1/+2), and doneAt
-     was being read by slicing toISOString's first ten characters, which is
-     the UTC calendar date. For the two hours after local midnight, UTC has
-     not turned over yet, so a task finished at 00:20 local read as finished
-     "yesterday" and dropped out of today's count, every single night, in the
-     exact window he is most likely to be closing out a late block. Seeded
-     with an explicit local 00:20 stamp so this catches the bug regardless of
-     what time the gate itself happens to run. */
-  await fresh('today')
-  await page.evaluate((K) => {
-    const s = JSON.parse(localStorage.getItem(K))
-    const now = new Date()
-    const midnightish = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 20, 0)
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    s.tasks = [{
-      id: 'gate-midnight', title: 'Gate midnight task', source: 'mc', estimateMin: 15,
-      done: true, doneAt: midnightish.toISOString(),
-      space: 'personal', list: 'today', category: 'admin', createdAt: today, plannedOn: today,
-    }]
-    localStorage.setItem(K, JSON.stringify(s))
-  }, KEY)
-  await page.reload(); await page.waitForTimeout(700)
-  const skip = page.getByRole('button', { name: 'Not today' })
-  if (await skip.count()) { await skip.first().click(); await page.waitForTimeout(400) }
-  const finished = await page.locator('.troom [data-stat]').nth(2).locator('.v').innerText()
-  if (finished !== '1') throw new Error(`finished reads "${finished}" for a task closed at 00:20 local, not 1`)
-})
-await step('today: the assistant is gone from the page, and stays gone', async () => {
+await step('plan: the assistant is gone from the page, and stays gone', async () => {
   /* It used to assert the rail WAS here, which was right until he asked for
      it removed outright (2026-08-11: "remove the assistant functionality from
      the Today page, completely out of the website"). Kept as its inverse so
      nothing quietly puts it back. The /help in Notes is a different thing and
      has its own tests. */
-  await fresh('today')
+  await fresh('plan')
   const gone = await page.evaluate(() => ({
     rail: document.querySelectorAll('.assist-rail').length,
     mic: document.querySelectorAll('.assist-mic').length,
@@ -1307,25 +1183,10 @@ await step('focus: the page takes the width it is given', async () => {
   if (got.sl > 2) throw new Error(`the break row starts ${got.sl}px in from the page edge`)
   if (got.dw && Math.abs(got.dw - got.w) > 1) throw new Error('the day list does not use the page width')
 })
-await step('today: nothing to upload, and no camera left on the page', async () => {
-  await fresh('today')
+await step('plan: nothing to upload, and no camera left on the page', async () => {
+  await fresh('plan')
   const n = await page.locator('input[type="file"]').count()
   if (n) throw new Error(`${n} file inputs are still in the app`)
-})
-await step('today: the chain and Why widgets show real local data, Health and Debt stay off signed out', async () => {
-  /* ?noremote never signs in, so Health and Compass are both 'off' -- exactly
-     the shape they'd have for someone who has never connected them, and
-     those two widgets guard on that (return null). The chain reads the same
-     local habits/tasks/focus the momentum machinery always has, and Why is
-     a static wall, so both of those render for real even signed out -- this
-     step is checking that split, not that everything goes blank together. */
-  await fresh('today')
-  const state = await page.evaluate(() => ({
-    heads: [...document.querySelectorAll('.tr-widget .tr-l')].map((el) => el.textContent.trim()),
-  }))
-  if (!state.heads.includes('The chain')) throw new Error(`the chain widget did not render: ${state.heads.join(', ')}`)
-  if (!state.heads.includes('Why')) throw new Error(`the Why widget did not render: ${state.heads.join(', ')}`)
-  if (state.heads.some((h) => /sleep|debt/i.test(h))) throw new Error(`Health or Debt rendered signed out: ${state.heads.join(', ')}`)
 })
 await step('workspaces: two of them, with Off-Plate and Michael’s Corner as projects in Personal', async () => {
   await fresh('projects')
@@ -1912,32 +1773,6 @@ await step('sync: a phone that slept through the week cannot wipe what happened 
   await ctx.close()
 })
 
-await step('one fact, one number: Today and Habits agree on what today asked', async () => {
-  /* They did not. Today collapsed routines into folders and opened with
-     "1/14"; the Habits page counted raw rows and opened with "1/64", on the
-     same morning, about the same habits. Two headline numbers for one fact is
-     the fastest way to stop trusting every other number in the app.
-
-     Asserted as exact strings, not as a shape: the old check here was a regex
-     for /^\d+\/\d+$/, which "1/14" and "1/64" both satisfy happily. */
-  await fresh('today')
-  await page.locator('.space-btn', { hasText: 'All' }).click(); await page.waitForTimeout(500)
-  /* Read the figure itself. The room puts the label above the number, so
-     splitting innerText on whitespace would hand back the label. */
-  const todayNum = (await page.locator('.troom [data-stat="habits"] .v').innerText()).replace(/\s+/g, ' ').trim()
-  const todayFrac = todayNum
-  /* The Habits page's own count left on 2026-09-28, so Today holds the one
-     number and there is nothing left to disagree with it. */
-  if (!/^\d+\/\d+$/.test(todayFrac)) throw new Error(`Today's habit number is not a fraction: "${todayNum}"`)
-  // And the denominator is folders, not raw rows: a seeded profile has far
-  // more habits than it has things to actually do.
-  const raw = await page.evaluate((K) => (JSON.parse(localStorage.getItem(K)).habits ?? []).length, KEY)
-  const denom = Number(todayFrac.split('/')[1])
-  if (!(denom > 0 && denom < raw)) {
-    throw new Error(`denominator ${denom} against ${raw} habits: expected folders to collapse the count`)
-  }
-})
-
 await step('a task finished without a time is finished on every page that counts', async () => {
   /* Ticking a task opens the "how long?" strip, and pressing skip finishes it
      without a time. That path wrote no ledger row, so Today counted it (it
@@ -1970,10 +1805,6 @@ await step('a task finished without a time is finished on every page that counts
       return { done: task?.done, doneAt: typeof task?.doneAt, actualMin: task?.actualMin ?? null }
     }, [KEY, title])
     if (state.done !== true || state.doneAt !== 'string') throw new Error(`${title}: not recorded as finished (${JSON.stringify(state)})`)
-
-    await page.goto(`${URL}#/today`); await page.waitForTimeout(900)
-    const todayFinished = (await page.locator('.troom [data-stat="finished"] .v').innerText()).trim()
-    if (todayFinished !== '1') throw new Error(`${title}: Today says "${todayFinished}" things finished, expected 1`)
 
     const dayKey = await page.evaluate(() => {
       const d = new Date()
@@ -2095,15 +1926,14 @@ await step('calendar: in every workspace, and it never pretends the day is empty
      from every workspace, because the day does not change when he switches
      which part of his life he is looking at. This asserts the new rule in
      every workspace rather than just dropping the old assertion. */
-  await fresh('today')
-  const tabsIn = async (label) => {
-    await page.locator('.space-btn', { hasText: label }).first().click()
-    await page.waitForTimeout(600)
-    return (await page.locator('.nav-tab').allInnerTexts()).map((t) => t.trim().toUpperCase())
-  }
+  await fresh('plan')
+  /* Calendar left the top nav for a button on the Plan page toolbar (2026-11-28, his ask). */
   for (const ws of ['Personal', 'Big Time']) {
-    const t = await tabsIn(ws)
-    if (!t.includes('CALENDAR')) throw new Error(`Calendar missing in ${ws}: ${t.join(', ')}`)
+    await page.locator('.space-btn', { hasText: ws }).first().click()
+    await page.waitForTimeout(600)
+    if (!(await page.locator('.plan-actions button', { hasText: 'Calendar' }).count())) throw new Error(`Calendar button missing on Plan in ${ws}`)
+    const t = (await page.locator('.nav-tab').allInnerTexts()).map((x) => x.trim().toUpperCase())
+    if (t.includes('CALENDAR')) throw new Error(`Calendar is back in the top nav in ${ws}: ${t.join(', ')}`)
   }
 
   /* And with no feed reachable it says so, rather than rendering an empty week.
@@ -2153,7 +1983,7 @@ await step('quitting: its own face, no day dots, a count and a slip on every car
 await step('daily review: offered once, fixes yesterday, and stays shut', async () => {
   /* The whole point of it: what he marks here has to land in the record for
      YESTERDAY, and it must not ask again the same day. */
-  await fresh('today')
+  await fresh('plan')
   const y = await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     const z = (n) => String(n).padStart(2, '0')
@@ -2206,7 +2036,7 @@ await step('daily review: offered once, fixes yesterday, and stays shut', async 
 await step('daily review: the close screen cannot claim a clean slate it does not have', async () => {
   /* Walk past everything without answering. Eight unticked habits were on the
      screen one step earlier; the last screen used to say "Nothing was hanging". */
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     const z = (n) => String(n).padStart(2, '0')
@@ -2237,7 +2067,7 @@ await step('daily review: the close screen cannot claim a clean slate it does no
 })
 
 await step('daily review: answering everything moves forward, it does not loop', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     const z = (n) => String(n).padStart(2, '0')
@@ -2270,7 +2100,7 @@ await step('daily review: reopening it starts a new walk, not the old one', asyn
   /* The component does not unmount on close, so everything frozen for the last
      walk used to survive into the next: the headline said two over a list
      showing one already back on today. */
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     const z = (n) => String(n).padStart(2, '0')
@@ -2320,7 +2150,7 @@ await step('daily review: reopening it starts a new walk, not the old one', asyn
 await step('daily review: a slip marks one habit, never the set', async () => {
   /* His own reaction: a single "I slipped" button beside "4 being quit" read as
      though it would mark all four. The names ARE the buttons now. */
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     const z = (n) => String(n).padStart(2, '0')
@@ -2351,7 +2181,7 @@ await step('daily review: a slip marks one habit, never the set', async () => {
 })
 
 await step('daily review: a first morning with no history is not asked anything', async () => {
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate((K) => {
     const s = JSON.parse(localStorage.getItem(K))
     s.habitLog = []; s.routineLog = []; s.focusSessions = []; s.tasks = []
@@ -2426,7 +2256,7 @@ await step('habits: a monthly review done last week does not read as done today'
      completion date fell outside the current ISO week, which any monthly
      completion older than a few days always does. Reproduce a real completion
      from a week ago and check nothing claims it happened today. */
-  await fresh('today')
+  await fresh('plan')
   // An earlier step may have switched workspace; that choice lives outside
   // the state blob fresh() clears, and would filter the personal-space
   // monthly review chip right out of the widget.
@@ -2829,15 +2659,15 @@ await step('notes: the note menu opens where it can be reached', async () => {
   if (Math.abs(bar.offset) > 1) throw new Error(`the date sits ${bar.offset}px off the title's margin`)
 })
 
-/* Apps: no shelf page any more (his instruction, 2026-09-16) -- Challengers,
+/* Apps: no shelf page any more (his instruction, 2026-09-16) -- Nexus,
    Nexus and Watchless live as entries in the dock's More grid instead, and
    #/apps is purely the iframe host focusAppId lands you in. What is
    asserted is Mission Control's half of the contract: nothing is embedded
-   until he asks, landing on #/apps with nothing chosen leaves for Today
+   until he asks, landing on #/apps with nothing chosen leaves for Plan
    rather than showing a grid that isn't reachable from anywhere in the nav,
    opening targets the right app, and the browser link agrees with the
    frame. */
-await step('apps: with nothing chosen, the page leaves for Today', async () => {
+await step('apps: with nothing chosen, the page leaves for Plan', async () => {
   await fresh('apps')
   await page.waitForTimeout(400)
   const state = await page.evaluate(() => ({
@@ -2845,19 +2675,19 @@ await step('apps: with nothing chosen, the page leaves for Today', async () => {
     frames: document.querySelectorAll('iframe').length,
     tiles: document.querySelectorAll('.apps-tile').length,
   }))
-  if (state.hash !== '#/today') throw new Error(`landed on ${state.hash}, not Today`)
+  if (state.hash !== '#/plan') throw new Error(`landed on ${state.hash}, not Plan`)
   if (state.frames !== 0) throw new Error(`${state.frames} iframe(s) mounted with nothing chosen`)
   if (state.tiles !== 0) throw new Error('a shelf of tiles still renders somewhere')
 })
 
-await step('apps: opening one from More frames it, Escape leaves for Today, browser link agrees', async () => {
-  /* Challengers, not Watchless: Watchless already has its own native dock
+await step('apps: opening one from More frames it, Escape leaves for Plan, browser link agrees', async () => {
+  /* Nexus, not Watchless: Watchless already has its own native dock
      panel (the chip, transcripts inline) and never goes through this iframe
      host at all, so it is not a live subject for what this step checks. */
-  await fresh('today')
+  await fresh('plan')
   await page.getByRole('button', { name: 'Open quick tools' }).click(); await page.waitForTimeout(400)
   await page.locator('.dock-more-btn').click(); await page.waitForTimeout(250)
-  await page.locator('.dock-more-cell', { hasText: 'Challengers' }).click()
+  await page.locator('.dock-more-cell', { hasText: 'Nexus' }).click()
   await page.waitForTimeout(400)
   const opened = await page.evaluate(() => ({
     src: document.querySelector('.apps-frame')?.getAttribute('src') ?? '',
@@ -2870,16 +2700,16 @@ await step('apps: opening one from More frames it, Escape leaves for Today, brow
       return f.getBoundingClientRect().width > clip.getBoundingClientRect().width + 8
     })(),
   }))
-  if (!opened.src.startsWith('https://challenger-392-service.netlify.app')) throw new Error(`frame is ${opened.src || 'missing'}`)
+  if (!opened.src.startsWith('https://nexus-offplate.netlify.app')) throw new Error(`frame is ${opened.src || 'missing'}`)
   if (opened.out !== opened.src) throw new Error(`Open in browser goes to ${opened.out}, the frame to ${opened.src}`)
-  if (opened.name !== 'Challengers') throw new Error(`header reads ${opened.name}`)
+  if (opened.name !== 'Nexus') throw new Error(`header reads ${opened.name}`)
   if (!opened.clipped) throw new Error('the frame is not wider than its clip, so its scrollbar will show')
   const backLabel = await page.evaluate(() => document.querySelector('.apps-open button')?.textContent.trim())
-  if (backLabel !== 'Back to Today') throw new Error(`back button reads "${backLabel}", not "Back to Today"`)
+  if (backLabel !== 'Back to Plan') throw new Error(`back button reads "${backLabel}", not "Back to Plan"`)
   /* Escape belongs to whoever has focus, and the thing on screen is a real
      cross-origin site: once the iframe has it, the keystroke is the iframe's
      and never reaches us. That is a documented limit of the Apps page, not a
-     bug, and "Back to Today" always works.
+     bug, and "Back to Plan" always works.
 
      So this asserts the contract we actually make, deterministically: from
      Mission Control's own chrome, Escape closes the app -- and now leaves
@@ -2893,7 +2723,7 @@ await step('apps: opening one from More frames it, Escape leaves for Today, brow
   await page.waitForTimeout(300)
   const back = await page.evaluate(() => ({ frames: document.querySelectorAll('iframe').length, hash: location.hash }))
   if (back.frames !== 0) throw new Error('Escape did not close the app')
-  if (back.hash !== '#/today') throw new Error(`Escape left the app on ${back.hash}, not Today`)
+  if (back.hash !== '#/plan') throw new Error(`Escape left the app on ${back.hash}, not Plan`)
 })
 
 await step('notes: ticking one hides it, and unticking Hide done brings it back', async () => {
@@ -3858,7 +3688,7 @@ await step('assistant: "open Watchless" opens a real embedded app', async () => 
      shared store. Watchless has its own dock panel now, but focusAppId
      still opens it through this same iframe host when asked by name, which
      is exactly what this step is checking. */
-  await fresh('today')
+  await fresh('plan')
   await page.evaluate(() => localStorage.setItem('mc-groq-key', 'gsk_gatetest'))
   await stubAssistant(() => JSON.stringify({
     say: 'Opening it.', show: [],
@@ -3880,7 +3710,7 @@ await step('dock: Skills opens honestly signed out, hold reaches the real page',
      This gate never signs in (?noremote), so "signed out, no crash" is the
      one state it can exercise end to end; the real signed-in read was
      verified by hand against a faked Supabase session (skills.ts). */
-  await fresh('today')
+  await fresh('plan')
   await page.getByRole('button', { name: 'Open quick tools' }).click(); await page.waitForTimeout(400)
   await openDockItem('Skills'); await page.waitForTimeout(400)
   const panelText = await page.locator('.billsdock-panel').innerText()
@@ -4070,7 +3900,7 @@ await step('timeline: a real session counts as health, with no habit ticked', as
      and that tick comes from an in-app Hevy sync needing a key in THIS
      browser -- so the Intervals pipeline could run every two hours forever
      and never reach it. A session that actually happened counts now. */
-  await fresh('today')
+  await fresh('plan')
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   await page.evaluate((f) => localStorage.setItem('mc-health-fixture', f), JSON.stringify({
     days: [], sessions: [{ id: 's1', start_date_local: `${day(0)} 18:00:00+00`, type: 'WeightTraining', name: 'Session', moving_time: 3600, icu_training_load: 40 }], lastRun: null,
@@ -4643,7 +4473,7 @@ await step('people: the header opens it, a contact turns someone green, and a ci
   /* His ask (2026-09-17): everyone in his life on one canvas, him in the
      middle, each person's colour running from green to red as the time he
      set for them runs out, and a click on a circle fading everyone else. */
-  await fresh('today')
+  await fresh('plan')
   await page.locator('.topbar-right').getByRole('button', { name: 'People', exact: true }).click()
   await page.waitForTimeout(500)
   if (!(await page.locator('.pp-empty').count())) throw new Error('an empty People page does not say what to do')
@@ -4763,7 +4593,7 @@ await step('people, business: add a prospect, log the work email, the next step 
   /* His ask (2026-10-04): a Personal / Business switch on People. Business is
      a list and his CRM board's five lanes, one card per business holding its
      people and every email he sent. */
-  await fresh('today')
+  await fresh('plan')
   await page.locator('.topbar-right').getByRole('button', { name: 'People', exact: true }).click(); await page.waitForTimeout(400)
   await page.getByRole('group', { name: 'Which people' }).getByRole('button', { name: 'Business' }).click(); await page.waitForTimeout(300)
   if (!(await page.locator('.pr-empty').count())) throw new Error('an empty Business view does not say what to do')
@@ -4798,7 +4628,7 @@ await step('people, business: add a prospect, log the work email, the next step 
 await step('people, business: the Sheet table, old lanes migrate, who-to-write sort, a reply waits for his yes, links open', async () => {
   /* His ask (2026-10-11): know where every client is without moving Drive
      folders. The sync itself needs his account; this checks what it leaves. */
-  await fresh('today')
+  await fresh('plan')
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   await page.evaluate(([K, d0, d1, d3]) => {
     const s = JSON.parse(localStorage.getItem(K))

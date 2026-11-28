@@ -538,7 +538,7 @@ export function getNote(b: Blob, ref: Ref): Row {
 /** Collections `browse` may read: whatever shape they have, returned as stored,
  *  so nothing is guessed about fields this file does not model. */
 export const BROWSABLE = [
-  'goals', 'routines', 'people', 'personBonds', 'personContacts', 'prospects', 'ideaBoard', 'gymGoals', 'prompts',
+  'goals', 'routines', 'people', 'personBonds', 'personContacts', 'prospects', 'ideaBoard', 'gymGoals',
   'noteFolders', 'focusSessions', 'ledger', 'invoices', 'invoiceClients', 'habitLog', 'dayLog',
 ] as const
 
@@ -578,7 +578,7 @@ export function overview(b: Blob): Row {
     planned: tasks.filter((t) => t.list === 'today' && !t.done && (t.plannedOn ?? today) > today).length,
     backlog: tasks.filter((t) => t.list === 'backlog' && !t.done).length,
     habits: { tracked: habits.length, keptToday: kept.length },
-    counts: Object.fromEntries(['projects', 'notes', 'goals', 'routines', 'people', 'prospects', 'ideaBoard', 'gymGoals', 'prompts'].map((k) => [k, arr(b, k).length])),
+    counts: Object.fromEntries(['projects', 'notes', 'goals', 'routines', 'people', 'prospects', 'ideaBoard', 'gymGoals'].map((k) => [k, arr(b, k).length])),
     lastWrite: b.lastWrite ? { by: b.lastWrite.name, at: new Date(b.lastWrite.at).toISOString() } : undefined,
   }
 }

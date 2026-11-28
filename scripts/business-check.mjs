@@ -38,7 +38,7 @@ async function run(label, viewport) {
   const errors = []
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.goto(`http://localhost:${PORT}/mission-control/?noremote#/today`)
+  await page.goto(`http://localhost:${PORT}/mission-control/?noremote#/plan`)
   await page.waitForTimeout(900)
   const now = Date.now()
   const day = (n) => { const d = new Date(now - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }

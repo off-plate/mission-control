@@ -23,7 +23,7 @@
 import { activeModel, getAiKey, request, stripReasoning } from './ai'
 import { getTtsKey, hasTtsKey } from './speech'
 import { STAGES, normStage } from './prospectcalc'
-import type { ProspectSource, ProspectStage, ContactChannel, GoalCategory, GoalTimeframe, GymMetric, HabitFrequency, PageId, PersonTier, PromptKind, RoutineCadence } from './types'
+import type { ProspectSource, ProspectStage, ContactChannel, GoalCategory, GoalTimeframe, GymMetric, HabitFrequency, PageId, PersonTier, RoutineCadence } from './types'
 import { askClaude, claudeWanted } from './claudebrain'
 
 /** What a card shows. The app owns every one of these; the model only names one. */
@@ -39,7 +39,7 @@ export type CardKind =
   /* One card per part of the app an action can land in (2026-10-04, his
      ask: the right side has to show where every change went). */
   | 'planned'    // days after today
-  | 'projects' | 'routines' | 'notes' | 'people' | 'ideas' | 'bills' | 'gym' | 'prompts'
+  | 'projects' | 'routines' | 'notes' | 'people' | 'ideas' | 'bills' | 'gym'
   | 'business'   // People > Business: the prospects he is reaching out to
 
 export interface Card { kind: CardKind; note?: string }
@@ -106,14 +106,13 @@ const PSTAGE: V = (v) => {
   const s = normStage(v.trim())
   return STAGES.find((x) => x.id.toLowerCase() === s.toLowerCase())?.id
 }
-const PKIND = oneOf(['Idea', 'Bug', 'Update', 'Version'])
 const METRIC = oneOf(['e1rm', 'repTotal', 'sessions', 'manual'])
 /** Every real page he can be sent to. 'day' has its own action, since it
  *  takes a date. */
 const PAGES: PageId[] = [
   'today', 'plan', 'projects', 'habits', 'routines', 'goals', 'quitting',
   'settings', 'notes', 'board', 'apps', 'focus', 'zone', 'bills', 'calendar',
-  'timeline', 'assistant', 'ideas', 'prompts', 'people', 'skills', 'health',
+  'timeline', 'assistant', 'ideas', 'people', 'skills', 'health',
   'gym', 'longevity', 'watchless',
 ]
 
@@ -193,10 +192,6 @@ const KINDS = {
   gymGoal: { d: 'new gym target; exercise = the Hevy exercise name', need: ['name', 'goal', 'unit'], f: { name: S, goal: num(0, 1e6), unit: str(20), exercise: S, metric: METRIC, lowerIsBetter: BOOL } },
   gymGoalEdit: { d: 'change a gym target or its current number', need: ['match'], any: ['name', 'goal', 'current'], f: { match: S, name: S, goal: num(0, 1e6), current: num(0, 1e6) } },
   gymGoalDelete: { d: 'delete a gym target', need: ['match'], f: { match: S } },
-  // Prompts (things to tell Claude later)
-  prompt: { d: 'save a prompt for Claude for later', need: ['text'], f: { text: TEXT, project: S, type: PKIND } },
-  promptSent: { d: 'mark a saved prompt sent (on:false puts it back)', need: ['match'], f: { match: S, on: BOOL } },
-  promptDelete: { d: 'delete a saved prompt', need: ['match'], f: { match: S } },
   // Getting around
   workspace: { d: 'switch workspace, only when he asked to', need: ['space'], f: { space: (v) => (v === 'all' ? v : SPACE(v)) } },
   open: { d: 'open a page', need: ['page'], f: { page: oneOf(PAGES) } },
@@ -224,7 +219,7 @@ export interface Action {
   tier?: PersonTier; rel?: string; job?: string; birthday?: string; birthYear?: number; cadenceDays?: number
   domain?: string; source?: ProspectSource; stage?: ProspectStage; contact?: string; role?: string; email?: string; phone?: string
   decides?: boolean; lostReason?: string; subject?: string; to?: string
-  channel?: ContactChannel; page?: PageId; type?: PromptKind; exercise?: string; metric?: GymMetric
+  channel?: ContactChannel; page?: PageId; exercise?: string; metric?: GymMetric
 }
 
 /** Everything the model sent, minus everything this app cannot promise to do.
@@ -262,7 +257,7 @@ const VOCAB = Object.entries(KINDS as Record<string, Spec>)
    owns is reached by asking for it. A wrong "nothing here is called X" over a
    row the model simply could not see was the commonest miss, and this is the
    fix for it rather than a longer briefing. */
-export const FINDS = ['tasks', 'done', 'projects', 'habits', 'routines', 'goals', 'notes', 'people', 'ideas', 'bills', 'calendar', 'focus', 'gym', 'prompts', 'apps'] as const
+export const FINDS = ['tasks', 'done', 'projects', 'habits', 'routines', 'goals', 'notes', 'people', 'ideas', 'bills', 'calendar', 'focus', 'gym', 'apps'] as const
 export type FindWhat = typeof FINDS[number]
 export interface Find { what: FindWhat; query?: string }
 
@@ -347,7 +342,7 @@ export interface Reply {
   more?: boolean
 }
 
-const CARDS: CardKind[] = ['today', 'planned', 'backlog', 'habits', 'routines', 'calendar', 'goals', 'focus', 'stale', 'weather', 'projects', 'notes', 'people', 'ideas', 'bills', 'gym', 'prompts', 'business']
+const CARDS: CardKind[] = ['today', 'planned', 'backlog', 'habits', 'routines', 'calendar', 'goals', 'focus', 'stale', 'weather', 'projects', 'notes', 'people', 'ideas', 'bills', 'gym', 'business']
 
 /** A compact picture of his day. Titles and counts, nothing private. */
 export interface Brief {
@@ -444,7 +439,7 @@ TRUTH
 REPLY with ONE JSON object and nothing else, no fence, no prose around it:
 {"say":"...","do":[{"kind":"add","title":"..."}],"find":[{"what":"notes","query":"vzp"}],"more":false,"show":[{"kind":"today"}],"next":["..."]}
 - "do": every change he asked for, in order. A list he gives (dictated, pasted, several things in one breath) is one action per item, every item, never a sample. Several different requests in one message: do all of them. A long spoken ramble: each item becomes a short clean task title in his words, minus the filler; something already on the list (briefing or a find), even in other words, is a move, never a second add. The briefing shows only part of the list, so look up tasks before adding from a long list. Not sure two are the same: leave that item and ask him. Every add names its space from the task itself (his Big Time job is work, everything else personal), never from the workspace he is viewing. When a turn adds to both, "say" lists them under Big Time and Personal so he can correct one; unsure which: ask.
-- "find": look things up before acting on anything you cannot see in the briefing (projects, notes, people, goals, routines and their steps, bills, older tasks, calendar beyond tomorrow, focus, ideas, gym, prompts, apps). what = ${FINDS.join('|')}. query narrows by words in the title; leave it out to list them.
+- "find": look things up before acting on anything you cannot see in the briefing (projects, notes, people, goals, routines and their steps, bills, older tasks, calendar beyond tomorrow, focus, ideas, gym, apps). what = ${FINDS.join('|')}. query narrows by words in the title; leave it out to list them.
 - After a find, a FAILED action, or "more":true, the app sends you RESULTS and you carry on with the same request: fix what failed using the exact title from the results, do what is still left, then answer. Never repeat an action the results list as ok. When nothing is left, reply with "say" only.
 - "more": true when the job was too long for one reply; you get another turn for the rest.
 - "show": cards the app draws from his real data, up to three: ${CARDS.join(', ')}. When you act, the app shows where each change landed by itself; "show" is for questions. None when he is just talking.
@@ -453,7 +448,7 @@ REPLY with ONE JSON object and nothing else, no fence, no prose around it:
 - "it" / "that one" is whatever he or you most recently named. "No, I meant X" corrects your last action: undo the wrong one, then do X. Lines in [App results: ...] in the history are what really happened earlier.
 - A short yes or no answers your own last question. If that question proposed an action, run it now.
 
-ACTIONS. * = required. "match" is words from the real title (task, habit, routine, goal, note, person, project, bill, card, prompt, app).
+ACTIONS. * = required. "match" is words from the real title (task, habit, routine, goal, note, person, project, bill, card, app).
 ${VOCAB}
 
 FIELD VALUES: slot morning|noon|afternoon|evening. list today|backlog. space personal|work (work = Big Time; Off-Plate and Michael's Corner are projects, so use "project"). date YYYY-MM-DD, worked out from Now in the briefing ("tomorrow", "Friday"). at HH:MM. min = minutes: a number he said, or your own honest estimate when he asks you to estimate. frequency daily|weekdays|times-per-week|weekly|monthly. cadence daily|prework|weekly|monthly. timeframe weekly|monthly|quarter|half. category money|health|life|work|offplate|habits. tier core|close|friends|business|wider|distant. channel inperson|call|message|video|email. type Idea|Bug|Update|Version. metric e1rm|repTotal|sessions|manual. page ${PAGES.join('|')}.

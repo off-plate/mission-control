@@ -95,7 +95,7 @@ function Chips({ items, onPick }: { items: string[]; onPick: (text: string) => v
 const SHAPE_OF: Partial<Record<CardKind, Shape>> = {
   today: 'tasks', backlog: 'tasks', stale: 'tasks', planned: 'calendar', calendar: 'calendar',
   bills: 'bills', gym: 'gym', ideas: 'idea', people: 'person', projects: 'building',
-  notes: 'note', prompts: 'note', habits: 'habit', routines: 'habit', goals: 'focus', focus: 'focus', business: 'prospect',
+  notes: 'note', habits: 'habit', routines: 'habit', goals: 'focus', focus: 'focus', business: 'prospect',
 }
 /** One shape per run of changes that landed in the same place, in the order
  *  they happened, each carrying its own callouts: the card's name, then each

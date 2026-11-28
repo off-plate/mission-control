@@ -69,7 +69,7 @@ export const OPEN_LABELS: Partial<Record<PageId, string>> = {
   routines: 'Routines', goals: 'Goals', quitting: 'Quitting', settings: 'Settings',
   notes: 'Notes', board: 'the board', apps: 'Apps', focus: 'Focus', zone: 'the Zone',
   bills: 'Bills', calendar: 'Calendar', timeline: 'Jar', ideas: 'Ideas',
-  prompts: 'Prompts', people: 'People', gym: 'Gym', longevity: 'Longevity',
+  people: 'People', gym: 'Gym', longevity: 'Longevity',
   assistant: 'the Assistant', skills: 'Skills', health: 'Health', watchless: 'Watchless',
 }
 
@@ -103,7 +103,6 @@ export const LANDS: Record<Action['kind'], CardKind | 'task' | null> = {
   addProspect: 'business', editProspect: 'business', touch: 'business',
   bill: 'bills', skipBill: 'bills', expense: 'bills', income: 'bills',
   gymGoal: 'gym', gymGoalEdit: 'gym', gymGoalDelete: 'gym',
-  prompt: 'prompts', promptSent: 'prompts', promptDelete: 'prompts',
   workspace: null, open: null, day: null, app: null, sync: null, jarvis: null,
 }
 
@@ -641,18 +640,6 @@ export function useDoer() {
         if (a.kind === 'gymGoalDelete') { s.deleteGymGoal(row.id); return yes(`Deleted gym target: ${row.name}`) }
         s.updateGymGoal(row.id, { ...(a.name ? { name: a.name } : {}), ...(a.goal != null ? { goal: a.goal } : {}), ...(a.current != null ? { current: a.current } : {}) })
         return yes(`Updated gym target: ${a.name ?? row.name}`)
-      }
-
-      case 'prompt':
-        mark(s.addPrompt({ project: a.project ?? 'General', session: 'General', kind: a.type ?? 'Idea', text: a.text! }))
-        return yes('Saved the prompt for later')
-      case 'promptSent': case 'promptDelete': {
-        const { row, why } = pickBy(s.prompts, (p) => p.text.slice(0, 120), m)
-        if (!row) return no(why ?? 'no saved prompt matched')
-        mark(row.id)
-        if (a.kind === 'promptDelete') { s.deletePrompt(row.id); return yes('Deleted the prompt') }
-        s.setPromptSent(row.id, a.on !== false)
-        return yes(a.on === false ? 'Back in the queue' : 'Marked sent')
       }
 
       case 'workspace':

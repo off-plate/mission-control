@@ -106,7 +106,7 @@ function loadMC(mc) {
   S.routines = mc.routines.map(r => ({ ...r, steps: r.steps.map((st, i) => ({ id: r.id + '-s' + i, ...st, done: !!st.done })) }));
   S.goals = mc.goals; S.quitting = mc.quitting;
   S.notes = mc.notes.items; S.folders = mc.notes.folders;
-  S.people = mc.people; S.prospects = mc.prospects; S.invoices = mc.invoices || []; S.bills = mc.bills; S.ideas = mc.ideas; S.prompts = mc.prompts;
+  S.people = mc.people; S.prospects = mc.prospects; S.invoices = mc.invoices || []; S.bills = mc.bills; S.ideas = mc.ideas;
   S.focus = { sessions: mc.focusToday.sessions, minutes: mc.focusToday.minutes };
   S.focusWeek = mc.focusWeek; S.gym = mc.gym; S.momentum = mc.momentum;
   S.plan.returned = mc.returned; S.dailyDone = mc.dailyDone;
@@ -1087,8 +1087,8 @@ W.jar = {
 };
 const iconW = (name, icon, view, label) => ({ name, sizes: ['11'], tone: 'w', open: view, render() { return `<div class="wi c" style="gap:7px">${icoBig(icon, 26)}<div class="lb fg" style="font-size:8.5px">${label()}</div></div>`; } });
 W.ideas = { name: 'Ideas', sizes: ['11'], tone: 'w', open: 'ideas', render() {
-  const n = S.ideas.filter(i => !i.done).length, pw = S.prompts.filter(p => !p.sent).length;
-  return `<div class="wi c" style="gap:7px">${icoBig('ideas', 26)}<div class="lb fg" style="font-size:8.5px">${n} ${n === 1 ? 'IDEA' : 'IDEAS'}</div>${pw ? `<i class="wbd" aria-label="${pw} prompts waiting">${pw}</i>` : ''}</div>`;
+  const n = S.ideas.filter(i => !i.done).length;
+  return `<div class="wi c" style="gap:7px">${icoBig('ideas', 26)}<div class="lb fg" style="font-size:8.5px">${n} ${n === 1 ? 'IDEA' : 'IDEAS'}</div></div>`;
 } };
 W.skills = iconW('Skills', 'skills', 'skills', () => 'Skills');
 W.watchless = iconW('Watchless', 'eyeoff', 'watchless', () => 'Watchless');
@@ -2462,7 +2462,7 @@ A.brkLen = (el, m) => B.pomo().setBreakMin(+m);
 
 /* ---- 54-sections.js ---- */
 /* =====================================================================
-   Calendar, Notes (+ editor), Ideas / Prompts, People (personal and
+   Calendar, Notes (+ editor), Ideas, People (personal and
    business pipeline), Bills, Weather
    ===================================================================== */
 
@@ -2641,30 +2641,23 @@ A.noteTask = (el, id) => { const n = S.notes.find(x => x.id === id); const tid =
 A.noteMove = (el, x) => { const [id, f] = x.split(':'); B.store().moveNote(id, f); closeSheet('notemenu'); afterUpdate(() => renderTop(top_())); toast('Moved to ' + S.folders.find(z => z.id === f).name); };
 A.noteDel = (el, id) => { B.store().deleteNote(id); closeSheet('notemenu'); back(); undoable('Note deleted', () => B.store().undoDelete()); };
 
-/* ---------------- IDEAS / PROMPTS ---------------- */
+/* ---------------- IDEAS ---------------- */
 V.ideas = {
-  title: () => S.ui.iface === 'prompts' ? 'Prompts' : 'Ideas', lazy: true,
+  title: 'Ideas', lazy: true,
   action: () => `<button class="kb ink" data-a="ideaAdd" aria-label="Add">${ico('plus')}</button>`,
   render() {
-    const f = S.ui.iface || 'ideas';
-    const seg = `<div class="seg" style="margin-bottom:12px"><button class="${f === 'ideas' ? 'on' : ''}" data-a="iface" data-x="ideas">Ideas <span class="n">${S.ideas.length}</span></button><button class="${f === 'prompts' ? 'on' : ''}" data-a="iface" data-x="prompts">Prompts <span class="n">${S.prompts.filter(p => !p.sent).length}</span></button></div>`;
-    if (f === 'ideas') return seg + (S.ideas.length ? `<div class="g2">${S.ideas.map((x, i) => `<div class="cd idea ${i % 3 === 0 ? 'k' : ''}" role="button" tabindex="0" data-a="ideaOpen" data-x="${esc(x.id)}">${lb(x.done ? 'Done' : x.kind)}<div class="wt up" style="font-size:13px;margin:10px 0 6px;color:var(--fg);font-weight:700">${esc(x.title)}</div>${x.body ? `<div class="idprev">${esc(x.body)}</div>` : ''}<button class="lb" data-a="ideaDone" data-x="${i}" style="color:var(--fd);margin-top:10px">${x.done ? 'Reopen' : 'Mark done'}</button></div>`).join('')}</div>` : '<div class="empty">No ideas yet. Tap + to write one down.</div>');
-    const waiting = S.prompts.filter(p => !p.sent);
-    return seg + `<div class="cd k"><div class="hstack"><div class="grow">${lb('Claude window')}<div class="wt" style="margin-top:6px;color:var(--fg)">${waiting.length} waiting, oldest first.</div></div>${dm(waiting.length, 4)}</div></div>
-    <div class="hstack" style="margin-bottom:10px"><input class="fld" id="pq" placeholder="Write a prompt" data-enter="promptAdd"><button class="key" data-a="promptAdd">Add</button></div>
-    <div class="cd tight rows">${S.prompts.map(p => `<div class="row" style="align-items:flex-start;padding:14px 0"><div class="grow" data-a="promptOpen" data-x="${esc(p.id)}"><div class="rt">${esc(p.text)}</div><div class="rs"><span>${p.kind}</span><span>${esc(p.project)}</span><span>${p.age}</span>${p.sent ? '<span>Sent</span>' : ''}</div></div>${p.sent ? '' : `<button class="key xs" data-a="promptSend" data-x="${p.id}">${ico('copy')} Copy</button>`}</div>`).join('')}</div>`;
+    return (S.ideas.length ? `<div class="g2">${S.ideas.map((x, i) => `<div class="cd idea ${i % 3 === 0 ? 'k' : ''}" role="button" tabindex="0" data-a="ideaOpen" data-x="${esc(x.id)}">${lb(x.done ? 'Done' : x.kind)}<div class="wt up" style="font-size:13px;margin:10px 0 6px;color:var(--fg);font-weight:700">${esc(x.title)}</div>${x.body ? `<div class="idprev">${esc(x.body)}</div>` : ''}<button class="lb" data-a="ideaDone" data-x="${i}" style="color:var(--fd);margin-top:10px">${x.done ? 'Reopen' : 'Mark done'}</button></div>`).join('')}</div>` : '<div class="empty">No ideas yet. Tap + to write one down.</div>');
   }
 };
-A.iface = (el, x) => { S.ui.iface = x; const e = top_(); renderTop(e); renderBody(e, false); };
 A.ideaDone = (el, i) => { const x = S.ideas[+i]; B.store().updateIdeaCard(x.id, { done: !x.done }); };
-/* ---------------- idea and prompt sheets: rise from the bottom, edit in place, save by themselves ---------------- */
+/* ---------------- idea sheet: rises from the bottom, edits in place, saves by itself ---------------- */
 const fmtDay = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const growTa = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
-/* One saver for both: edits go to the store 600 ms after the last key and again when the sheet closes, so closing mid-typing loses nothing. */
+/* One saver: edits go to the store 600 ms after the last key and again when the sheet closes, so closing mid-typing loses nothing. */
 function noteSheet(key, st, o) {
   S.ui[key] = st; st.t = 0;
   const flush = () => { clearTimeout(st.t); if (S.ui[key] === st) o.save(st); };
-  sheet(key === 'ideaSt' ? 'idea' : 'prompt', {
+  sheet('idea', {
     cls: 'hsheet', live: false, title: o.title, focus: o.focus, onClose: () => { flush(); if (S.ui[key] === st) S.ui[key] = null; },
     body: () => o.body(st),
     after(el) {
@@ -2697,32 +2690,15 @@ function openIdeaSheet(id) {
   });
 }
 A.ideaOpen = (el, id) => openIdeaSheet(id);
-A.ideaAdd = () => { if (S.ui.iface === 'prompts') { $('#pq') && $('#pq').focus(); return; } openIdeaSheet(null); };
+A.ideaAdd = () => { openIdeaSheet(null); };
 A.ideaTgl = () => { const st = S.ui.ideaSt; if (!st || !st.id) return; st.flush(); st.done = !st.done; B.store().updateIdeaCard(st.id, { done: st.done }); $('#idtgl').textContent = st.done ? 'Reopen' : 'Mark done'; };
 A.ideaTask = () => {
-  const st = S.ui.ideaSt || S.ui.promptSt; if (!st) return; st.flush();
+  const st = S.ui.ideaSt; if (!st) return; st.flush();
   const t = (st.title || st.body || '').trim().split('\n')[0].slice(0, 120); if (!t) { toast('Write something first'); return; }
   const tid = B.store().addTask({ title: t, source: 'mc', estimateMin: 0, space: wsp(), list: 'backlog', category: 'quick' });
   toast('On the to-do list', { act: 'seeTask', x: tid, actLabel: 'See it' });
 };
 A.ideaDel = () => { const st = S.ui.ideaSt; if (!st || !st.id) return; const id = st.id; S.ui.ideaSt = null; clearTimeout(st.t); closeSheet('idea'); B.store().deleteIdeaCard(id); undoable('Idea deleted', () => B.store().undoDelete()); };
-function openPromptSheet(id) {
-  const x = S.prompts.find(p => p.id === id); if (!x) return;
-  const st = { id, body: x.text, sent: x.sent, saved: { body: x.text.trim() } };
-  noteSheet('promptSt', st, {
-    title: 'Prompt',
-    save(st) { const body = st.body.trim(); if (!body || body === st.saved.body) return; B.store().updatePrompt(st.id, { text: body }); st.saved = { body }; },
-    body: st => `<div class="lb" style="margin:-4px 2px 10px">${esc(x.kind)}, ${esc(x.project)}</div><textarea class="fld idbody" aria-label="Prompt text">${esc(st.body)}</textarea>
-      <div class="lb" style="margin:10px 4px 0">Written ${fmtDay(x.createdAt)}, changed ${fmtDay(x.updatedAt)}</div>
-      <div class="g2" style="margin-top:14px"><button class="key" id="pmsent" data-a="promptSentTgl">${st.sent ? 'Put back' : 'Copy and mark sent'}</button><button class="key t" data-a="ideaTask">Make it a task</button></div>
-      <button class="key t wide" style="color:var(--alert);margin-top:10px" data-a="promptDel">${ico('trash')} Delete</button>`
-  });
-}
-A.promptOpen = (el, id) => openPromptSheet(id);
-A.promptSentTgl = () => { const st = S.ui.promptSt; if (!st) return; st.flush(); st.sent = !st.sent; B.store().setPromptSent(st.id, st.sent); if (st.sent) { try { navigator.clipboard && navigator.clipboard.writeText(st.body); } catch (e) { } toast('Copied. Marked sent.'); } $('#pmsent').textContent = st.sent ? 'Put back' : 'Copy and mark sent'; };
-A.promptDel = () => { const st = S.ui.promptSt; if (!st) return; const id = st.id; S.ui.promptSt = null; clearTimeout(st.t); closeSheet('prompt'); B.store().deletePrompt(id); undoable('Prompt deleted', () => B.store().undoDelete()); };
-A.promptAdd = () => { const v = $('#pq').value.trim(); if (!v) return; B.store().addPrompt({ project: 'General', session: 'General', kind: 'Idea', text: v }); };
-A.promptSend = (el, id) => { const p = S.prompts.find(x => x.id === id); B.store().setPromptSent(id, true); try { navigator.clipboard && navigator.clipboard.writeText(p.text); } catch (e) { } toast('Copied. Marked sent.'); };
 
 /* ---------------- PEOPLE ---------------- */
 const TIERS = [['core', 'Inner circle'], ['close', 'Close'], ['friends', 'Friends'], ['business', 'Business'], ['wider', 'Wider'], ['distant', 'Distant']];
@@ -2992,7 +2968,7 @@ function jvFace() {
   s += '<g class="m1">' + [[4, 7], [10, 7], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8]].map(([x, y]) => `<circle class="fe" cx="${x + .5}" cy="${y + .5}" r=".44"/>`).join('') + '</g>';
   return `<svg class="face" viewBox="0 0 15 11" aria-hidden="true">${s}</svg>`;
 }
-const JV_LABEL = { today: 'Today', backlog: 'The list', habits: 'Habits', calendar: 'Calendar', goals: 'Goals', focus: 'Focus', stale: 'Waiting longest', weather: 'Weather', planned: 'Planned', projects: 'Projects', routines: 'Routines', notes: 'Notes', people: 'People', ideas: 'Ideas', bills: 'Bills', gym: 'Gym', prompts: 'Prompts', business: 'Pipeline' };
+const JV_LABEL = { today: 'Today', backlog: 'The list', habits: 'Habits', calendar: 'Calendar', goals: 'Goals', focus: 'Focus', stale: 'Waiting longest', weather: 'Weather', planned: 'Planned', projects: 'Projects', routines: 'Routines', notes: 'Notes', people: 'People', ideas: 'Ideas', bills: 'Bills', gym: 'Gym', business: 'Pipeline' };
 const JV_STATIC = ['Plan my evening', 'What is overdue?', 'Start a focus block'];
 const jvRow = (text, right, a, x) => `<button class="row" style="width:100%" ${a ? `data-a="${a}" data-x="${esc(x || '')}"` : ''}><span class="grow rt one">${esc(text)}</span>${right ? `<span class="lb">${esc(right)}</span>` : ''}</button>`;
 function jvRows(kind) {
@@ -3013,7 +2989,6 @@ function jvRows(kind) {
     case 'notes': return cut(S.notes.filter(n => !n.done), 5).map(n => jvRow(n.title || 'Untitled', n.ago, 'seeNote', n.id));
     case 'people': return cut(overdue(), 6).map(p => jvRow(p.name, (p.lastDays - p.cadenceDays) + 'D late', 'jvOpen', 'people'));
     case 'ideas': return cut(S.ideas, 5).map(i => jvRow(i.title, i.done ? 'Done' : '', 'jvOpen', 'ideas'));
-    case 'prompts': return cut(S.prompts.filter(p => !p.sent), 5).map(p => jvRow(p.text, p.kind, 'jvOpen', 'ideas'));
     case 'business': return cut(inPlay(), 6).map(p => jvRow(p.name, p.stage, 'jvOpen', 'people'));
     case 'bills': return S.bills ? cut(S.bills.items, 6).map(i => jvRow(i.name, kc(i.amount) + ' KC', 'jvOpen', 'bills')) : [];
     case 'gym': return [jvRow('Sessions this week', S.gym.target ? S.gym.week + '/' + S.gym.target : String(S.gym.week), 'jvOpen', 'gym')];
@@ -3096,7 +3071,7 @@ A.jvOpen = (el, id) => { if (id === 'goals') { S.ui.hSeg = 'goals'; tab('habits'
 const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Revolut'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['jarvis', 'face', 'Jarvis'], ['skills', 'skills', 'Skills'], ['watchless', 'eyeoff', 'Watchless'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
 V.apps = {
   title: 'Apps', render() {
-    const badge = { people: overdue().length, bills: billsOverdue().length, ideas: S.prompts.filter(p => !p.sent).length };
+    const badge = { people: overdue().length, bills: billsOverdue().length };
     return `<div class="drawer">${DRAWER.map(([id, ic, l], i) => `<button class="dapp ${i % 2 === 1 ? 'k' : ''} ${id === 'bills' && badge.bills ? 'r' : ''}" data-a="drawerOpen" data-x="${id}">${icoBig(ic, 30)}<span class="dl">${l}</span>${badge[id] ? `<i class="bd">${badge[id]}</i>` : ''}</button>`).join('')}</div>`;
   }
 };

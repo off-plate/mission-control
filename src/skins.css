@@ -198,7 +198,7 @@ body:has(.shell:is(.skin-nothing-light, .skin-nothing-dark)) {
     & .tabsheet { background: var(--n-cv); border-radius: 26px 26px 0 0; }
     & .tabsheet-title { font-family: 'Doto', monospace; font-weight: 800; font-size: 26px; text-transform: uppercase; }
     & .tabsheet-tile, & .tabsheet-tile.is-jar { aspect-ratio: 1; border: 0; border-radius: 24px; background: #1B1B1B; color: #F2F2F2; }
-    & .tabsheet-tile span { font-size: 11px; }
+    & .tabsheet-tile span { font-size: min(11px, 10cqw); letter-spacing: 0.02em; }
     & .tabsheet-tile[aria-current="page"] { background: #F2F2F2; color: #0A0A0A; }
     & .tabsheet-tile svg { width: 26px; height: 26px; }
   }

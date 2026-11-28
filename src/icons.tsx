@@ -245,8 +245,6 @@ export const DockBulb = make(<><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12
 export const DockChecklist = make(<><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /><path d="M11 6l9 0" /><path d="M11 12l9 0" /><path d="M11 18l9 0" /></>, 16, { k: 1, x: 0, y: 0 })
 /* People: him in the middle, three people around him. */
 export const DockPeople = make(<><circle cx="12" cy="12" r="2.6" /><circle cx="5" cy="5.5" r="2" /><circle cx="19" cy="5.5" r="2" /><circle cx="12" cy="20.5" r="2" /><path d="M6.5 7l3.6 3.3" /><path d="M17.5 7l-3.6 3.3" /><path d="M12 14.6v3.9" /></>, 16, { k: 1, x: 0, y: 0 })
-/* Prompts: a terminal window with its prompt chevron. Tabler's terminal-2. */
-export const DockPrompt = make(<><path d="M8 9l3 3l-3 3" /><path d="M13 15l3 0" /><path d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -12" /></>, 16, { k: 1, x: 0, y: 0 })
 /* Polish: Tabler's wand. */
 export const Wand = make(<><path d="M6 21l15 -15l-3 -3l-15 15l3 3" /><path d="M15 6l3 3" /><path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /><path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /></>, 16, { k: 1, x: 0, y: 0 })
 export const DockHeartbeat = make(<><path d="M19.5 13.572l-7.5 7.428l-2.896 -2.868m-6.117 -8.104a5 5 0 0 1 9.013 -3.022a5 5 0 1 1 7.5 6.572" /><path d="M3 13h2l2 3l2 -6l1 3h3" /></>, 16, { k: 1, x: 0, y: 0 })

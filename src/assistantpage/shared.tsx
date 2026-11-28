@@ -24,5 +24,5 @@ export const TITLES: Record<CardKind, string> = {
   calendar: 'Calendar', goals: 'Goals', focus: 'Focus', stale: 'Sitting longest',
   weather: 'Prague', planned: 'Coming up', projects: 'Projects', routines: 'Routines',
   notes: 'Notes', people: 'People', ideas: 'Ideas', bills: 'Bills this cycle', gym: 'Gym targets',
-  prompts: 'Prompts', business: 'Business',
+  business: 'Business',
 }

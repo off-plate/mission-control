@@ -1,5 +1,5 @@
-/* Library area: note extras (edit / move / folders), Ideas board, Prompts, Gym goals.
-   Ports of src/store/{notes,ideaboard,prompts,gym}.ts via ops-library.ts. */
+/* Library area: note extras (edit / move / folders), Ideas board, Gym goals.
+   Ports of src/store/{notes,ideaboard,gym}.ts via ops-library.ts. */
 import * as L from './ops-library.ts'
 import { McError } from './ops.ts'
 import type { Reg } from './reg.ts'
@@ -30,13 +30,6 @@ export function register(r: Reg): void {
   r.tool('add_idea', { title: 'Add an idea card', description: `Put a sticky on the Ideas board. It lands on the first free spot, like the app's own assistant does. Colours: ${L.IDEA_COLORS.join(', ')} (default amber). Refuses a second card with the same title.`, inputSchema: z.object({ title: z.string(), body: z.string().optional(), color: z.enum(L.IDEA_COLORS as [string, ...string[]]).optional() }), annotations: ann.W }, (i) => write((b) => L.addIdea(b, i)))
   r.tool('edit_idea', { title: 'Edit an idea card', description: 'Change an idea card (found by id or title words): title, body, colour, board position x/y, or mark it done (done: true) / open again (done: false). Only passed fields change.', inputSchema: z.object({ ...ref, new_title: z.string().optional(), body: z.string().optional(), color: z.enum(L.IDEA_COLORS as [string, ...string[]]).optional(), x: z.number().optional(), y: z.number().optional(), done: z.boolean().optional() }), annotations: ann.WI }, ({ id, title, new_title, ...p }) => write((b) => L.editIdea(b, { id, title }, { title: new_title, ...p })))
   r.tool('delete_idea', { title: 'Delete an idea card', description: 'Delete an idea card for good. Confirm first unless asked.', inputSchema: z.object(ref), annotations: ann.D }, (i) => write((b) => L.deleteIdea(b, i)))
-
-  /* ---------- prompts ---------- */
-  r.tool('list_prompts', { title: 'List saved prompts', description: 'Prompts saved to tell Claude later. state: queue (default, not yet sent), sent, or all. Filter by project (exact) or words in the text.', inputSchema: z.object({ state: z.enum(['queue', 'sent', 'all']).optional(), project: z.string().optional(), query: z.string().optional(), limit: z.number().int().min(1).max(200).optional() }), annotations: ann.RO }, (i) => read((b) => L.listPrompts(b, i)))
-  r.tool('add_prompt', { title: 'Save a prompt for later', description: `Save a prompt to the Prompts page. kind: ${L.PROMPT_KINDS.join(' | ')} (default Idea). project and session are free text naming the Claude Code project and session; both default to "General".`, inputSchema: z.object({ text: z.string(), project: z.string().optional(), session: z.string().optional(), kind: z.enum(L.PROMPT_KINDS as [string, ...string[]]).optional() }), annotations: ann.W }, (i) => write((b) => L.addPrompt(b, i)))
-  r.tool('edit_prompt', { title: 'Edit a saved prompt', description: 'Change a saved prompt (id, or words from its start): text, project, session or kind. Only passed fields change.', inputSchema: z.object({ ...ref, text: z.string().optional(), project: z.string().optional(), session: z.string().optional(), kind: z.enum(L.PROMPT_KINDS as [string, ...string[]]).optional() }), annotations: ann.D }, ({ id, title, ...p }) => write((b) => L.editPrompt(b, { id, title }, p)))
-  r.tool('set_prompt_sent', { title: 'Mark a prompt sent', description: 'Mark a saved prompt sent, or put it back in the queue with sent: false.', inputSchema: z.object({ ...ref, sent: z.boolean() }), annotations: ann.WI }, ({ id, title, sent }) => write((b) => L.setPromptSent(b, { id, title }, sent)))
-  r.tool('delete_prompt', { title: 'Delete a saved prompt', description: 'Delete a saved prompt for good. Confirm first unless asked.', inputSchema: z.object(ref), annotations: ann.D }, (i) => write((b) => L.deletePrompt(b, i)))
 
   /* ---------- gym goals ---------- */
   r.tool('list_gym_goals', { title: 'List gym goals', description: 'Gym targets with unit, metric, the linked Hevy exercise and (manual goals) the number he keeps by hand. For LIVE progress (current value and % from his real Hevy sets) use get_gym.', inputSchema: z.object({}), annotations: ann.RO }, () => read(L.listGymGoals))

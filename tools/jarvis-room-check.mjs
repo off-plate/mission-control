@@ -75,7 +75,7 @@ async function run(label, browserType, viewport) {
   })
   await page.goto(URL); await page.waitForTimeout(300)
   await page.evaluate(() => { localStorage.setItem('mc-groq-key', 'test'); localStorage.setItem('mc-claude-brain', '0') })
-  await page.goto(`${URL}#/today`); await page.reload(); await page.waitForTimeout(800)
+  await page.goto(`${URL}#/plan`); await page.reload(); await page.waitForTimeout(800)
   /* Under 640px the app is the separate Nothing phone shell, which has its own JARVIS view; this
      room (AssistantPage) is what 640px and up shows, split into three columns from 1000px. */
   await page.getByRole('button', { name: 'JARVIS, the assistant' }).click()

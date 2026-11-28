@@ -139,7 +139,6 @@ await page.evaluate(({ K, day }) => {
   ]
   const longBody = Array.from({ length: 9 }, (_, i) => `Line ${i + 1}: the interior studio wants the site in Czech first, with the three room demos, a price table per item and one question on the last slide.`).join('\n') + '\nLAST LINE MARKER'
   s.ideaBoard = [{ id: 'idea-seed', title: 'Seed idea', body: longBody, color: 'amber', x: 40, y: 40, createdAt: Date.now() - 5 * 864e5, updatedAt: Date.now() - 864e5 }, { id: 'idea-two', title: 'Short idea', body: '', color: 'blue', x: 280, y: 40, createdAt: Date.now() - 864e5, updatedAt: Date.now() - 864e5 }]
-  s.prompts = [{ id: 'prompt-seed', project: 'Mission Control', session: 'General', kind: 'Update', text: 'Prompt seed text for the sheet', createdAt: Date.now() - 864e5, updatedAt: Date.now() - 864e5 }]
   localStorage.setItem(K, JSON.stringify(s))
   localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
 }, { K: KEY, day: today() })
@@ -163,10 +162,10 @@ await step('home opens on All the first time', async () => {
   if ((await dot()) !== 0) throw new Error(`first page is ${await dot()}`)
 })
 
-await step('home tiles: Ideas counts ideas (not prompts), text tiles are centred with equal padding', async () => {
+await step('home tiles: Ideas counts ideas, text tiles are centred with equal padding', async () => {
   const r = await page.evaluate(() => {
     const R = document.querySelector('.nshell').shadowRoot, tile = (t) => R.querySelector(`#home .hp[data-page="all"] .w[data-type="${t}"]`)
-    const ideas = tile('ideas'), out = { ideas: ideas ? ideas.textContent.trim() : null, badge: !!(ideas && ideas.querySelector('.wbd')) }
+    const ideas = tile('ideas'), out = { ideas: ideas ? ideas.textContent.trim() : null }
     const gaps = (t) => {
       const w = tile(t); if (!w) return null
       const b = w.getBoundingClientRect(), kids = [...w.querySelector('.wi').children].filter((c) => c.getBoundingClientRect().height)
@@ -175,8 +174,7 @@ await step('home tiles: Ideas counts ideas (not prompts), text tiles are centred
     }
     out.why = gaps('why'); out.notes = gaps('notes'); return out
   })
-  if (!/2 IDEAS/i.test(r.ideas || '') || /prompt/i.test(r.ideas)) throw new Error(`Ideas widget says "${r.ideas}"`)
-  if (!r.badge) throw new Error('no badge for the waiting prompt')
+  if (!/2 IDEAS/i.test(r.ideas || '') ) throw new Error(`Ideas widget says "${r.ideas}"`)
   for (const t of ['why', 'notes']) { const g = r[t]; if (!g) throw new Error(`no ${t} tile`); if (Math.abs(g.top - g.bottom) > 3 || g.left < 14 || g.top < 10) throw new Error(`${t} tile gaps ${JSON.stringify(g)}`) }
   await page.screenshot({ path: `${SHOTS}/light-home-tiles.png` })
 })
@@ -414,11 +412,7 @@ await step('Ideas: a new idea is saved from the empty sheet', async () => {
   if (!c || !/second line/.test(c.body)) throw new Error(JSON.stringify(c))
 })
 
-await step('Prompts: tapping one opens its sheet and edits the real prompt', async () => {
-  await tap('section.view.on [data-a="iface"][data-x="prompts"]'); await wait(500)
-  await tap('section.view.on [data-a="promptOpen"]'); await wait(600)
-  await page.locator('.sheet.on .idbody').fill('Prompt edited in the sheet'); await closeSheetX(); await wait(900)
-  if (!(await blob()).prompts.some((p) => p.id === 'prompt-seed' && p.text === 'Prompt edited in the sheet')) throw new Error('prompt not updated')
+await step('Ideas: back to Home after the sheet', async () => {
   await closeJarvis(); await tap('#dock [data-x="home"]'); await wait(300); await goHome(1)
 })
 

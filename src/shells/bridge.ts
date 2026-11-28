@@ -353,7 +353,6 @@ export function toMC(inp: ShellInput) {
     notes: { items: notes, folders, defaultFolder: { personal: dumpFolder('personal'), work: dumpFolder('work') }, aiActions: [] as string[] },
     people, prospectStages: [...SHEET_STATUSES] as string[], prospects, invoices,
     bills, ideas: s.ideaBoard.map((c) => ({ id: c.id, title: c.title, body: c.body ?? '', color: c.color, kind: 'Idea', done: !!c.doneAt, createdAt: c.createdAt, updatedAt: c.updatedAt })),
-    prompts: [...s.prompts].sort((a, b) => a.createdAt - b.createdAt).map((p) => ({ id: p.id, text: p.text, project: p.project, kind: p.kind, age: agoOf(p.createdAt), sent: !!p.sentAt, createdAt: p.createdAt, updatedAt: p.updatedAt })),
     focusToday, focusWeek, pomo, momentum,
     timeSaved: { weekMin: s.savedMin, todaySavedMin: ledgerToday.reduce((a, l) => a + (l.estimateMin - (l.actualMin ?? l.estimateMin)), 0) },
     exceptions: { all: exc.map(mapExc), personal: excP.map(mapExc), work: excW.map(mapExc) },
@@ -450,7 +449,7 @@ export function useShellBridge(skin: SkinId): { mc: MC; api: ShellApi } {
     // every second and is deliberately not a dependency (the shell counts down itself).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.tasks, s.habits, s.habitLog, s.routines, s.routineLog, s.goals, s.slips, s.focusSessions, s.notes, s.noteFolders, s.people, s.personContacts,
-      s.prospects, s.invoices, s.projects, s.ideaBoard, s.prompts, s.plan, s.ledger, s.gymGoals, s.activeFocus, s.dailyDone, s.dailySkipped, s.space, s.syncOrigin,
+      s.prospects, s.invoices, s.projects, s.ideaBoard, s.plan, s.ledger, s.gymGoals, s.activeFocus, s.dailyDone, s.dailySkipped, s.space, s.syncOrigin,
       pomo.focusMin, pomo.breakMin, pomo.cyclesDone, cal, health, compass, weather, sync.phase, sync.lastSyncedAt, skin, day, gymReads],
   )
 

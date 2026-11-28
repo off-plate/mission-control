@@ -23,7 +23,7 @@ for (const [w,tag] of [[1600,"desktop"],[430,"mobile"]]) {
   page.on('console',m=>{if(m.type()==='error')errors.push(`[${w}] ${m.text().slice(0,120)}`)})
   await page.goto(URL); await page.waitForTimeout(300)
   await page.evaluate(()=>{localStorage.setItem('mc-view','personal');localStorage.setItem('mc-space','personal')})
-  await page.goto(`${URL}#/today`); await page.reload(); await page.waitForTimeout(900)
+  await page.goto(`${URL}#/plan`); await page.reload(); await page.waitForTimeout(900)
   await page.evaluate(([K,key0,key9,key40])=>{
     const s=JSON.parse(localStorage.getItem(K))
     s.tasks=[

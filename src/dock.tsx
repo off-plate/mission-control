@@ -9,8 +9,6 @@ import { WatchlessChip, WatchlessPanel } from './watchlessdock'
 import { bumpDockRank, rankDockItems } from './dockrank'
 import { APPS } from './apps'
 import * as Icon from './icons'
-import { lastFace } from './ideasswitch'
-import { usePromptWindow } from './promptwindow'
 import type { PageId } from './types'
 
 /* Pages that live in the floating button (2026-11-07: MyMind and Bills left the header, Reminders is new).
@@ -18,7 +16,6 @@ import type { PageId } from './types'
 const DOCK_PAGES: { id: PageId; label: string; icon: React.ReactNode }[] = [
   { id: 'mymind', label: 'MyMind', icon: <Icon.DockBookmark size={20} /> },
   { id: 'bills', label: 'Bills', icon: <Icon.DockWallet size={20} /> },
-  { id: 'reminders', label: 'Reminders', icon: <Icon.DockChecklist size={20} /> },
   { id: 'revolut', label: 'Revolut', icon: <Icon.DockHistory size={20} /> },
 ]
 
@@ -253,8 +250,7 @@ function isRankable(id: PanelFace): id is RankableFace {
 // frequently used items."
 
 export function Dock() {
-  const { page, setPage, setFocusAppId, prompts } = useStore()
-  const promptsReady = usePromptWindow(prompts.filter((p) => !p.sentAt).length).state === 'open' && prompts.some((p) => !p.sentAt)
+  const { page, setPage, setFocusAppId } = useStore()
   const mo = useMundiOpus()
   const { mode, closing, entered, go, closeMenu, hover } = useDockMenu()
   // Fixed, not looped over panels: hooks can't vary in count between
@@ -469,11 +465,11 @@ export function Dock() {
             {DOCK_PAGES.map((d) => (
               <button
                 key={d.id}
-                className={`dock-item dock-item--page${page === d.id || (d.id === 'ideas' && page === 'prompts') ? ' is-current' : ''}`}
+                className={`dock-item dock-item--page${page === d.id ? ' is-current' : ''}`}
                 aria-current={page === d.id ? 'page' : undefined}
-                onClick={() => { setPage(d.id === 'ideas' ? (promptsReady ? 'prompts' : lastFace()) : d.id); go('closed') }}
+                onClick={() => { setPage(d.id); go('closed') }}
               >
-                <span className="dock-item-label">{d.label}{d.id === 'ideas' && promptsReady && <i className="dock-alert-dot is-on" aria-hidden="true" />}</span>
+                <span className="dock-item-label">{d.label}</span>
                 <span className="dock-item-avatar-ring">
                   <span className="dock-item-avatar">{d.icon}</span>
                 </span>

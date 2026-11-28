@@ -13,7 +13,6 @@ import { useNotesSlice } from './store/notes'
 import { useTwoLivesSlice } from './store/twolives'
 import { useIdeaBoardSlice } from './store/ideaboard'
 import { useRemindersSlice } from './store/reminders'
-import { usePromptsSlice } from './store/prompts'
 import { usePeopleSlice } from './store/people'
 import { useProspectsSlice } from './store/prospects'
 import { useInvoicesSlice } from './store/invoices'
@@ -32,7 +31,7 @@ import { foldSpaces } from './foldspaces'
 import type { Invoice, InvoiceClient, InvoiceProfile, PageId, SpaceId, Task, ViewId } from './types'
 import { BACKUP_KEY, STORAGE_KEY, type ActiveFocus, type PersistedState, type Store } from './store/state'
 import { isReadOnly, loadPersisted } from './store/load'
-import { routeFromHash } from './store/route'
+import { homePage, routeFromHash } from './store/route'
 import { Ctx, useStore } from './store/context'
 import { UndoToast } from './store/undotoast'
 
@@ -148,8 +147,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { ideaBoard, setIdeaBoard } = ideaBoardSlice
   const remindersSlice = useRemindersSlice(persisted, { armUndo, bury, digUp })
   const { reminders, reminderLists, setReminders, setReminderLists } = remindersSlice
-  const promptsSlice = usePromptsSlice(persisted, { armUndo, bury, digUp })
-  const { prompts, setPrompts } = promptsSlice
+  /* The Prompts page was removed (2026-11-28, his ask). Its saved rows are still in his synced data and are carried
+     along untouched, with no screen and no way to edit them, so a save or a sync never drops them. */
+  const [prompts, setPrompts] = useState<unknown[]>(persisted?.prompts ?? [])
   const peopleSlice = usePeopleSlice(persisted, { armUndo, bury, digUp })
   const { people, setPeople, personBonds, setPersonBonds, personContacts, setPersonContacts } = peopleSlice
   const prospectsSlice = useProspectsSlice(persisted, { armUndo, bury, digUp })
@@ -333,9 +333,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPage('plan')
     setOpenProject(id)
   }
-  /** Open one day of the record. Today goes to Today, which is the live one. */
+  /** Open one day of the record. Today goes home (Plan, or the phone's Home), which is the live one. */
   const openDay = (iso: string) => {
-    if (iso === todayKey()) { setPage('today'); return }
+    if (iso === todayKey()) { setPage(homePage()); return }
     location.hash = `/day/${iso}`
     setRoute({ page: 'day', day: iso })
     window.scrollTo({ top: 0 })
@@ -747,7 +747,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     keepNoteConflict: notesSlice.keepNoteConflict, dropNoteConflict: notesSlice.dropNoteConflict,
     addNoteFolder: notesSlice.addNoteFolder, renameNoteFolder: notesSlice.renameNoteFolder,
     deleteNoteFolder: notesSlice.deleteNoteFolder, renameNoteTag: notesSlice.renameNoteTag,
-    prompts, addPrompt: promptsSlice.addPrompt, updatePrompt: promptsSlice.updatePrompt, setPromptSent: promptsSlice.setPromptSent, deletePrompt: promptsSlice.deletePrompt,
     ideaBoard, addIdeaCard: ideaBoardSlice.addIdeaCard, updateIdeaCard: ideaBoardSlice.updateIdeaCard, deleteIdeaCard: ideaBoardSlice.deleteIdeaCard,
     reminders, reminderLists, addReminder: remindersSlice.addReminder, updateReminder: remindersSlice.updateReminder, toggleReminder: remindersSlice.toggleReminder,
     deleteReminder: remindersSlice.deleteReminder, addReminderList: remindersSlice.addReminderList, updateReminderList: remindersSlice.updateReminderList, deleteReminderList: remindersSlice.deleteReminderList,

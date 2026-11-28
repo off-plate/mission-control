@@ -109,9 +109,6 @@ export function useFinder() {
       case 'gym':
         rows = s.gymGoals.filter((g) => hit(g.name)).map((g) => `${g.name} | ${g.current ?? '?'} of ${g.goal} ${g.unit}${g.exerciseName ? ` | ${g.exerciseName}` : ''}`)
         break
-      case 'prompts':
-        rows = s.prompts.filter((p) => hit(p.text)).map((p) => `${p.text.replace(/\s+/g, ' ').slice(0, 120)} | ${p.project} | ${p.kind}${p.sentAt ? ' | sent' : ''}`)
-        break
       case 'apps':
         rows = APPS.filter((x) => hit(x.name)).map((x) => x.name)
         break

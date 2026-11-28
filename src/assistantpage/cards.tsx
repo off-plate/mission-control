@@ -26,7 +26,7 @@ export const MORE_IN: Partial<Record<CardKind, [PageId, string]>> = {
   calendar: ['calendar', 'Calendar'], goals: ['goals', 'Goals'], focus: ['focus', 'Focus'],
   stale: ['plan', 'Plan'], planned: ['plan', 'Plan'], projects: ['projects', 'Projects'],
   routines: ['routines', 'Routines'], notes: ['notes', 'Notes'], people: ['people', 'People'],
-  ideas: ['ideas', 'Ideas'], bills: ['bills', 'Bills'], gym: ['gym', 'Gym'], prompts: ['prompts', 'Prompts'],
+  ideas: ['ideas', 'Ideas'], bills: ['bills', 'Bills'], gym: ['gym', 'Gym'],
   business: ['people', 'People'],
 }
 
@@ -138,7 +138,7 @@ export function WeatherCard(): JSX.Element {
 export function CardBody({ kind, limit, touched = [], onAsk }: { kind: CardKind; limit?: number; touched?: string[]; onAsk?: (text: string) => void }) {
   const {
     tasks, habits, habitLog, routines, focusSessions, goals, todayIndex, setPage, toggleTask, toggleHabitDay,
-    projects, notes, noteFolders, people, ideaBoard, gymGoals, prompts, prospects,
+    projects, notes, noteFolders, people, ideaBoard, gymGoals, prospects,
   } = useStore()
   const { state: cal } = useCalendar()
   const day = localDateKey()
@@ -288,13 +288,12 @@ export function CardBody({ kind, limit, touched = [], onAsk }: { kind: CardKind;
     )
   }
 
-  if (kind === 'ideas' || kind === 'gym' || kind === 'prompts') {
+  if (kind === 'ideas' || kind === 'gym') {
     const all = kind === 'ideas'
       ? [...ideaBoard].sort((a, b) => b.createdAt - a.createdAt).map((c) => ({ id: c.id, name: c.title, side: '' }))
       : kind === 'gym'
         ? gymGoals.map((g) => ({ id: g.id, name: g.name, side: `${g.current ?? '?'} / ${g.goal} ${g.unit}` }))
-        : [...prompts].sort((a, b) => Number(!!a.sentAt) - Number(!!b.sentAt) || b.createdAt - a.createdAt)
-          .map((p) => ({ id: p.id, name: p.text, side: p.sentAt ? 'sent' : p.project }))
+        : []
     if (!all.length) return <p className="as-empty">Nothing here yet.</p>
     const rows = fit(all, limit ?? 20, (r) => hot(r.id, r.name))
     return (

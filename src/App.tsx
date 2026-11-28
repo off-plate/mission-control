@@ -1,12 +1,9 @@
 import { JarBar, JAR_PAGES } from './cookiejarnav'
 import { WorkspacePick, usePhone } from './ui'
-import { usePromptWindow } from './promptwindow'
 import { useReminderAlerts } from './reminderalerts'
-import { lastFace } from './ideasswitch'
 import { MiniTitle } from './minititle'
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { exceptionsFor, globalExceptions } from './exceptions'
-import { TodayPage } from './today'
 import { PlanPage } from './plan'
 import { ProjectsPage } from './projects'
 import { HabitKitRoom } from './hkroom'
@@ -20,6 +17,8 @@ import { TimelinePage } from './timeline'
 import * as Icon from './icons'
 import { ZonePage, useZoneDepth } from './zone'
 import { useStore } from './store'
+import { homePage } from './store/route'
+import { CapturePanel } from './capture'
 import { CLASSIC_LOOK, SKINS, useSkin } from './skins'
 import { openInShell } from './shells/nav'
 import { isReadOnly } from './store'
@@ -34,7 +33,6 @@ import { PageNav } from './appshell/nav'
    null, not a spinner -- these chunks are a few KB to 50KB on the same
    origin, well under what a loading state is worth drawing for (see the
    as-speak comment in styles.css making the same call for a slow reply). */
-const PromptsPage = lazy(() => import('./promptspage').then((m) => ({ default: m.PromptsPage })))
 const SettingsPage = lazy(() => import('./pages2').then((m) => ({ default: m.SettingsPage })))
 const DayPage = lazy(() => import('./day').then((m) => ({ default: m.DayPage })))
 /* The Jar's four sections load together, so switching between them never waits on a chunk. */
@@ -63,7 +61,7 @@ const NothingShell = lazy(() => import('./shells/nothing'))
    Longevity, Watchless, Skills and the Jar page (its reel player), which stay the classic pages. */
 const SHELL_VIEW: Partial<Record<PageId, string>> = {
   plan: 'plan', projects: 'projects', habits: 'habits', routines: 'habits', goals: 'habits', quitting: 'habits',
-  notes: 'notes', calendar: 'calendar', ideas: 'ideas', prompts: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
+  notes: 'notes', calendar: 'calendar', ideas: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
   zone: 'zone', assistant: 'jarvis', health: 'health', gym: 'gym', board: 'why', apps: 'apps',
 }
 const PeoplePage = lazy(() => import('./people').then((m) => ({ default: m.PeoplePage })))
@@ -86,7 +84,6 @@ function Logo() {
    system that exists for exactly one workspace, and showing an empty Calendar
    in Personal would be the app advertising a feature that cannot work there. */
 const NAV: { id: PageId; label: string }[] = [
-  { id: 'today', label: 'Today' },
   { id: 'plan', label: 'Plan' },
   /* Projects left the row on his instruction (2026-09-15): hovering Plan lists
      them instead (see PageNav). #/projects still renders the directory. */
@@ -155,7 +152,7 @@ function ModeSwitch({ biz, flip }: { biz: boolean; flip: (b: boolean) => void })
 }
 
 function navFor(_view: ViewId): { id: PageId; label: string }[] {
-  return [...NAV, { id: 'calendar' as PageId, label: 'Calendar' }]
+  return NAV
 }
 
 
@@ -307,7 +304,7 @@ function LifeTabBar({ page, setPage, nothing }: { page: PageId; setPage: (p: Pag
     if (d.dy > 90 || (d.dy > 10 && v > 0.11)) setOpen(false)
   }
   /* One tab lit at a time: a page a tab already claims (Projects belongs to Plan) never also lights More. */
-  const moreLit = (MORE_PAGES.some((m) => m.id === page) || page === 'prompts') && !TAB_PAGES.some((t) => t.lit.includes(page))
+  const moreLit = MORE_PAGES.some((m) => m.id === page) && !TAB_PAGES.some((t) => t.lit.includes(page))
   return (
     <>
       <nav className="tabbar" aria-label="Pages">
@@ -363,11 +360,8 @@ const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'reminders', 'revolut', 'sk
 const DARK_CHROME_PAGES: PageId[] = ['timeline', 'board', 'health', 'gym', 'longevity']
 
 export default function App() {
-  const { space, view, page, setPage, enterProject, tasks, routines, goals, prompts, storageFull, reminders } = useStore()
+  const { space, view, page, setPage, enterProject, tasks, routines, goals, storageFull, reminders } = useStore()
   useReminderAlerts(reminders)
-  const waitingPrompts = prompts.filter((p) => !p.sentAt).length
-  useEffect(() => { try { localStorage.setItem('mc-prompts-waiting', String(waitingPrompts)) } catch { /* private mode */ } }, [waitingPrompts])
-  const promptsReady = usePromptWindow(waitingPrompts).state === 'open' && waitingPrompts > 0
   /* Projects live under Plan now (2026-09-15), so a project's Plan and the
      project directory both light Plan. This is ONLY the nav's own idea of
      which tab is lit; setPage below still gets the real page id. */
@@ -443,7 +437,7 @@ export default function App() {
     if (biz) el.setAttribute('data-mode', 'business'); else el.removeAttribute('data-mode')
     el.setAttribute('data-space', biz ? 'business' : view)
   }, [biz, view])
-  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : 'today') }
+  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : homePage()) }
   const tabs = biz ? BIZ_NAV : navFor(view)
   const hudLook = hud || page === 'assistant'
   /* The look (Settings > Look). HUD, the Jarvis room and the Zone keep their
@@ -457,7 +451,7 @@ export default function App() {
      bar is the way back. */
   const shellView = phone && !biz ? SHELL_VIEW[page] : undefined
   const shellOn = phone && !biz && (page === 'today' || !!shellView)
-  useEffect(() => { if (phone) setPage('today') }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phone) setPage('today'); else if (page === 'today') setPage('plan') }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
   /* A page the Nothing app has its own version of opens that version, wherever it was asked
      from (the classic More sheet, a link, the assistant), so a phone never shows the desktop one. */
   useEffect(() => { if (shellView) { openInShell(shellView); history.replaceState(null, '', '#/today'); setPage('today') } }, [shellView, page]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -474,9 +468,9 @@ export default function App() {
   }, [])
 
   const nav = useNavReveal()
-  const backFromZone = useRef<PageId>('today')
+  const backFromZone = useRef<PageId>(homePage())
   useEffect(() => { if (page !== 'zone') backFromZone.current = page }, [page])
-  const backFromAssistant = useRef<PageId>('today')
+  const backFromAssistant = useRef<PageId>(homePage())
   useEffect(() => { if (page !== 'assistant') backFromAssistant.current = page }, [page])
   useEffect(() => { if (JAR_PAGES[page]) void warmJar() }, [page])
 
@@ -653,46 +647,23 @@ export default function App() {
           >
             <span className="btn-sq-label">Jar</span>
           </button>
-          {/* Notes and Ideas, back in the top right on his instruction
-              (2026-09-15), next to the Zone and Jarvis. The dock keeps its own
-              Note and Ideas for quick capture; these open the full pages. */}
-          <button
-            className={`btn btn-ghost btn-sq biz-keep hide-phone${page === 'notes' ? ' is-on' : ''}`}
-            onClick={() => setPage('notes')}
-            aria-pressed={page === 'notes'}
-            aria-label="Notes"
-            title="Notes"
-          >
-            <Icon.DockNote size={16} />
-            <span className="btn-sq-label">Notes</span>
-          </button>
-          {/* Ideas holds Prompts too since 2026-10-04 (his ask): one square,
-              two faces switched by the page title. It opens the face he used
-              last, or Prompts when the window is open and something waits,
-              and it carries the dot the Prompts square used to. */}
-          <button
-            className={`btn btn-ghost btn-sq hide-phone${page === 'ideas' || page === 'prompts' ? ' is-on' : ''}`}
-            onClick={() => setPage(promptsReady ? 'prompts' : lastFace())}
-            aria-pressed={page === 'ideas' || page === 'prompts'}
-            aria-label="Ideas"
-            title="Ideas"
-          >
-            <Icon.DockBulb size={16} />
-            <span className="btn-sq-label">Ideas</span>
-            {promptsReady && <span className="btn-sq-dot" aria-hidden="true" />}
-          </button>
-          {/* Invoices left the Life header for Business only (his ask, 2026-11-07): Business mode's own menu carries it. */}
-          {/* Reminders, top right with Notes and Ideas (his ask, 2026-11-07). Also in the floating button. */}
-          <button
-            className={`btn btn-ghost btn-sq hide-phone${page === 'reminders' ? ' is-on' : ''}`}
-            onClick={() => setPage('reminders')}
-            aria-pressed={page === 'reminders'}
-            aria-label="Reminders"
-            title="Reminders"
-          >
-            <Icon.DockChecklist size={16} />
-            <span className="btn-sq-label">Reminders</span>
-          </button>
+          {/* Capture (his pick, 2026-11-28): Notes, Reminders and Ideas are one door in Life, a panel that
+              captures a note, a reminder or an idea and opens the three pages (src/capture.tsx). Business
+              keeps its plain Notes button. */}
+          {biz ? (
+            <button
+              className={`btn btn-ghost btn-sq biz-keep hide-phone${page === 'notes' ? ' is-on' : ''}`}
+              onClick={() => setPage('notes')}
+              aria-pressed={page === 'notes'}
+              aria-label="Notes"
+              title="Notes"
+            >
+              <Icon.DockNote size={16} />
+              <span className="btn-sq-label">Notes</span>
+            </button>
+          ) : (
+            <CapturePanel page={page} setPage={setPage} />
+          )}
           {/* People, next to Ideas on his instruction (2026-09-17). */}
           <PeopleButton on={page === 'people'} open={() => setPage('people')} />
           {/* Bills and MyMind moved to the floating button (his ask, 2026-11-07). The rest stays here. */}
@@ -740,7 +711,6 @@ export default function App() {
         {JAR_PAGES[page] && <JarBar here={JAR_PAGES[page]} />}
         <PageBoundary page={page}>
         <Suspense fallback={null}>
-        {page === 'today' && <TodayPage />}
         {page === 'plan' && <PlanPage />}
         {page === 'projects' && <ProjectsPage />}
         {(page === 'habits' || page === 'routines' || page === 'goals' || page === 'quitting') && (
@@ -756,7 +726,6 @@ export default function App() {
         {page === 'reminders' && <RemindersPage />}
         {page === 'revolut' && <RevolutPage />}
         {page === 'invoices' && <InvoicesPage />}
-        {page === 'prompts' && <PromptsPage />}
         {page === 'people' && <PeoplePage />}
         {page === 'focus' && <FocusPage />}
         {page === 'board' && <BoardPage />}

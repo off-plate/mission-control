@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as Icon from './icons'
 import { useStore } from './store'
+import { homePage } from './store/route'
 
 export interface EmbeddedApp {
   id: string
@@ -42,11 +43,6 @@ export const APPS: EmbeddedApp[] = [
     id: 'watchless', name: 'Watchless',
     url: 'https://watchless.netlify.app',
     icon: <Icon.Video size={20} />,
-  },
-  {
-    id: 'challengers', name: 'Challengers',
-    url: 'https://challenger-392-service.netlify.app',
-    icon: <Icon.Flag size={20} />,
   },
   {
     id: 'nexus', name: 'Nexus',
@@ -75,14 +71,14 @@ export function AppsPage() {
 
   /* There is no shelf to fall back to any more -- an app opened without one
      (a stale reload, a direct hash) has nowhere honest to sit, so it leaves
-     for Today instead of showing a grid that isn't reachable from anywhere
+     for home instead of showing a grid that isn't reachable from anywhere
      in the nav. */
   useEffect(() => {
-    if (!focusAppId && !open) setPage('today')
+    if (!focusAppId && !open) setPage(homePage())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const close = () => setPage('today')
+  const close = () => setPage(homePage())
 
   /* Escape closes the app, the way it closes everything else here.
 
@@ -107,7 +103,7 @@ export function AppsPage() {
     return (
       <div className="page">
         <div className="apps-open">
-          <button ref={wayOut} className="btn btn-quiet" onClick={close}>Back to Today</button>
+          <button ref={wayOut} className="btn btn-quiet" onClick={close}>{homePage() === 'today' ? 'Back to Home' : 'Back to Plan'}</button>
           <h1 className="apps-openname">{open.name}</h1>
           <button className="btn btn-quiet" onClick={() => setReload((n) => n + 1)}>Reload</button>
           <a className="btn btn-quiet" href={open.url} target="_blank" rel="noreferrer">Open in browser</a>

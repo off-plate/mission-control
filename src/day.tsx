@@ -1,4 +1,5 @@
 import { useStore } from './store'
+import { homePage } from './store/route'
 import { Linkify } from './widgets'
 import { Band, SpaceMark, TaskMark } from './ui'
 import { fmtDuration, localDateKey } from './util'
@@ -88,7 +89,7 @@ export function DayPage() {
           <>
             <button className="btn btn-ghost" onClick={() => openDay(shiftDay(day, -1))} aria-label="The day before">←</button>
             <button className="btn btn-ghost" disabled={shiftDay(day, 1) > today} onClick={() => openDay(shiftDay(day, 1))} aria-label="The day after">→</button>
-            <button className="btn btn-primary" onClick={() => setPage('today')}>Back to today</button>
+            <button className="btn btn-primary" onClick={() => setPage(homePage())}>Back to today</button>
           </>
         }
       />

@@ -1,4 +1,4 @@
-/* Library area: note extras, ideas board, prompts, gym goals. Through the real registration
+/* Library area: note extras, ideas board, gym goals. Through the real registration
    path, real zod, real commit(), and the app's real merge engine.
    ZOD_PATH=... node tools/mcp-library-test.mjs */
 import assert from 'assert/strict'
@@ -13,11 +13,11 @@ const noWait = { sleep: async () => {} }
 {
   const srv = fakeServer(K, [M.tools_core.register, M.tools_library.register], stateDb(fixture())) // no name collides with core
   const lib = fakeServer(K, M.tools_library.register, stateDb(fixture()))
-  assert.equal(lib.names().length, 19)
+  assert.equal(lib.names().length, 14)
   for (const n of lib.names()) { const c = lib.tools[n].cfg; assert.ok(c.title && c.description && c.inputSchema && c.annotations, n); assert.match(n, /^[a-z]+(_[a-z0-9]+)+$/) }
-  assert.deepEqual(lib.names().filter((n) => lib.tools[n].cfg.annotations.readOnlyHint).sort(), ['list_gym_goals', 'list_ideas', 'list_note_folders', 'list_prompts'])
-  assert.deepEqual(lib.names().filter((n) => lib.tools[n].cfg.annotations.destructiveHint).sort(), ['delete_gym_goal', 'delete_idea', 'delete_note_folder', 'delete_prompt', 'edit_prompt'])
-  assert.ok(srv.names().length >= 39) // core (20, after the habit tools moved to tools-growth) + library (19)
+  assert.deepEqual(lib.names().filter((n) => lib.tools[n].cfg.annotations.readOnlyHint).sort(), ['list_gym_goals', 'list_ideas', 'list_note_folders'])
+  assert.deepEqual(lib.names().filter((n) => lib.tools[n].cfg.annotations.destructiveHint).sort(), ['delete_gym_goal', 'delete_idea', 'delete_note_folder'])
+  assert.ok(srv.names().length >= 34) // core (20, after the habit tools moved to tools-growth) + library (14)
 }
 
 /* ---------- notes: edit_note ---------- */
@@ -122,28 +122,6 @@ const noWait = { sleep: async () => {} }
   assert.equal(new Set(b2.ideaBoard.map((c) => `${c.x},${c.y}`)).size, 8, 'no two cards share a spot')
 }
 
-/* ---------- prompts ---------- */
-{
-  const b = fixture()
-  const a = L.addPrompt(b, { text: '  Fix the sheet bug  ' })
-  const p = b.prompts[0]
-  assert.deepEqual([p.id, p.project, p.session, p.kind, p.text, p.sentAt], [a.id, 'General', 'General', 'Idea', 'Fix the sheet bug', undefined])
-  assert.match(p.id, /^prompt-/)
-  L.addPrompt(b, { text: 'Add dark toggle', project: ' MC ', session: '', kind: 'Update' })
-  assert.deepEqual([b.prompts[1].project, b.prompts[1].session, b.prompts[1].kind], ['MC', 'General', 'Update'])
-  refuses(() => L.addPrompt(b, { text: ' ' }), /needs some text/)
-  refuses(() => L.addPrompt(b, { text: 'x', kind: 'Rant' }), /kind must/)
-  L.setPromptSent(b, { title: 'sheet bug' }, true); assert.equal(typeof p.sentAt, 'number')
-  assert.equal(L.listPrompts(b, {}).count, 1, 'queue hides sent'); assert.equal(L.listPrompts(b, { state: 'sent' }).prompts[0].id, a.id); assert.equal(L.listPrompts(b, { state: 'all' }).count, 2)
-  L.setPromptSent(b, { id: a.id }, false); assert.equal('sentAt' in p, false)
-  L.editPrompt(b, { id: a.id }, { kind: 'Bug', project: '' }); assert.deepEqual([p.kind, p.project], ['Bug', 'General'])
-  refuses(() => L.editPrompt(b, { id: a.id }, {}), /Nothing to change/)
-  refuses(() => L.editPrompt(b, { id: a.id }, { text: ' ' }), /cannot be emptied/)
-  b.prompts.push({ id: 'prompt-z', project: 'x', session: 'x', kind: 'Idea', text: 'Fix the header too', createdAt: 1, updatedAt: 1 })
-  refuses(() => L.setPromptSent(b, { title: 'fix the' }, true), /matches 2 saved prompts/)
-  L.deletePrompt(b, { id: 'prompt-z' }); assert.equal(b.prompts.length, 2); assert.ok(b.graveyard.some((t) => t.k === 'prompts:prompt-z'))
-}
-
 /* ---------- gym goals ---------- */
 {
   const b = fixture()
@@ -190,10 +168,6 @@ const noWait = { sleep: async () => {} }
   const lf = await srv.call('list_note_folders'); assert.equal(lf.json.folders[0].notes, 1)
   assert.match((await srv.call('delete_note_folder', { id: fid })).text, /moved up/)
   assert.equal(data().notes[0].folderId, 'nf-space-personal')
-  await srv.call('add_prompt', { text: 'Do the thing', kind: 'Bug' })
-  assert.equal((await srv.call('list_prompts')).json.count, 1)
-  await srv.call('set_prompt_sent', { title: 'do the', sent: true })
-  assert.equal((await srv.call('list_prompts')).json.count, 0)
   await srv.call('add_gym_goal', { name: 'Squat', goal: 140, unit: 'kg', exercise: 'Squat (Barbell)' })
   assert.equal((await srv.call('list_gym_goals')).json.goals[0].metric, 'e1rm')
   assert.equal((await srv.call('edit_gym_goal', { title: 'squat', current: 3 })).isError, true)
@@ -201,7 +175,6 @@ const noWait = { sleep: async () => {} }
     await assert.rejects(() => srv.call('add_gym_goal', { name: 'x', goal: 1 }), /unit|Invalid|expected/i)
     await assert.rejects(() => srv.call('add_gym_goal', { name: 'x', goal: 1, unit: 'kg', metric: 'vibes' }), /Invalid|enum/i)
     await assert.rejects(() => srv.call('edit_note', { id: 'note-1', color: 'neon' }), /Invalid|enum/i)
-    await assert.rejects(() => srv.call('add_prompt', { text: 'x', kind: 'Rant' }), /Invalid|enum/i)
   }
   const before = JSON.stringify(data())
   await srv.call('delete_idea', { title: 'zzz' }); await srv.call('delete_gym_goal', { title: 'zzz' })
@@ -216,25 +189,21 @@ const noWait = { sleep: async () => {} }
 {
   const app = fixture()
   app.ideaBoard = [{ id: 'idea-old', title: 'Old', body: '', color: 'amber', x: 40, y: 40, createdAt: 1, updatedAt: 1 }]
-  app.prompts = [{ id: 'prompt-old', project: 'General', session: 'General', kind: 'Idea', text: 'old prompt', createdAt: 1, updatedAt: 1 }]
   app.gymGoals = [{ id: 'gymgoal-old', name: 'Old goal', goal: 5, unit: 'kg', metric: 'manual', createdAt: 1, updatedAt: 1 }]
   app.noteFolders = [{ id: 'nf-old', space: 'personal', name: 'Old', parentId: 'nf-space-personal', order: 0 }]
   app.notes.push({ id: 'note-in', space: 'personal', folderId: 'nf-old', title: 'Inside', body: 'Inside', color: 'amber', when: '2026-11-01', updatedAt: 600, hist: [], dev: 'dphone' })
   const db = stateDb(clone(app))
   const srv = fakeServer(K, M.tools_library.register, db)
   await srv.call('delete_idea', { id: 'idea-old' })
-  await srv.call('delete_prompt', { id: 'prompt-old' })
   await srv.call('delete_gym_goal', { id: 'gymgoal-old' })
   await srv.call('delete_note_folder', { id: 'nf-old' })
   await srv.call('add_idea', { title: 'Fresh idea' })
   await srv.call('add_gym_goal', { name: 'Fresh goal', goal: 9, unit: 'kg' })
   await srv.call('edit_note', { id: 'note-1', color: 'coral', pinned: true })
-  await srv.call('set_prompt_sent', { title: 'x', sent: true }).catch(() => {})
   const head = db.tables.mc_state[0].data
   const stale = { ...app, savedAt: 500 }
   const merged = JSON.parse(M.mergeStates(JSON.stringify(stale), JSON.stringify(head)))
   assert.equal(merged.ideaBoard.some((c) => c.id === 'idea-old'), false, 'deleted idea stays deleted')
-  assert.equal(merged.prompts.some((c) => c.id === 'prompt-old'), false)
   assert.equal(merged.gymGoals.some((c) => c.id === 'gymgoal-old'), false)
   assert.equal(merged.noteFolders.some((c) => c.id === 'nf-old'), false, 'deleted folder stays deleted')
   assert.ok(merged.ideaBoard.some((c) => c.title === 'Fresh idea') && merged.gymGoals.some((g) => g.name === 'Fresh goal'))
@@ -249,7 +218,7 @@ const noWait = { sleep: async () => {} }
   assert.equal(n2.title, 'Renamed'); assert.equal(n2.conflict, undefined, 'a retitle is ordinary propagation (hist carries the old hash)')
   // un-delete: an id re-created is not blocked by the app's own key format
   assert.equal(M.appRowKey('ideaBoard', { id: 'x' }), 'ideaBoard:x'); assert.equal(M.appRowKey('gymGoals', { id: 'x' }), 'gymGoals:x')
-  assert.equal(M.appRowKey('prompts', { id: 'x' }), 'prompts:x'); assert.equal(M.appRowKey('noteFolders', { id: 'x' }), 'noteFolders:x')
+  assert.equal(M.appRowKey('noteFolders', { id: 'x' }), 'noteFolders:x')
 }
 
 console.log(`MCP library area: all checks passed (${K.zodReal ? 'schemas validated with zod' : 'schemas NOT validated'}).`)

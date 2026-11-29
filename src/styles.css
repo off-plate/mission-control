@@ -12689,10 +12689,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 /* Fixed to the window's right edge, so it never adds to the document's height; the room it takes is reserved on .work. */
 .cp { position: fixed; top: var(--top-h, 70px); right: 0; bottom: 0; display: flex; z-index: 20; }
 .cp-pane { width: 440px; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--hairline); }
-.cp-head { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--hairline); flex: none; }
-.cp-title { margin: 0 auto 0 0; font: 800 16px var(--font-display); letter-spacing: -0.01em; }
-.cp-link { font: 700 12.5px var(--font-body); color: var(--muted); padding: 7px 9px; border-radius: 8px; }
-.cp-link:hover { background: var(--paper-2, #F0EDE6); color: var(--ink); }
 .cp-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 20px; }
 .cp-rail { width: 62px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-left: 1px solid var(--hairline); background: var(--bg); }
 .cp-rail .btn-sq { width: 54px; height: 46px; min-height: 46px; padding: 0; justify-content: center; flex-direction: column; gap: 3px; border-color: transparent; }
@@ -12776,7 +12772,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 
 /* The pages were drawn on paper, so the pane body is paper too (the header strip stays white). The Zone brings its own water. */
 .cp-pane { background: var(--bg); }
-.cp-head { background: var(--surface); }
 
 /* THE PANE SLIDES. The wrapper animates its width; the pane inside keeps its 440px so nothing reflows mid-slide. The
    page's own padding and the floating menu move with it (--cp-w), and a freshly chosen pane fades up. */
@@ -12802,3 +12797,10 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .ib-board.in-pane .ib-list { top: auto; bottom: 64px; left: var(--s3); right: var(--s3); width: auto; max-height: 55%; }
 .ib-board.in-pane .ib-list-open { top: auto; right: auto; bottom: var(--s3); left: calc(var(--s3) + 184px); }
 .ib-board.in-pane .ib-hint { top: 128px; white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 2 * var(--s3)); }
+
+/* No header strip on the pane: the content gets the full height. "Full page" sits at the foot of the rail. */
+.cp-rail .cp-full { margin-top: auto; opacity: 0.8; }
+.cp-rail .cp-full:hover { opacity: 1; }
+
+.cp-body { padding-top: var(--s4); }
+.cp-body-zone, .cp-body-ideas { padding-top: 0; }

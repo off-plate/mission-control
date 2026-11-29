@@ -62,11 +62,6 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
       {shown && (
         <div className={`cp-slide${open ? ' is-open' : ''}`} aria-hidden={!open}>
         <section className="cp-pane" aria-label={PANE_TITLE[shown]}>
-          <header className="cp-head">
-            <h2 className="cp-title">{shown === 'zone' || shown === 'notes' ? PANE_TITLE[shown] : ''}</h2>
-            <button className="cp-link" onClick={() => setPage(PANE_PAGE[shown])}>Open full page</button>
-            <button className="cp-link" onClick={() => setPane(null)} aria-label="Close the pane">Close</button>
-          </header>
           <div className={`cp-body cp-body-${shown}`} key={shown}>
             {/* The real pages, narrowed, not a second simplified copy of them. */}
             <InPane.Provider value><Suspense fallback={null}>
@@ -87,6 +82,13 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
             <span className="btn-sq-label">{r.label}</span>
           </button>
         ))}
+        {/* The pane has no header strip of its own: tapping the open item (or Esc) closes it, and this opens the real page. */}
+        {shown && (
+          <button className="btn btn-ghost btn-sq cp-full" onClick={() => setPage(PANE_PAGE[shown])} aria-label="Open the full page" title="Open the full page" tabIndex={pane ? 0 : -1}>
+            <Icon.ExternalLink size={16} />
+            <span className="btn-sq-label">Full page</span>
+          </button>
+        )}
       </nav>
     </aside>
   )

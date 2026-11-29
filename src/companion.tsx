@@ -2,7 +2,7 @@
    beside it"). The page you are on stays; today's habits, Reminders, Notes and Ideas open beside it from a
    rail on the right edge, so a tool no longer replaces the page. The Zone is a room of
    its own and has no companion. Desktop only: a window under 900px has neither rail nor pane. */
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import * as Icon from './icons'
 import { InPane } from './companion/inpane'
 import { HabitKitRoom } from './hkroom'
@@ -29,6 +29,20 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
   const stored = usePane()
   const rail = biz ? BIZ : LIFE
   const pane = on && stored && rail.some((r) => r.id === stored) ? stored : null
+  /* The pane slides shut rather than vanishing: its content stays mounted until the slide has finished. */
+  const [shown, setShown] = useState<PaneId | null>(pane)
+  const [open, setOpen] = useState(!!pane)
+  useEffect(() => {
+    if (pane) {
+      setShown(pane)
+      /* Mounted closed first, opened a frame later, so the slide has somewhere to start from. */
+      const r = requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)))
+      return () => cancelAnimationFrame(r)
+    }
+    setOpen(false)
+    const t = window.setTimeout(() => setShown(null), 320)
+    return () => window.clearTimeout(t)
+  }, [pane])
 
   /* The floating menu and its notices step left of the rail and the pane instead of sitting on them. */
   useEffect(() => {
@@ -45,24 +59,26 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
   if (!on) return null
   return (
     <aside className="cp" aria-label="Companions">
-      {pane && (
-        <section className="cp-pane" aria-label={PANE_TITLE[pane]}>
+      {shown && (
+        <div className={`cp-slide${open ? ' is-open' : ''}`} aria-hidden={!open}>
+        <section className="cp-pane" aria-label={PANE_TITLE[shown]}>
           <header className="cp-head">
-            <h2 className="cp-title">{pane === 'zone' || pane === 'notes' ? PANE_TITLE[pane] : ''}</h2>
-            <button className="cp-link" onClick={() => setPage(PANE_PAGE[pane])}>Open full page</button>
+            <h2 className="cp-title">{shown === 'zone' || shown === 'notes' ? PANE_TITLE[shown] : ''}</h2>
+            <button className="cp-link" onClick={() => setPage(PANE_PAGE[shown])}>Open full page</button>
             <button className="cp-link" onClick={() => setPane(null)} aria-label="Close the pane">Close</button>
           </header>
-          <div className={`cp-body cp-body-${pane}`}>
+          <div className={`cp-body cp-body-${shown}`} key={shown}>
             {/* The real pages, narrowed, not a second simplified copy of them. */}
             <InPane.Provider value><Suspense fallback={null}>
-              {pane === 'zone' && <div className="cp-zone" style={{ ['--depth' as string]: depth }}><ZonePage /></div>}
-              {pane === 'habits' && <HabitKitRoom start="all" />}
-              {pane === 'reminders' && <RemindersPage />}
-              {pane === 'notes' && <NotesPage />}
-              {pane === 'ideas' && <IdeasPage />}
+              {shown === 'zone' && <div className="cp-zone" style={{ ['--depth' as string]: depth }}><ZonePage /></div>}
+              {shown === 'habits' && <HabitKitRoom start="all" />}
+              {shown === 'reminders' && <RemindersPage />}
+              {shown === 'notes' && <NotesPage />}
+              {shown === 'ideas' && <IdeasPage />}
             </Suspense></InPane.Provider>
           </div>
         </section>
+        </div>
       )}
       <nav className="cp-rail" aria-label="Open beside the page">
         {rail.map((r) => (

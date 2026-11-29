@@ -12684,7 +12684,7 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .is-hud .capture-panel { background: #0E171E; border-color: rgba(77,219,235,.38); }
 
 /* ---------- Companion pane (side pane beside the page) ---------- */
-.work { display: flex; align-items: stretch; padding-right: var(--cp-w, 0px); }
+.work { display: flex; align-items: stretch; padding-right: var(--cp-w, 0px); transition: padding-right 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 .work > main { flex: 1 1 auto; min-width: 0; }
 /* Fixed to the window's right edge, so it never adds to the document's height; the room it takes is reserved on .work. */
 .cp { position: fixed; top: var(--top-h, 70px); right: 0; bottom: 0; display: flex; z-index: 20; }
@@ -12699,14 +12699,15 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-rail .btn-sq.is-on { border-color: var(--accent-text); background: var(--surface); }
 /* The floating menu steps left of the rail and the pane. */
 .dock, .dock-notify { right: calc(20px + var(--cp-w, 0px)); }
+.dock { transition: opacity var(--t-fast), transform var(--t-fast), right 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* The pages answer to the window's width, not to the room left beside the pane, so while a pane is open Plan takes the
    same two- and one-column layouts it takes in a narrower window (the pane and rail take 502px). */
 @media (max-width: 1682px) {
-  .work:has(.cp-pane) .pf-grid { grid-template-columns: minmax(240px, 270px) minmax(0, 1fr); }
-  .work:has(.cp-pane) .pf-pool { grid-column: 1 / -1; }
+  .work:has(.cp-slide.is-open) .pf-grid { grid-template-columns: minmax(240px, 270px) minmax(0, 1fr); }
+  .work:has(.cp-slide.is-open) .pf-pool { grid-column: 1 / -1; }
 }
-@media (max-width: 1362px) { .work:has(.cp-pane) .pf-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1362px) { .work:has(.cp-slide.is-open) .pf-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* COMPANION PANE: the real pages, laid out as on a phone (the pane is 440px wide). The page media queries look at the
    window, not the pane, so the phone rules are restated here. */
@@ -12776,3 +12777,16 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 /* The pages were drawn on paper, so the pane body is paper too (the header strip stays white). The Zone brings its own water. */
 .cp-pane { background: var(--bg); }
 .cp-head { background: var(--surface); }
+
+/* THE PANE SLIDES. The wrapper animates its width; the pane inside keeps its 440px so nothing reflows mid-slide. The
+   page's own padding and the floating menu move with it (--cp-w), and a freshly chosen pane fades up. */
+.cp-slide { width: 0; overflow: hidden; flex: none; display: flex; transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-slide.is-open { width: 440px; }
+.cp-slide .cp-pane { flex: none; opacity: 0; transform: translateX(24px); transition: opacity 200ms ease-out, transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-slide.is-open .cp-pane { opacity: 1; transform: none; }
+.cp-body { animation: cp-in 220ms ease-out both; }
+@keyframes cp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cp-slide, .cp-slide .cp-pane, .work { transition: none; }
+  .cp-body { animation: none; }
+}

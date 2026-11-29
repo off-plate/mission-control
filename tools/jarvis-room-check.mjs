@@ -78,7 +78,8 @@ async function run(label, browserType, viewport) {
   await page.goto(`${URL}#/plan`); await page.reload(); await page.waitForTimeout(800)
   /* Under 640px the app is the separate Nothing phone shell, which has its own JARVIS view; this
      room (AssistantPage) is what 640px and up shows, split into three columns from 1000px. */
-  await page.getByRole('button', { name: 'JARVIS, the assistant' }).click()
+  await page.locator('.cp-rail').getByRole('button', { name: 'Jarvis', exact: true }).click(); await page.waitForTimeout(400)
+  await page.locator('.cp-link', { hasText: 'Open full page' }).click()
   await page.waitForSelector('.as-page.jv', { timeout: 15000 }); await page.waitForTimeout(800)
   const box = (sel) => page.locator(sel).first().boundingBox()
   const split = viewport.width >= 1000

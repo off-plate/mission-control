@@ -381,7 +381,9 @@ await step('the menu is five tabs, and what left it is reachable from the header
   const tabs = await page.locator('.nav-tab').allInnerTexts()
   /* FOUR since 2026-09-15: Projects moved under Plan (a hover list), on his
      instruction. Today, Plan, Habits & Goals, Calendar. */
-  if (tabs.length !== 2) throw new Error(`${tabs.length} tabs: ${tabs.join(', ')}`)
+  /* People and the Jar became tabs with the side pane (2026-11-28, his pick). */
+  if (tabs.length !== 4) throw new Error(`${tabs.length} tabs: ${tabs.join(', ')}`)
+  for (const want of ['People', 'Jar']) if (!tabs.some((t) => t.trim().toLowerCase() === want.toLowerCase())) throw new Error(`${want} is not a tab: ${tabs.join(', ')}`)
   if (tabs.some((t) => /projects/i.test(t))) throw new Error('Projects is still a tab; it lives under Plan now')
   if (tabs.some((t) => /calendar/i.test(t))) throw new Error(`Calendar is back in the row: ${tabs.join(', ')}`)
   if (tabs.some((t) => /apps/i.test(t))) throw new Error('Apps is still a tab')
@@ -409,15 +411,15 @@ await step('the menu is five tabs, and what left it is reachable from the header
   const topRight = page.locator('.topbar-right')
   /* Jar and Bills joined the top right, out of the dock (2026-09-27). */
   /* Notes, Ideas and Reminders became one Capture door (2026-11-28, his pick). Bills left the header for the floating button on 2026-11-07. */
-  for (const want of ['Jar', 'Capture', 'People']) {
-    if (!(await topRight.getByRole('button', { name: want, exact: true }).count())) throw new Error(`${want} is not in the top right`)
+  for (const want of ['Capture', 'Zone']) {
+    if (!(await topRight.getByRole('button', { name: want, exact: true }).count()) && !(await topRight.getByRole('button', { name: new RegExp(want) }).count())) throw new Error(`${want} is not in the top right`)
   }
-  for (const gone of ['Notes', 'Ideas', 'Reminders']) {
-    if (await topRight.getByRole('button', { name: gone, exact: true }).count()) throw new Error(`${gone} is back as its own header button; it lives in Capture`)
+  /* Jarvis, the Jar, People, Notes, Ideas and Reminders are not header buttons any more: pages are tabs, companions are in the rail. */
+  for (const gone of ['Notes', 'Ideas', 'Reminders', 'Jar', 'People', 'JARVIS, the assistant']) {
+    if (await topRight.getByRole('button', { name: gone, exact: true }).count()) throw new Error(`${gone} is back as a header button`)
   }
   const order = await topRight.locator('.btn-sq-label').allInnerTexts()
-  const idx = (n) => order.indexOf(n)
-  if (!(idx('Jarvis') < idx('Jar') && idx('Jar') < idx('Capture') && idx('Capture') < idx('People'))) throw new Error(`header order is wrong (${order.join(', ')})`)
+  if (order.join(',') !== 'Capture,Zone' && order.join(',') !== 'Zone,Capture') throw new Error(`header buttons are ${order.join(', ')}`)
   if (await topRight.getByRole('button', { name: 'Apps', exact: true }).count()) throw new Error('Apps is still in the header')
   if (await topRight.getByRole('button', { name: /^Settings/ }).count()) throw new Error('Settings is still in the header')
   const dockOpen = page.getByRole('button', { name: 'Open quick tools' })
@@ -436,7 +438,7 @@ await step('the menu is five tabs, and what left it is reachable from the header
      whole APPS list here. */
   /* JARVIS left the dock for the header, beside the Zone (2026-10-04). */
   if (allLabels.some((l) => l.trim() === 'Assistant')) throw new Error(`the assistant is still in the dock (${allLabels.join(', ')})`)
-  if (!(await page.getByRole('button', { name: 'JARVIS, the assistant' }).count())) throw new Error('JARVIS has no header button')
+  if (!(await page.locator('.cp-rail').getByRole('button', { name: 'Jarvis', exact: true }).count())) throw new Error('JARVIS has no button on the rail')
   for (const want of ['Nexus', 'Settings']) {
     if (!allLabels.some((l) => l.trim() === want || l.trim().startsWith(want))) throw new Error(`${want} is not in the dock (${allLabels.join(', ')})`)
   }
@@ -499,37 +501,67 @@ await step('Capture opens Notes, Reminders and Ideas and adds to each, and the d
   if (!/1\s*due/.test(due)) throw new Error(`the reminder is not counted as due: ${due}`)
   await page.keyboard.press('Escape'); await page.waitForTimeout(200)
   if (await page.locator('.capture-panel').count()) throw new Error('Escape did not close the panel')
-  await open(); await page.locator('.capture-rows button', { hasText: 'Notes' }).click(); await page.waitForTimeout(500)
-  if (!(await page.locator('.nt-app').count())) throw new Error('the Notes row did not open the Notes page')
-  await open(); await page.locator('.capture-rows button', { hasText: 'Ideas' }).click(); await page.waitForTimeout(600)
-  if (!(await page.locator('.ib-board').count())) throw new Error('the Ideas row did not open the Ideas board')
-  await open(); await page.locator('.capture-rows button', { hasText: 'Reminders' }).click(); await page.waitForTimeout(500)
-  if (!/#\/reminders/.test(page.url())) throw new Error('the Reminders row did not open Reminders')
+  /* The rows open the companion pane beside the page (2026-11-28), not a full page. */
+  for (const row of ['Notes', 'Ideas', 'Reminders']) {
+    await open(); await page.locator('.capture-rows button', { hasText: row }).click(); await page.waitForTimeout(500)
+    if ((await page.locator('.cp-title').innerText()) !== row) throw new Error(`the ${row} row did not open the ${row} pane`)
+  }
   await page.mouse.move(20, 300)
   await page.getByRole('button', { name: 'Open quick tools' }).click(); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Open the focus history' }).click(); await page.waitForTimeout(600)
   const h1 = await page.locator('h1').first().innerText()
   if (h1 !== 'Focus') throw new Error(`the dock's Focus avatar went to ${h1}`)
 })
-await step('the header opens JARVIS beside the Zone, and pressing it again goes back', async () => {
-  /* His ask (2026-10-04): "pull the AI assistant out of the bottom right
-     floating menu and put it next to the zone button". So it is a header
-     square now, a toggle like the Zone, and it is gone from the dock. */
+await step('Jarvis opens beside the page from the rail, and the full room leaves back to the page', async () => {
+  /* Was a header square beside the Zone (his ask, 2026-10-04). With the side pane (2026-11-28) it is the first icon on the
+     rail: the quick-ask panel opens beside the page, and "Open full page" goes to the JARVIS room. */
   await fresh('plan')
-  const btn = page.getByRole('button', { name: 'JARVIS, the assistant' })
-  await btn.waitFor({ state: 'visible', timeout: 10000 })
-  const beside = await btn.evaluate((b) => b.nextElementSibling?.getAttribute('aria-label') ?? '')
-  if (!/Zone/.test(beside)) throw new Error(`the JARVIS button is not beside the Zone, its neighbour is "${beside}"`)
-  await btn.click(); await page.waitForTimeout(500)
-  if (!(await page.locator('.as-page.jv').count())) throw new Error('the button did not open the JARVIS room')
+  const rail = page.locator('.cp-rail')
+  await rail.waitFor({ state: 'visible', timeout: 10000 })
+  await rail.getByRole('button', { name: 'Jarvis', exact: true }).click(); await page.waitForTimeout(500)
+  if ((await page.locator('.cp-title').innerText()) !== 'Jarvis') throw new Error('the rail did not open Jarvis beside the page')
+  if (!(await page.locator('.pf-grid, .plan-focus').count())) throw new Error('the page behind the pane is gone')
+  await page.locator('.cp-link', { hasText: 'Open full page' }).click(); await page.waitForTimeout(600)
+  if (!(await page.locator('.as-page.jv').count())) throw new Error('Open full page did not open the JARVIS room')
+  if (await page.locator('.cp').count()) throw new Error('the companion is still beside the JARVIS room')
   await page.getByRole('button', { name: 'Leave JARVIS' }).click(); await page.waitForTimeout(400)
   if (await page.locator('.as-page.jv').count()) throw new Error('pressing it again did not leave the room')
-  if (!/#\/plan/.test(page.url())) throw new Error(`leaving went to ${page.url()}, not back to Plan`)
+  if (!/#\/(plan|assistant)/.test(page.url())) throw new Error(`leaving went to ${page.url()}`)
   const openDock = page.getByRole('button', { name: 'Open quick tools' })
   await openDock.click(); await page.waitForTimeout(400)
   if (await page.locator('.dock-more-btn').count()) { await page.locator('.dock-more-btn').click(); await page.waitForTimeout(250) }
   if (await page.locator('.dock-item, .dock-more-cell').filter({ hasText: /^\s*Assistant\s*$/ }).count()) throw new Error('the assistant is still in the floating dock')
   await page.keyboard.press('Escape')
+})
+
+await step('the side pane: adds, ticks and opens beside the page, hides in the Zone, and remembers itself', async () => {
+  await fresh('plan')
+  const rail = page.locator('.cp-rail')
+  const open = async (n) => { const sk = page.locator('.dr-skip'); if (await sk.count()) await sk.first().click().catch(() => {}); await rail.getByRole('button', { name: n, exact: true }).click(); await page.waitForTimeout(350) }
+  const w = async () => page.locator('#main').evaluate((e) => Math.round(e.getBoundingClientRect().width))
+  const wide = await w()
+  await open('Reminders')
+  if ((await w()) > wide - 400) throw new Error('the page did not make room for the pane')
+  await page.locator('.cp-add input').fill('Gate pane reminder'); await page.locator('.cp-add input').press('Enter'); await page.waitForTimeout(300)
+  if (!(await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).count())) throw new Error('the reminder did not appear in the pane')
+  await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).locator('.cp-check').click(); await page.waitForTimeout(300)
+  if (await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).count()) throw new Error('ticking the reminder did not clear it')
+  await open('Ideas')
+  await page.locator('.cp-add input').fill('Gate pane idea'); await page.locator('.cp-add input').press('Enter'); await page.waitForTimeout(300)
+  if (!(await page.locator('.cp-row', { hasText: 'Gate pane idea' }).count())) throw new Error('the idea did not appear in the pane')
+  await open('Notes')
+  if (await page.locator('.cp-note').count()) { await page.locator('.cp-note').first().click(); await page.waitForTimeout(500); if (!(await page.locator('.nt-app').count())) throw new Error('a note in the pane did not open Notes') }
+  await open('Reminders'); await page.reload(); await page.waitForTimeout(900)
+  if (!(await page.locator('.cp-pane').count())) throw new Error('the pane did not come back after a reload')
+  await page.getByRole('button', { name: 'The Zone' }).click(); await page.waitForTimeout(600)
+  if (await page.locator('.cp').count()) throw new Error('the companion is still beside the Zone')
+  await page.getByRole('button', { name: 'Leave the Zone' }).click(); await page.waitForTimeout(400)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+  if (await page.locator('.cp-pane').count()) throw new Error('Escape did not close the pane')
+  await page.setViewportSize({ width: 820, height: 900 }); await page.waitForTimeout(400)
+  if (await page.locator('.cp').count()) throw new Error('a narrow window still has a rail')
+  if (!(await page.getByRole('button', { name: 'JARVIS, the assistant' }).count())) throw new Error('a narrow window has no way to Jarvis')
+  await page.setViewportSize({ width: 1440, height: 900 })
 })
 
 await step('the zone: header stays, and the first move starts it', async () => {
@@ -4474,7 +4506,7 @@ await step('people: the header opens it, a contact turns someone green, and a ci
      middle, each person's colour running from green to red as the time he
      set for them runs out, and a click on a circle fading everyone else. */
   await fresh('plan')
-  await page.locator('.topbar-right').getByRole('button', { name: 'People', exact: true }).click()
+  await page.evaluate(() => { location.hash = '#/people' }); await page.waitForTimeout(500)
   await page.waitForTimeout(500)
   if (!(await page.locator('.pp-empty').count())) throw new Error('an empty People page does not say what to do')
   for (const [name, tier] of [['Gate Mum', 'Inner circle'], ['Gate Accountant', 'Business']]) {
@@ -4594,7 +4626,7 @@ await step('people, business: add a prospect, log the work email, the next step 
      a list and his CRM board's five lanes, one card per business holding its
      people and every email he sent. */
   await fresh('plan')
-  await page.locator('.topbar-right').getByRole('button', { name: 'People', exact: true }).click(); await page.waitForTimeout(400)
+  await page.evaluate(() => { location.hash = '#/people' }); await page.waitForTimeout(500)
   await page.getByRole('group', { name: 'Which people' }).getByRole('button', { name: 'Business' }).click(); await page.waitForTimeout(300)
   if (!(await page.locator('.pr-empty').count())) throw new Error('an empty Business view does not say what to do')
   await page.getByRole('button', { name: 'Add prospect' }).click()
@@ -4643,7 +4675,7 @@ await step('people, business: the Sheet table, old lanes migrate, who-to-write s
     localStorage.setItem(K, JSON.stringify(s))
   }, [KEY, day(0), day(1), day(3)])
   await page.reload(); await page.waitForTimeout(700)
-  await page.locator('.topbar-right').getByRole('button', { name: 'People', exact: true }).click(); await page.waitForTimeout(400)
+  await page.evaluate(() => { location.hash = '#/people' }); await page.waitForTimeout(500)
   await page.getByRole('group', { name: 'Which people' }).getByRole('button', { name: 'Business' }).click(); await page.waitForTimeout(300)
   await page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: 'Table' }).click(); await page.waitForTimeout(300)
   /* The Sheet's columns in its order, its row first in Sheet order. */

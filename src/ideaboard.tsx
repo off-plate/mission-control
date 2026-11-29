@@ -33,7 +33,7 @@ import * as Icon from './icons'
 
 type View = { x: number; y: number; z: number }
 const VIEW_KEY = 'mc-ideaboard-view'
-const PANE_VIEW_KEY = 'mc-ideaboard-view-pane' // the pane keeps its own pan and zoom, so it never moves the full board
+const PANE_VIEW_KEY = 'mc-ideaboard-view-pane2' // the pane keeps its own pan and zoom, so it never moves the full board
 const LIST_KEY = 'mc-ideaboard-list'
 const Z_MIN = 0.3
 const Z_MAX = 2
@@ -181,12 +181,19 @@ export function IdeasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /* First time in the pane there is no saved view: fit the board so it opens legible rather than on empty paper. */
+  /* First time in the pane there is no saved view: fit the board once its ideas have loaded, so it opens legible rather
+     than on empty paper. (They arrive after the first render, so fitting on mount fitted an empty board.) */
+  const fitted = useRef(false)
   useEffect(() => {
-    if (inPane && !readView(PANE_VIEW_KEY)) { const t = window.setTimeout(fit, 60); return () => window.clearTimeout(t) }
+    if (!inPane || fitted.current || !ideaBoard.length) return
+    fitted.current = true
+    if (readView(PANE_VIEW_KEY)) return
+    const t = window.setTimeout(fit, 80)
+    return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [inPane, ideaBoard.length])
   useEffect(() => {
+    if (inPane && !fitted.current) return // never save the view of a board that has not loaded yet
     const t = window.setTimeout(() => { try { localStorage.setItem(inPane ? PANE_VIEW_KEY : VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
     return () => window.clearTimeout(t)
   }, [view, inPane])

@@ -48,7 +48,7 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
       {pane && (
         <section className="cp-pane" aria-label={PANE_TITLE[pane]}>
           <header className="cp-head">
-            <h2 className="cp-title">{PANE_TITLE[pane]}</h2>
+            <h2 className="cp-title">{pane === 'zone' || pane === 'notes' ? PANE_TITLE[pane] : ''}</h2>
             <button className="cp-link" onClick={() => setPage(PANE_PAGE[pane])}>Open full page</button>
             <button className="cp-link" onClick={() => setPane(null)} aria-label="Close the pane">Close</button>
           </header>

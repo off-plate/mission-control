@@ -12748,8 +12748,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-zone .zroom { height: auto; min-height: 0; padding-top: var(--s4); }
 .cp-zone .znow-band { flex-direction: column; gap: var(--s4); }
 .cp-zone .zclock { align-items: flex-start; text-align: left; }
-.cp-zone .znow-face-wrap { container-type: inline-size; min-height: min(78vw, 340px); }
-.cp-zone .znow-face { width: min(74vw, 320px); }
 .cp-zone .zroom-rail { grid-template-columns: minmax(0, 1fr); gap: var(--s6); min-height: 0; }
 .cp-zone .zpanel-player { padding-left: 0; border-left: none; border-top: 1px solid var(--z-line); padding-top: var(--s5); }
 
@@ -12763,6 +12761,18 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-zone .zclock {flex-direction: row; align-items: baseline; gap: var(--s3); }
 .cp-zone .zclock-time {font-size: 1.5rem; }
 .cp-zone .zclock-date {margin-top: 0; font-size: 13px; }
-.cp-zone .znow-face-wrap {min-height: min(84vw, 340px); }
-.cp-zone .znow-face {width: min(78vw, 320px); }
 .cp-zone .zpick-btn { display: inline-flex; }
+.cp-zone .znow-split { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+.cp-zone .zlist { max-height: 40vh; }
+.cp-zone .znow-face-wrap { container-type: inline-size; min-height: 300px; }
+.cp-zone .znow-face { width: 280px; }
+.cp-zone .znow-actions { padding: var(--s5) 0 var(--s6); }
+
+/* The rail is tabs, not buttons that wipe red on hover: a soft wash, and the open one keeps its outline. */
+.cp-rail .btn::before { display: none; }
+.cp-rail .btn-sq:hover:not(:disabled) { background: var(--paper-2, #F0EDE6); color: var(--ink); border-color: transparent; }
+.cp-rail .btn-sq.is-on:hover:not(:disabled) { background: var(--surface); color: var(--accent-text); border-color: var(--accent-text); }
+
+/* The pages were drawn on paper, so the pane body is paper too (the header strip stays white). The Zone brings its own water. */
+.cp-pane { background: var(--bg); }
+.cp-head { background: var(--surface); }

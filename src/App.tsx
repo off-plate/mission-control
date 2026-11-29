@@ -563,9 +563,8 @@ export default function App() {
             here still reveals the row, since a keyboard user has no hover
             preview to rely on for orientation. */}
         <div className="topbar-left" onMouseEnter={nav.show}>
-        {/* The logo and name are the Jarvis switch (his ask, 2026-10-04): a click
-            turns the mark into the helmet and the name into Jarvis, and puts
-            the shell in HUD mode; a second click brings Mission Control back.
+        {/* The logo alone is the Jarvis switch (his ask, 2026-10-04; the name left the header 2026-11-29): a click
+            turns the mark into the helmet and puts the shell in HUD mode; a second click brings the logo back.
             It replaced both the old "back to Today" link and the helmet button
             that used to sit in the top right. */}
         <button
@@ -576,10 +575,6 @@ export default function App() {
           aria-label={hud ? 'Turn Jarvis mode off' : 'Turn Jarvis mode on'}
         >
           <span className="brand-mark" key={hud ? 'j' : 'm'}>{hud ? <Helmet lit /> : <Logo />}</span>
-          <span className="brand-name" key={hud ? 'jn' : 'mn'}>{hud ? 'Jarvis' : 'Mission Control'}</span>
-          {/* Always shown, so he remembers the name is a switch: the helmet means
-              Jarvis is one click away, and in Jarvis the logo means the way back. */}
-          <span className="brand-swap" aria-hidden="true">{hud ? <Logo /> : <Helmet lit={false} />}</span>
         </button>
         <ModeSwitch biz={biz} flip={flipMode} />
         {!biz && <WorkspacePick className="phone-only" />}

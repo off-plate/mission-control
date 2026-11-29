@@ -40,6 +40,6 @@ export const useCompanionOn = (page: PageId): boolean => useWide() && !roomPage(
 
 /** What each pane's "Open full page" goes to. */
 export const PANE_PAGE: Record<PaneId, PageId> = { jarvis: 'assistant', habits: 'habits', reminders: 'reminders', notes: 'notes', ideas: 'ideas' }
-export const PANE_TITLE: Record<PaneId, string> = { jarvis: 'Jarvis', habits: 'Habits today', reminders: 'Reminders', notes: 'Notes', ideas: 'Ideas' }
+export const PANE_TITLE: Record<PaneId, string> = { jarvis: 'Jarvis', habits: 'Habits & Goals', reminders: 'Reminders', notes: 'Notes', ideas: 'Ideas' }
 export const PANE_W = 440
 export const RAIL_W = 62

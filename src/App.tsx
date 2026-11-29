@@ -143,12 +143,12 @@ const BIZ_TABS: { id: PageId; label: string; icon: ReactNode }[] = [
 
 /** Life or Business. Per device, like HUD: how he wants this screen right now. */
 function ModeSwitch({ biz, flip }: { biz: boolean; flip: (b: boolean) => void }) {
+  /* One button that shows where you are and flips to the other on a click: the label is the state, the arrows say it is a switch. */
   return (
-    <span className={`mode-switch${biz ? ' is-biz' : ''}`} role="group" aria-label="Mode">
-      <i className="mode-knob" aria-hidden="true" />
-      <button aria-pressed={!biz} onClick={() => flip(false)}>Life</button>
-      <button aria-pressed={biz} onClick={() => flip(true)}>Business</button>
-    </span>
+    <button className={`mode-one${biz ? ' is-biz' : ''}`} onClick={() => flip(!biz)} title={biz ? 'Switch to Life' : 'Switch to Business'} aria-label={biz ? 'Business. Switch to Life' : 'Life. Switch to Business'}>
+      <span className="mode-one-label" key={biz ? 'b' : 'l'}>{biz ? 'Business' : 'Life'}</span>
+      <Icon.Repeat size={15} />
+    </button>
   )
 }
 
@@ -500,7 +500,7 @@ export default function App() {
          gap, and it centres on the switcher's own midline. */
       const t = topstick.getBoundingClientRect()
       /* Since 2026-11-07 the Life/Business switch sits right of the brand, so the row starts after it. */
-      const anchor = (topstick.querySelector('.topbar-left .mode-switch') as HTMLElement | null) ?? spaces
+      const anchor = (topstick.querySelector('.topbar-left .idpill') as HTMLElement | null) ?? spaces
       const r = anchor.getBoundingClientRect()
       topstick.style.setProperty('--nav-inline-left', `${r.right - t.left + 16}px`)
       topstick.style.setProperty('--nav-mid', `${r.top - t.top + r.height / 2}px`)
@@ -567,6 +567,7 @@ export default function App() {
             turns the mark into the helmet and puts the shell in HUD mode; a second click brings the logo back.
             It replaced both the old "back to Today" link and the helmet button
             that used to sit in the top right. */}
+        <div className="idpill">
         <button
           className={`brand${hud ? ' is-jarvis' : ''}`}
           onClick={() => setHud((v) => !v)}
@@ -577,6 +578,7 @@ export default function App() {
           <span className="brand-mark" key={hud ? 'j' : 'm'}>{hud ? <Helmet lit /> : <Logo />}</span>
         </button>
         <ModeSwitch biz={biz} flip={flipMode} />
+        </div>
         {!biz && <WorkspacePick className="phone-only" />}
         </div>
         <div className="topbar-right">

@@ -143,11 +143,10 @@ const BIZ_TABS: { id: PageId; label: string; icon: ReactNode }[] = [
 
 /** Life or Business. Per device, like HUD: how he wants this screen right now. */
 function ModeSwitch({ biz, flip }: { biz: boolean; flip: (b: boolean) => void }) {
-  /* One button that shows where you are and flips to the other on a click: the label is the state, the arrows say it is a switch. */
+  /* One button that shows where you are and flips to the other on a click: the label is the state; it reads as part of the capsule and washes on hover. */
   return (
     <button className={`mode-one${biz ? ' is-biz' : ''}`} onClick={() => flip(!biz)} title={biz ? 'Switch to Life' : 'Switch to Business'} aria-label={biz ? 'Business. Switch to Life' : 'Life. Switch to Business'}>
       <span className="mode-one-label" key={biz ? 'b' : 'l'}>{biz ? 'Business' : 'Life'}</span>
-      <Icon.Repeat size={15} />
     </button>
   )
 }

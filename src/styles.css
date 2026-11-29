@@ -12812,11 +12812,13 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .idpill { display: inline-flex; align-items: center; gap: 4px; padding: 5px; border: 1px solid transparent; border-radius: 999px; background: var(--a-sunk, var(--surface-2)); flex: none; }
 .idpill .brand-mark { background: transparent; width: 45px; height: 45px; }
 .idpill .brand:hover .brand-mark { background: var(--a-accent-wash, var(--surface)); }
-.mode-one { display: inline-flex; align-items: center; gap: 10px; min-height: 45px; padding: 0 18px 0 22px; border-radius: 999px; background: var(--ink); color: var(--surface, #fff); font: 800 12.5px/1 var(--font-body); letter-spacing: 1.1px; text-transform: uppercase; cursor: pointer; transition: background 200ms, transform 120ms; }
-.mode-one:hover { background: color-mix(in srgb, var(--ink) 88%, var(--a-accent, #D71921)); }
+.mode-one { display: inline-flex; align-items: center; min-height: 45px; padding: 0 22px 0 18px; position: relative; margin-left: 4px; border-radius: 999px; background: none; color: var(--ink); font: 800 12.5px/1 var(--font-body); letter-spacing: 1.1px; text-transform: uppercase; cursor: pointer; transition: background 160ms, color 160ms; }
+.mode-one::before { content: ''; position: absolute; left: -3px; top: 13px; bottom: 13px; width: 1px; background: var(--a-line-2, rgba(18,16,12,.16)); }
+.mode-one:hover::before { opacity: 0; }
+.mode-one:hover { background: var(--a-accent-wash, var(--surface)); color: var(--a-accent-text, var(--accent-text)); }
 .mode-one:active { transform: scale(0.97); }
-.mode-one svg { opacity: 0.7; }
-.mode-one.is-biz { background: var(--a-ink, var(--ink)); }
-.mode-one-label { display: inline-block; min-width: 58px; text-align: left; animation: mode-in 200ms var(--ease, ease-out) both; }
+.mode-one.is-biz { color: var(--a-accent-text, var(--ink)); }
+.idpill { gap: 0; padding-left: 5px; }
+.mode-one-label { display: inline-block; text-align: left; animation: mode-in 200ms var(--ease, ease-out) both; }
 @keyframes mode-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mode-one-label { animation: none; } .mode-one { transition: none; } }

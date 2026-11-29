@@ -33,6 +33,7 @@ import * as Icon from './icons'
 
 type View = { x: number; y: number; z: number }
 const VIEW_KEY = 'mc-ideaboard-view'
+const PANE_VIEW_KEY = 'mc-ideaboard-view-pane' // the pane keeps its own pan and zoom, so it never moves the full board
 const LIST_KEY = 'mc-ideaboard-list'
 const Z_MIN = 0.3
 const Z_MAX = 2
@@ -42,9 +43,9 @@ const HOME: View = { x: 64, y: 112, z: 1 }
  *  is the middle of the part of the board he can actually see. */
 const LIST_W = 272
 
-function readView(): View | null {
+function readView(key = VIEW_KEY): View | null {
   try {
-    const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as View | null
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as View | null
     return v && typeof v.x === 'number' && typeof v.y === 'number' && typeof v.z === 'number' ? { x: v.x, y: v.y, z: clampZ(v.z) } : null
   } catch { return null }
 }
@@ -72,7 +73,8 @@ const dayLabel = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day:
 export function IdeasPage() {
   const { ideaBoard, addIdeaCard, updateIdeaCard, deleteIdeaCard } = useStore()
   const boardRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<View>(() => readView() ?? HOME)
+  const inPane = useContext(InPane)
+  const [view, setView] = useState<View>(() => readView(inPane ? PANE_VIEW_KEY : VIEW_KEY) ?? HOME)
   const viewRef = useRef(view)
   viewRef.current = view
   const [panning, setPanning] = useState(false)
@@ -81,9 +83,9 @@ export function IdeasPage() {
   /** The colour of a sticky picked up off the pad with a click, waiting for the click that puts it down. */
   const [carry, setCarry] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  /* In the side pane the board has no room to pan: the page becomes its header and the list of ideas, and a row opens the idea. */
-  const inPane = useContext(InPane)
-  const [listOpen, setListOpen] = useState(() => inPane || readListOpen())
+  /* In the side pane the canvas stays, laid out as on a phone (see the .in-pane rules), with the list folded away and
+     its open/closed state kept out of the full page's saved preference. */
+  const [listOpen, setListOpen] = useState(() => !inPane && readListOpen())
   const [flash, setFlash] = useState<string | null>(null)
   const flight = useRef<number | null>(null)
   const flashTimer = useRef<number | undefined>(undefined)
@@ -179,11 +181,16 @@ export function IdeasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* First time in the pane there is no saved view: fit the board so it opens legible rather than on empty paper. */
   useEffect(() => {
-    const t = window.setTimeout(() => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
+    if (inPane && !readView(PANE_VIEW_KEY)) { const t = window.setTimeout(fit, 60); return () => window.clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    const t = window.setTimeout(() => { try { localStorage.setItem(inPane ? PANE_VIEW_KEY : VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
     return () => window.clearTimeout(t)
-  }, [view])
-  useEffect(() => { try { localStorage.setItem(LIST_KEY, listOpen ? '1' : '0') } catch { /* private mode */ } }, [listOpen])
+  }, [view, inPane])
+  useEffect(() => { if (inPane) return; try { localStorage.setItem(LIST_KEY, listOpen ? '1' : '0') } catch { /* private mode */ } }, [listOpen, inPane])
 
   /* Wheel is attached by hand because React's is passive, and a board that also
      scrolls the page underneath it is not a board. Trackpad two-finger = pan,
@@ -461,7 +468,7 @@ export function IdeasPage() {
                     >
                       {c.doneAt && <Icon.Check size={14} />}
                     </button>
-                    <button type="button" className={`ib-list-row${flash === c.id ? ' is-on' : ''}`} onClick={() => (inPane ? setDraft({ mode: 'edit', id: c.id }) : flyTo(c))} title={c.title}>
+                    <button type="button" className={`ib-list-row${flash === c.id ? ' is-on' : ''}`} onClick={() => flyTo(c)} title={c.title}>
                       <i className="ibd-dot" style={{ background: ideaBg(c.color) }} aria-hidden="true" />
                       <span>{c.title}</span>
                     </button>

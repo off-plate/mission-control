@@ -2936,7 +2936,7 @@ button.chip { background: none; border: 1px solid var(--hairline-strong); }
 
 /* 23. Short pages left the footer stranded mid-viewport with empty space below. */
 .shell { display: flex; flex-direction: column; min-height: 100dvh; }
-.shell > main { flex: 1 0 auto; }
+.shell > .work { flex: 1 0 auto; }
 
 /* 5. Phone Review: a wrapped goal name pushed its percentage onto the next line,
    below the hairline, so the number read as the NEXT goal's. Keep them together. */
@@ -4596,7 +4596,8 @@ body:has(.shell.in-zone) .pomo-ambient.await { --glow: color-mix(in oklab, var(-
    takes what is left, and this page fills main. No number is involved, so
    there is no number to get wrong. */
 .shell:has(.as-page.is-split) { height: 100dvh; min-height: 0; padding-bottom: 0; }
-.shell:has(.as-page.is-split) > main {
+.shell:has(.as-page.is-split) > .work { flex: 1 1 auto; min-height: 0; }
+.shell:has(.as-page.is-split) > .work > main {
   flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
 }
 .as-page.is-split {
@@ -10557,7 +10558,8 @@ body:has(.topstick.is-navopen) .hg-float.is-on .hg-switch { pointer-events: none
   /* Bottom padding comes from --jv-gap, measured live by the page: the gap
      between the header's buttons and the top corners, so the bottom corners
      sit exactly as far off the screen's edge (his ask, 2026-10-04). */
-  .shell:has(.as-page.jv) > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--jv-gap, 17px); }
+  .shell:has(.as-page.jv) > .work { flex: 1 1 auto; min-height: 0; }
+  .shell:has(.as-page.jv) > .work > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--jv-gap, 17px); }
 }
 /* No floating dock in the room (his ask, 2026-10-04): JARVIS is the tool
    here, and the dock sat on its corner. Every other page keeps it. */
@@ -13342,9 +13344,10 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .is-hud .capture-panel { background: #0E171E; border-color: rgba(77,219,235,.38); }
 
 /* ---------- Companion pane (side pane beside the page) ---------- */
-.work { display: flex; align-items: flex-start; }
-.work > main { flex: 1; min-width: 0; }
-.cp { position: sticky; top: var(--top-h, 70px); height: calc(100vh - var(--top-h, 70px)); display: flex; flex: none; z-index: 20; }
+.work { display: flex; align-items: stretch; padding-right: var(--cp-w, 0px); }
+.work > main { flex: 1 1 auto; min-width: 0; }
+/* Fixed to the window's right edge, so it never adds to the document's height; the room it takes is reserved on .work. */
+.cp { position: fixed; top: var(--top-h, 70px); right: 0; bottom: 0; display: flex; z-index: 20; }
 .cp-pane { width: 440px; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--hairline); }
 .cp-head { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--hairline); flex: none; }
 .cp-title { margin: 0 auto 0 0; font: 800 16px var(--font-display); letter-spacing: -0.01em; }

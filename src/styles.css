@@ -12804,3 +12804,21 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 
 .cp-body { padding-top: var(--s4); }
 .cp-body-zone, .cp-body-ideas { padding-top: 0; }
+
+/* THE LOGO IS JUST A LOGO (2026-11-29): no name, no second icon. It sits in a round plate the height of the pills beside it. */
+.brand .brand-name, .brand .brand-swap { display: none; }
+.brand { gap: 0; }
+.brand-mark { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--a-sunk, var(--surface-2)); transition: background 160ms; }
+.brand:hover .brand-mark { background: var(--a-accent-wash, var(--surface-2)); }
+.brand-mark svg { width: 26px; height: 26px; }
+
+/* LIFE / BUSINESS is the same pill as the page row beside it: one background, one radius, one type style, one height. The
+   mode knob is ink, the page tab is accent, so what you are in and where you are read as two levels of one control. */
+.mode-switch { background: var(--a-sunk, var(--surface-2)); border-radius: 999px; padding: 5px; }
+.mode-switch button { min-height: 45px; padding: 0 20px; border-radius: 999px; font: 800 12.5px/1 var(--font-body); letter-spacing: 1.1px; text-transform: uppercase; color: var(--a-muted, var(--muted)); }
+.mode-switch button:hover { color: var(--ink); }
+.mode-switch button[aria-pressed="true"] { color: var(--a-on-accent, #fff); }
+.mode-knob { top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 999px; background: var(--ink); }
+.mode-switch.is-biz .mode-knob { background: var(--a-ink, var(--ink)); }
+.mode-switch button[aria-pressed="true"] { color: var(--surface, #fff); }
+.mode-switch { border: 1px solid transparent; }

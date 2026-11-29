@@ -23,7 +23,7 @@ Nothing gets deployed or shown to Michael as "ready" until the release team retu
   the countdown read-out and Technor for everything around it. Both are scoped
   to that page. Do not "fix" either back to the app defaults, and do not let
   them leak onto any other page.
-- **The Jarvis assistant was removed on 2026-11-29, his instruction:** the room, the quick-ask panel, voice, the Claude brain helper and the phone Jarvis view are gone. The synced `assistantLog` is kept untouched in the data so nothing is lost. The HUD look ("Jarvis mode", the brand switch) is a separate theme and stays until he says otherwise.
+- **The Jarvis assistant was removed on 2026-11-29, his instruction:** the room, the quick-ask panel, voice, the Claude brain helper and the phone Jarvis view are gone. The synced `assistantLog` is kept untouched in the data so nothing is lost. The HUD look ("Jarvis mode") is a separate theme and stays: the header shows only the logo (no name, 2026-11-29) and clicking it swaps it for the helmet. Life/Business is styled as the same pill as the page row.
 - **Habits & Goals is the third dark room, on his explicit instruction**
   (2026-10-25: "you're free to adjust any colors", after approving the HabitKit
   mockup claude.ai/artifact/WSuH22RPsKzs6TYW8zMSHt). `src/hkroom.tsx`: one card

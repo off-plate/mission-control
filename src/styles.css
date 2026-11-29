@@ -3583,7 +3583,7 @@ button.chip { background: none; border: 1px solid var(--hairline-strong); }
    with a bone ink and one cold ice accent is on none of those rows, and it
    uses the log's own "untouched territory" line: ink on saturated ground
    rather than ground on ink. */
-.shell.in-zone {
+.shell.in-zone, .cp-zone {
   /* Deep water. `--depth` is the running block's real elapsed share, set on
      .zroom from the timer, so the ground darkens as he goes deeper in. The
      ink is bone and the ground only ever gets darker, so text GAINS contrast
@@ -12681,24 +12681,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .pf-edit:active { transform: scale(0.94); }
 
 /* ---------- Capture (header door for Notes, Reminders, Ideas) ---------- */
-.capture { position: relative; display: inline-flex; }
-.capture-panel { position: absolute; z-index: 40; top: calc(100% + 12px); right: 0; width: 360px; display: grid; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--hairline-strong, rgba(18,16,12,.2)); border-radius: 16px; box-shadow: 0 18px 44px rgba(18,16,12,.2); }
-.capture-add { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid rgba(18,16,12,.22); border-radius: 10px; background: var(--bg); }
-.capture-add:focus-within { border-color: var(--accent); }
-.capture-add input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 500 14px var(--font-body); color: var(--ink); }
-.capture-add kbd { font: 600 11px var(--font-body); border: 1px solid var(--hairline); border-radius: 6px; padding: 2px 6px; color: var(--ink-3, #5F5A4E); background: var(--surface); }
-.capture-chips { display: flex; gap: 6px; }
-.capture-chips button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--paper-2, #F0EDE6); color: #5F5A4E; font: 700 13px var(--font-body); }
-.capture-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.capture-chips svg { width: 15px; height: 15px; }
-.capture-said { min-height: 18px; margin-top: -4px; font: 600 13px var(--font-body); color: var(--progress, #1E7A4A); }
-.capture-rows { display: grid; padding-top: 4px; border-top: 1px solid var(--hairline); }
-.capture-rows button { display: flex; align-items: center; gap: 12px; padding: 11px 6px; border-radius: 10px; font: 700 14.5px var(--font-body); color: var(--ink); text-align: left; }
-.capture-rows button:hover { background: var(--paper-2, #F0EDE6); }
-.capture-rows svg { width: 17px; height: 17px; flex: none; color: #5F5A4E; }
-.capture-rows svg:last-child { width: 14px; height: 14px; }
-.capture-n { margin-left: auto; font-weight: 600; font-size: 13px; color: #5F5A4E; }
-.capture-n b { color: var(--accent-text); font-weight: 800; }
 .is-hud .capture-panel { background: #0E171E; border-color: rgba(77,219,235,.38); }
 
 /* ---------- Companion pane (side pane beside the page) ---------- */
@@ -12715,31 +12697,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-rail { width: 62px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-left: 1px solid var(--hairline); background: var(--bg); }
 .cp-rail .btn-sq { width: 54px; height: 46px; min-height: 46px; padding: 0; justify-content: center; flex-direction: column; gap: 3px; border-color: transparent; }
 .cp-rail .btn-sq.is-on { border-color: var(--accent-text); background: var(--surface); }
-.cp-add { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid rgba(18,16,12,.22); border-radius: 10px; background: var(--bg); color: var(--muted); margin-bottom: 10px; }
-.cp-add:focus-within { border-color: var(--accent); }
-.cp-add input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 500 14px var(--font-body); color: var(--ink); }
-.cp-h { display: flex; align-items: center; gap: 8px; margin: 16px 2px 4px; font: 700 11px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.cp-h.first { margin-top: 4px; }
-.cp-h span { font-weight: 600; letter-spacing: 0; text-transform: none; }
-.cp-list { list-style: none; margin: 0; padding: 0; display: grid; }
-.cp-row { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--hairline); }
-.cp-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid rgba(18,16,12,.35); display: grid; place-items: center; color: #fff; }
-.cp-check:hover { border-color: var(--accent); }
-.cp-check.is-on { background: var(--progress, #1E7A4A); border-color: var(--progress, #1E7A4A); }
-.cp-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(18,16,12,.18); }
-.cp-main { min-width: 0; display: grid; }
-.cp-main b { font: 600 14.5px var(--font-body); overflow-wrap: anywhere; }
-.cp-main small, .cp-note small { font: 500 12px var(--font-body); color: var(--muted); }
-.cp-empty { margin: 14px 4px; color: var(--muted); font: 500 14px var(--font-body); }
-.cp-bar { display: flex; gap: 8px; margin-bottom: 8px; }
-.cp-search { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid rgba(18,16,12,.22); border-radius: 10px; background: var(--bg); font: 500 14px var(--font-body); color: var(--ink); outline: none; }
-.cp-search:focus { border-color: var(--accent); }
-.cp-new { width: 42px; height: 42px; }
-.cp-note { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 4px; border-bottom: 1px solid var(--hairline); border-radius: 0; }
-.cp-note:hover { background: var(--paper-2, #F0EDE6); }
-.cp-note b { font: 600 14.5px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-more { display: block; margin: 14px 4px 0; font: 600 13px var(--font-body); color: var(--accent-text); text-align: left; }
-.cp-more:hover { text-decoration: underline; }
 /* The floating menu steps left of the rail and the pane. */
 .dock, .dock-notify { right: calc(20px + var(--cp-w, 0px)); }
 
@@ -12783,3 +12740,29 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 /* With the companion rail on, the header's right edge lines up with it: the last header button sits over the rail's
    icon column (rail 62px, header button 46px, so 8px in from the window edge puts their centres on one line). */
 .shell:has(.cp-rail) .topbar { padding-right: 8px; }
+
+/* THE ZONE IN THE SIDE PANE. Same water as the room: the tokens and ground above also apply to .cp-zone, and the
+   room's stacked (phone-width) layout is restated here because the pane is narrow whatever the window is. */
+.cp-body-zone { padding: 0; overflow: auto; }
+.cp-zone { min-height: 100%; padding: 0 var(--s4) var(--s5); transition: background 900ms linear; }
+.cp-zone .zroom { height: auto; min-height: 0; padding-top: var(--s4); }
+.cp-zone .znow-band { flex-direction: column; gap: var(--s4); }
+.cp-zone .zclock { align-items: flex-start; text-align: left; }
+.cp-zone .znow-face-wrap { container-type: inline-size; min-height: min(78vw, 340px); }
+.cp-zone .znow-face { width: min(74vw, 320px); }
+.cp-zone .zroom-rail { grid-template-columns: minmax(0, 1fr); gap: var(--s6); min-height: 0; }
+.cp-zone .zpanel-player { padding-left: 0; border-left: none; border-top: 1px solid var(--z-line); padding-top: var(--s5); }
+
+/* The Zone's phone layout (its own ≤639px rules), restated for the narrow pane. */
+.cp-zone .zroom {min-height: 0; padding-top: var(--s3); }
+.cp-zone .zpick-btn {display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--z-line); background: none; color: var(--z-bone); font-size: 14px; font-weight: 600; margin-bottom: var(--s3); }
+.cp-zone .znow-band {gap: var(--s2); padding-bottom: var(--s2); }
+.cp-zone .znow-title {font-size: 1.35rem; line-height: 1.2; }
+.cp-zone .znow-title > span {display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cp-zone .znow-title[data-len] {font-size: 1.1rem; }
+.cp-zone .zclock {flex-direction: row; align-items: baseline; gap: var(--s3); }
+.cp-zone .zclock-time {font-size: 1.5rem; }
+.cp-zone .zclock-date {margin-top: 0; font-size: 13px; }
+.cp-zone .znow-face-wrap {min-height: min(84vw, 340px); }
+.cp-zone .znow-face {width: min(78vw, 320px); }
+.cp-zone .zpick-btn { display: inline-flex; }

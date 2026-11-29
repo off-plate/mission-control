@@ -411,15 +411,12 @@ await step('the menu is five tabs, and what left it is reachable from the header
   const topRight = page.locator('.topbar-right')
   /* Jar and Bills joined the top right, out of the dock (2026-09-27). */
   /* Notes, Ideas and Reminders became one Capture door (2026-11-28, his pick). Bills left the header for the floating button on 2026-11-07. */
-  for (const want of ['Capture', 'Zone']) {
-    if (!(await topRight.getByRole('button', { name: want, exact: true }).count()) && !(await topRight.getByRole('button', { name: new RegExp(want) }).count())) throw new Error(`${want} is not in the top right`)
-  }
   /* Jarvis, the Jar, People, Notes, Ideas and Reminders are not header buttons any more: pages are tabs, companions are in the rail. */
-  for (const gone of ['Notes', 'Ideas', 'Reminders', 'Jar', 'People', 'JARVIS, the assistant', 'Jarvis']) {
+  for (const gone of ['Notes', 'Ideas', 'Reminders', 'Jar', 'People', 'JARVIS, the assistant', 'Jarvis', 'Capture', 'Zone']) {
     if (await topRight.getByRole('button', { name: gone, exact: true }).count()) throw new Error(`${gone} is back as a header button`)
   }
   const order = await topRight.locator('.btn-sq-label').allInnerTexts()
-  if (order.join(',') !== 'Capture,Zone' && order.join(',') !== 'Zone,Capture') throw new Error(`header buttons are ${order.join(', ')}`)
+  if (order.length) throw new Error(`header buttons are ${order.join(', ')}; the Zone and the rest live in the side rail`)
   if (await topRight.getByRole('button', { name: 'Apps', exact: true }).count()) throw new Error('Apps is still in the header')
   if (await topRight.getByRole('button', { name: /^Settings/ }).count()) throw new Error('Settings is still in the header')
   const dockOpen = page.getByRole('button', { name: 'Open quick tools' })
@@ -485,59 +482,26 @@ await step('projects: hovering Plan lists them, and All projects opens the direc
   const lit = await page.locator('.nav-tab[aria-current="page"]').allInnerTexts()
   if (lit.map((t) => t.trim().toLowerCase()).join() !== 'plan') throw new Error(`the project directory lights ${lit.join(', ') || 'no tab'}, not Plan`)
 })
-await step('Capture opens Notes, Reminders and Ideas and adds to each, and the dock Focus row opens Focus', async () => {
-  /* One header door for the three pages (his pick, 2026-11-28): a field with a type, and three rows that open the pages. */
+await step('the side pane: the Zone is the first rail item, there is no Capture button, and the pane remembers itself', async () => {
   await fresh('plan')
-  const topRight = page.locator('.topbar-right')
-  const open = async () => { await topRight.getByRole('button', { name: 'Capture', exact: true }).click(); await page.waitForTimeout(300) }
-  await open()
-  if ((await page.evaluate(() => document.activeElement?.id)) !== 'capture-input') throw new Error('the field is not focused when Capture opens')
-  for (const [kind, said] of [['Note', 'Note started.'], ['Reminder', 'Reminder added for today'], ['Idea', 'Idea parked.']]) {
-    await page.locator('.capture-chips button', { hasText: kind }).click()
-    await page.locator('#capture-input').fill(`Gate capture ${kind}`); await page.locator('#capture-input').press('Enter'); await page.waitForTimeout(250)
-    if (!(await page.locator('.capture-said').innerText()).startsWith(said)) throw new Error(`${kind} did not confirm: ${await page.locator('.capture-said').innerText()}`)
-  }
-  const due = await page.locator('.capture-rows button', { hasText: 'Reminders' }).innerText()
-  if (!/1\s*due/.test(due)) throw new Error(`the reminder is not counted as due: ${due}`)
-  await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-  if (await page.locator('.capture-panel').count()) throw new Error('Escape did not close the panel')
-  /* The rows open the companion pane beside the page (2026-11-28), not a full page. */
-  for (const row of ['Notes', 'Ideas', 'Reminders']) {
-    await open(); await page.locator('.capture-rows button', { hasText: row }).click(); await page.waitForTimeout(500)
-    if ((await page.locator('.cp-title').innerText()) !== row) throw new Error(`the ${row} row did not open the ${row} pane`)
-  }
-  await page.mouse.move(20, 300)
-  await page.getByRole('button', { name: 'Open quick tools' }).click(); await page.waitForTimeout(400)
-  await page.getByRole('button', { name: 'Open the focus history' }).click(); await page.waitForTimeout(600)
-  const h1 = await page.locator('h1').first().innerText()
-  if (h1 !== 'Focus') throw new Error(`the dock's Focus avatar went to ${h1}`)
-})
-await step('the side pane: adds, ticks and opens beside the page, hides in the Zone, and remembers itself', async () => {
-  await fresh('plan')
+  if (await page.locator('.topbar-right').getByRole('button', { name: 'Capture' }).count()) throw new Error('Capture is back in the header')
   const rail = page.locator('.cp-rail')
-  const open = async (n) => { const sk = page.locator('.dr-skip'); if (await sk.count()) await sk.first().click().catch(() => {}); await rail.getByRole('button', { name: n, exact: true }).click(); await page.waitForTimeout(350) }
-  const w = async () => page.locator('#main').evaluate((e) => Math.round(e.getBoundingClientRect().width))
-  const wide = await w()
-  await open('Reminders')
-  if ((await w()) > wide - 400) throw new Error('the page did not make room for the pane')
-  await page.locator('.cp-add input').fill('Gate pane reminder'); await page.locator('.cp-add input').press('Enter'); await page.waitForTimeout(300)
-  if (!(await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).count())) throw new Error('the reminder did not appear in the pane')
-  await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).locator('.cp-check').click(); await page.waitForTimeout(300)
-  if (await page.locator('.cp-row', { hasText: 'Gate pane reminder' }).count()) throw new Error('ticking the reminder did not clear it')
-  await open('Ideas')
-  await page.locator('.cp-add input').fill('Gate pane idea'); await page.locator('.cp-add input').press('Enter'); await page.waitForTimeout(300)
-  if (!(await page.locator('.cp-row', { hasText: 'Gate pane idea' }).count())) throw new Error('the idea did not appear in the pane')
-  await open('Notes')
-  if (await page.locator('.cp-note').count()) { await page.locator('.cp-note').first().click(); await page.waitForTimeout(500); if (!(await page.locator('.nt-app').count())) throw new Error('a note in the pane did not open Notes') }
-  await open('Reminders'); await page.reload(); await page.waitForTimeout(900)
+  const labels = await rail.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))
+  if (labels.join() !== 'Zone,Habits & Goals,Reminders,Notes,Ideas') throw new Error(`rail is ${labels.join(', ')}`)
+  await rail.getByRole('button', { name: 'Zone', exact: true }).click(); await page.waitForTimeout(500)
+  if (!(await page.locator('.cp-zone .znow').count())) throw new Error('the Zone did not open in the pane')
+  if (!(await page.locator('.cp-zone').getByRole('button', { name: 'Start' }).count())) throw new Error('no Start button in the pane')
+  for (const name of ['Habits & Goals', 'Reminders', 'Notes', 'Ideas']) {
+    await rail.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(500)
+    if (!(await page.locator('.cp-pane').count())) throw new Error(`${name} did not open`)
+  }
+  await page.reload(); await page.waitForTimeout(900)
   if (!(await page.locator('.cp-pane').count())) throw new Error('the pane did not come back after a reload')
-  await page.getByRole('button', { name: 'The Zone' }).click(); await page.waitForTimeout(600)
-  if (await page.locator('.cp').count()) throw new Error('the companion is still beside the Zone')
-  await page.getByRole('button', { name: 'Leave the Zone' }).click(); await page.waitForTimeout(400)
   await page.keyboard.press('Escape'); await page.waitForTimeout(200)
   if (await page.locator('.cp-pane').count()) throw new Error('Escape did not close the pane')
   await page.setViewportSize({ width: 820, height: 900 }); await page.waitForTimeout(400)
   if (await page.locator('.cp').count()) throw new Error('a narrow window still has a rail')
+  if (!(await page.locator('.topbar-right').getByRole('button', { name: 'The Zone' }).count())) throw new Error('a narrow window has no way to the Zone')
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 

@@ -18,7 +18,6 @@ import * as Icon from './icons'
 import { ZonePage, useZoneDepth } from './zone'
 import { useStore } from './store'
 import { homePage } from './store/route'
-import { CapturePanel } from './capture'
 import { CompanionDock } from './companion'
 import { useWide } from './companion/state'
 import { CLASSIC_LOOK, SKINS, useSkin } from './skins'
@@ -598,20 +597,21 @@ export default function App() {
               <Icon.Plus size={16} /><span>Transcript</span>
             </button>
           )}
-          <button
-            className={`btn btn-ghost btn-sq biz-keep${page === 'zone' ? ' is-on' : ''}`}
-            onClick={() => setPage(page === 'zone' ? backFromZone.current : 'zone')}
-            aria-pressed={page === 'zone'}
-            title={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
-            aria-label={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
-          >
-            <Icon.Focus size={16} />
-            <span className="btn-sq-label">Zone</span>
-          </button>
-          {/* Capture (his pick, 2026-11-28): Notes, Reminders and Ideas are one door in Life, a panel that
-              captures a note, a reminder or an idea and opens the three pages (src/capture.tsx). Business
-              keeps its plain Notes button. */}
-          {biz ? (!wide && (
+          {/* The Zone lives first in the side rail now. This button stays for a window too narrow for the rail,
+              and while the full room is open, where it is the way back. */}
+          {(!wide || page === 'zone') && (
+            <button
+              className={`btn btn-ghost btn-sq biz-keep${page === 'zone' ? ' is-on' : ''}`}
+              onClick={() => setPage(page === 'zone' ? backFromZone.current : 'zone')}
+              aria-pressed={page === 'zone'}
+              title={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
+              aria-label={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
+            >
+              <Icon.Focus size={16} />
+              <span className="btn-sq-label">Zone</span>
+            </button>
+          )}
+          {biz && !wide && (
             <button
               className={`btn btn-ghost btn-sq biz-keep hide-phone${page === 'notes' ? ' is-on' : ''}`}
               onClick={() => setPage('notes')}
@@ -622,8 +622,6 @@ export default function App() {
               <Icon.DockNote size={16} />
               <span className="btn-sq-label">Notes</span>
             </button>
-          )) : (
-            <CapturePanel page={page} setPage={setPage} />
           )}
           {/* Bills and MyMind moved to the floating button (his ask, 2026-11-07). The rest stays here. */}
           {/* Apps and Settings left the header for the dock's More on his

@@ -3,9 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { PageId } from '../types'
 
-export type PaneId = 'habits' | 'reminders' | 'notes' | 'ideas'
+export type PaneId = 'zone' | 'habits' | 'reminders' | 'notes' | 'ideas'
 const KEY = 'mc:pane'
-const IDS: PaneId[] = ['habits', 'reminders', 'notes', 'ideas']
+const IDS: PaneId[] = ['zone', 'habits', 'reminders', 'notes', 'ideas']
 const isPane = (v: unknown): v is PaneId => IDS.includes(v as PaneId)
 
 let current: PaneId | null = (() => { try { const v = localStorage.getItem(KEY); return isPane(v) ? v : null } catch { return null } })()
@@ -39,7 +39,7 @@ export function useWide(): boolean {
 export const useCompanionOn = (page: PageId): boolean => useWide() && !roomPage(page)
 
 /** What each pane's "Open full page" goes to. */
-export const PANE_PAGE: Record<PaneId, PageId> = { habits: 'habits', reminders: 'reminders', notes: 'notes', ideas: 'ideas' }
-export const PANE_TITLE: Record<PaneId, string> = { habits: 'Habits & Goals', reminders: 'Reminders', notes: 'Notes', ideas: 'Ideas' }
+export const PANE_PAGE: Record<PaneId, PageId> = { zone: 'zone', habits: 'habits', reminders: 'reminders', notes: 'notes', ideas: 'ideas' }
+export const PANE_TITLE: Record<PaneId, string> = { zone: 'Zone', habits: 'Habits & Goals', reminders: 'Reminders', notes: 'Notes', ideas: 'Ideas' }
 export const PANE_W = 440
 export const RAIL_W = 62

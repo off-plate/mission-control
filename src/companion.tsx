@@ -2,9 +2,14 @@
    beside it"). The page you are on stays; Jarvis, today's habits, Reminders, Notes and Ideas open beside it from a
    rail on the right edge, so a tool no longer replaces the page. The Zone and the full Jarvis room are rooms of
    their own and have no companion. Desktop only: a window under 900px has neither rail nor pane. */
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import * as Icon from './icons'
-import { HabitsPane, IdeasPane, JarvisPane, NotesPane, RemindersPane } from './companion/panes'
+import { InPane } from './companion/inpane'
+import { JarvisPane } from './companion/panes'
+import { HabitKitRoom } from './hkroom'
+import { NotesPage } from './notes'
+const RemindersPage = lazy(() => import('./remindersPage').then((m) => ({ default: m.RemindersPage })))
+const IdeasPage = lazy(() => import('./ideaboard').then((m) => ({ default: m.IdeasPage })))
 import { PANE_PAGE, PANE_TITLE, PANE_W, RAIL_W, setPane, useCompanionOn, usePane, type PaneId } from './companion/state'
 import type { PageId } from './types'
 
@@ -46,12 +51,15 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
             <button className="cp-link" onClick={() => setPage(PANE_PAGE[pane])}>Open full page</button>
             <button className="cp-link" onClick={() => setPane(null)} aria-label="Close the pane">Close</button>
           </header>
-          <div className="cp-body">
-            {pane === 'jarvis' && <JarvisPane setPage={setPage} />}
-            {pane === 'habits' && <HabitsPane setPage={setPage} />}
-            {pane === 'reminders' && <RemindersPane />}
-            {pane === 'notes' && <NotesPane setPage={setPage} />}
-            {pane === 'ideas' && <IdeasPane />}
+          <div className={`cp-body cp-body-${pane}`}>
+            {/* The real pages, narrowed, not a second simplified copy of them. */}
+            <InPane.Provider value><Suspense fallback={null}>
+              {pane === 'jarvis' && <JarvisPane setPage={setPage} />}
+              {pane === 'habits' && <HabitKitRoom start="all" />}
+              {pane === 'reminders' && <RemindersPage />}
+              {pane === 'notes' && <NotesPage />}
+              {pane === 'ideas' && <IdeasPage />}
+            </Suspense></InPane.Provider>
           </div>
         </section>
       )}

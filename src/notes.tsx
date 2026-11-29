@@ -12,8 +12,9 @@
    survives the blob merge, gets searched and gets hashed for the conflict
    check; src/richtext.ts is the hinge, and its round trip is tested. */
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AutoTextarea, Dropdown } from './ui'
+import { InPane } from './companion/inpane'
 import { useStore } from './store'
 import { MeetingPrompt } from './meetingprompt'
 import { fmtWhen, localDateKey } from './util'
@@ -129,8 +130,9 @@ export function NotesPage() {
     return () => window.removeEventListener('resize', on)
   }, [])
   useEffect(() => { try { localStorage.setItem(COLS_KEY, JSON.stringify(cols)) } catch { /* quota */ } }, [cols])
-  const phone = vw < 1000
-  const wide = vw >= 1180
+  const inPane = useContext(InPane)
+  const phone = inPane || vw < 1000
+  const wide = !inPane && vw >= 1180
   /* Notes only: the folders and the note list step out and the note takes the
      row. He asked for it as a way of working, not a one-off for a screen share,
      so it is remembered on this device and has a key (Cmd-\, the sidebar key

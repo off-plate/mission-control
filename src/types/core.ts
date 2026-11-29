@@ -67,9 +67,6 @@ export type PageId =
   | 'calendar'
   /** Measured history above a now line, and the same rate carried forward. */
   | 'timeline'
-  /** The assistant: asks about the day, and shows real cards rather than
-   *  writing numbers into a sentence. */
-  | 'assistant'
   /** Every real skill across every workspace (Jarvis, Sofia, ...), one place
    *  to remember what exists and what it does. Reached from the dock only,
    *  same shape as Bills/Timeline -- not a workspace page. */

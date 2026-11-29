@@ -35,7 +35,7 @@ function compositeStack(stack){
   for(let i=stack.length-1;i>=0;i--){const c=parse(stack[i]);if(!c[3])continue;out=over(c,out)}
   return out;
 }
-const PAGES=['today','plan','habits','goals','apps','assistant','notes','focus','settings','calendar'];
+const PAGES=['today','plan','habits','goals','apps','notes','focus','settings','calendar'];
 const s=createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]).replace(/^\/mission-control/,'');if(p==='/'||p==='')p='/index.html';
  const f=join(ROOT,p);if(!existsSync(f)){r.writeHead(200,{'Content-Type':'text/html'});return r.end(readFileSync(join(ROOT,'index.html')))}
  r.writeHead(200,{'Content-Type':T[extname(f)]||'application/octet-stream'});r.end(readFileSync(f))});

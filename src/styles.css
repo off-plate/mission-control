@@ -941,7 +941,7 @@ body:has(.shell.in-zone) .dock-more-cell-icon { background: var(--z-deep); color
    read as a random fourth color with no logic behind it. Bills now matches
    Note and Media; the wash stays Focus-only, on purpose. */
 .dock-item-avatar--focus { background: var(--accent-wash); }
-.dock-item-avatar--note, .dock-item-avatar--bills, .dock-item-avatar--timeline, .dock-item-avatar--media, .dock-item-avatar--assistant { background: var(--surface-2); }
+.dock-item-avatar--note, .dock-item-avatar--bills, .dock-item-avatar--timeline, .dock-item-avatar--media { background: var(--surface-2); }
 .dock-chip-art { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---- the "More" pill: Direction A ("The Trimmed Stack") from his own
@@ -1067,52 +1067,6 @@ body:has(.shell.is-hud) .dock-more-cell-icon { border-radius: var(--a-r-sm); }
    real and readable, a second thing pulsing on top of them would read as
    noise rather than "wait". */
 .is-stale { opacity: 0.55; }
-
-/* The compact Assistant widget (assistantdock.tsx) -- same head-row shape
-   Note/Bills already use, but with a plain label in place of a
-   switcher (nothing here to switch between; it's one ongoing chat). Body
-   reuses the real page's own .as-skills/.as-brief/.as-thread/.as-turn
-   classes untouched (confirmed global, not nested under .as-page), so the
-   quick-ask grid and the conversation look identical to the full page --
-   only this shell around them is new. */
-.assistantdock-panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.assistantdock-head { flex: none; display: flex; align-items: center; gap: 6px; padding: var(--s2); border-bottom: 1px solid var(--hairline); }
-.assistantdock-switch { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--text-sm); color: var(--ink); padding: 0 var(--s1); }
-.assistantdock-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s3) var(--s4) var(--s4); display: flex; flex-direction: column; }
-/* Idle state: voice first (his ask, 2026-09-08: the quick tap should be
-   "primarily voice"), the same skill grid the full page opens on underneath
-   it as the second choice, both centered in the narrower face instead of
-   sat under a big hero mark. */
-.assistantdock-open { display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; }
-/* The one big thing this panel opens on. No border of its own -- the Mark
-   underneath it already reads as a distinct shape, so a second outline
-   around it would be a box around a blob -- just a wash on hover/press to
-   say it is a button, the same feedback .as-brief gives its own rows. */
-.assistantdock-talk {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s2);
-  border: none; background: none; cursor: pointer; padding: var(--s3) var(--s5);
-  border-radius: var(--r-md);
-  transition: background var(--t-fast), transform var(--t-fast);
-}
-.assistantdock-talk:hover:not(:disabled) { background: var(--accent-wash); }
-.assistantdock-talk:active:not(:disabled) { transform: scale(0.98); transition-duration: 60ms; }
-.assistantdock-talk:disabled { cursor: default; opacity: 0.55; }
-.assistantdock-talk-label { font-weight: 700; font-size: var(--text-base); color: var(--ink); }
-/* .as-thread.assistantdock-thread, not .assistantdock-thread alone: the
-   element carries BOTH classes (assistantdock.tsx), and .as-thread's own
-   rule further down this file sets `padding: var(--s6) var(--s3) var(--s5)
-   0` -- zero on the left, correct for the full page's own wide layout, but
-   an equal-specificity single-class selector declared later in the
-   cascade, so it was silently overriding this rule's left padding to zero
-   (his report, 2026-09-08: "the text doesn't have any space on the left
-   ... only the left text is fucked up"). The compound selector outranks
-   both single-class rules regardless of source order, so this one wins for
-   real rather than by accident of where it sits in the file. */
-.as-thread.assistantdock-thread { flex: 1; min-height: 0; overflow-y: auto; margin: 0 calc(var(--s4) * -1); padding: 0 var(--s4); }
-/* Pinned under the thread rather than inline with .as-hero's own layout
-   (that one assumes the wide, centered full-page column) -- a plain
-   two-line form is all a 560px face has room for. */
-.assistantdock-ask { flex: none; margin-top: var(--s3); }
 
 @media (max-width: 639px) {
   .dock { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -3329,10 +3283,6 @@ button.chip { background: none; border: 1px solid var(--hairline-strong); }
    match the Today column, so one long broken-down task left it hours of blank. */
 .plan-cols { align-items: start; }
 
-/* Assistant: the two ways in sit side by side, and what they filed runs under
-   both, because the history belongs to neither one on its own. */
-
-/* A habit feeding a goal says so on the card, and opens it. */
 .habit-goal {
   display: block; text-align: left; font-size: var(--text-xs); color: var(--progress);
   padding: 0; margin-top: 6px; cursor: pointer;
@@ -4553,390 +4503,90 @@ body:has(.shell.in-zone) .pomo-ambient.await { --glow: color-mix(in oklab, var(-
 .helmet { transition: color var(--t-med), opacity var(--t-med); opacity: 0.62; }
 .helmet.lit { opacity: 1; }
 
-/* ---------- Assistant ----------
-   Two states, and they are different rooms.
-
-   EMPTY, it is the page he sent: a mark, one question, one wide box, chips
-   under it. What is NOT here, on his instruction: no voice button, and none of
-   "attach / search / reason / create an image / summarise / translate". Those
-   belong to a general chatbot; the chips here are questions about his own week,
-   which is the only thing this assistant can answer.
-
-   ASKED, it splits. The left half talks and scrolls; the right half shows and
-   swaps. The page is sized to exactly the room under the header, so the THREAD
-   scrolls and the document does not, which is what stops the ask box travelling
-   up the screen every time an answer arrives. A list you are working from
-   should not move while you type the next question about it. */
-.as-page.is-empty {
-  max-width: 780px; margin: 0 auto;
-  min-height: calc(100dvh - 210px);
-  display: flex; flex-direction: column; justify-content: center;
-}
-
-.as-hero { text-align: center; margin-bottom: var(--s6); }
-/* One mark, and the only gradient in this app. It earns the exception by being
-   the single thing on an empty page: a small sign that something is listening.
-
-   And it is never completely still. A page with one object on it and no motion
-   at all reads as a screenshot; the light moving slowly across the sphere is
-   what says the thing is awake, without asking to be watched. */
-.as-hero-q {
-  font-family: var(--font-display); font-size: clamp(1.6rem, 1.1rem + 2vw, 2.2rem);
-  line-height: 1.15; color: var(--ink);
-}
-
-/* ---- the split ----
-
-   The page owns the screen, and it is TOLD that in CSS rather than measured in
-   JS. It used to compute its own height from the header's offset, read once on
-   mount. That is wrong the moment the header wraps to a second row at a width
-   it did not expect, and it was wrong by exactly the amount the document then
-   scrolled: a second scrollbar beside the two real ones, and the air above the
-   first message scrolled away with it. Now the shell is the viewport, main
-   takes what is left, and this page fills main. No number is involved, so
-   there is no number to get wrong. */
-.shell:has(.as-page.is-split) { height: 100dvh; min-height: 0; padding-bottom: 0; }
-.shell:has(.as-page.is-split) > .work { flex: 1 1 auto; min-height: 0; }
-.shell:has(.as-page.is-split) > .work > main {
-  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
-}
-.as-page.is-split {
-  flex: 1 1 auto; min-height: 0; height: auto;
-  /* Air above and below, always, because neither edge is a scroll away now. */
-  padding: var(--s5) 0;
-  box-sizing: border-box;
-  display: grid; gap: var(--s6);
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-}
 @media (max-width: 999px) {
   /* The focus pill is fixed to the bottom right and was sitting on top of Ask. */
-  .as-page.is-split { padding-bottom: 76px; }
 }
 /* Both halves take the width they are given, up to a cap that keeps a row's
    title and its minutes in the same glance. The old rule pinned them to 620 and
    780 and centred the pair, which on a wide monitor left a third of the screen
    empty either side of two columns too narrow for either job. */
-@media (min-width: 1000px) {
-  .as-page.is-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    max-width: 2100px; margin-inline: auto; width: 100%;
-  }
-}
-
-.as-chat { display: flex; flex-direction: column; min-height: 0; }
-.as-thread, .as-canvas-body { scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
-.as-thread {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: var(--s5);
-  /* Air at the top. Without it the first thing he ever said sits welded to the
-     bottom edge of the navigation. */
-  padding: var(--s6) var(--s3) var(--s5) 0;
-}
 /* The conversation sits ON the box and grows upward, the way every messaging
    app he uses does. Anchored to the top instead, one question and its answer
    left most of a 1000px column empty between the reply and the field. Done with
    a margin on the first child, not justify-content, because a flex-end column
    that overflows clips its own top and he could not scroll back to it. */
-.as-thread > :first-child { margin-top: auto; }
-.as-chat .as-ask { flex: none; }
 
 /* ---- the box ---- */
-.as-ask {
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-md);
-  background: var(--surface); padding: var(--s4);
-  display: flex; flex-direction: column; gap: var(--s3);
-  transition: border-color var(--t-fast);
-}
-.as-ask:focus-within { border-color: var(--accent); }
-.as-input {
-  width: 100%; border: none; background: none; resize: none;
-  font: inherit; font-size: var(--text-base); color: var(--ink);
-  line-height: 1.5; min-height: 3.2em; padding: 0;
-}
-.as-input:focus { outline: none; }
-.as-input::placeholder { color: var(--faint); }
-.as-ask-foot { display: flex; align-items: center; gap: var(--s3); }
-.as-hint { font-size: var(--text-xs); color: var(--faint); }
-.as-send { margin-left: auto; }
 
 /* ---- chips ---- */
-.as-chip {
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: var(--s2) var(--s4); background: none; cursor: pointer;
-  font-size: var(--text-sm); color: var(--muted); white-space: nowrap;
-  transition: border-color var(--t-fast), color var(--t-fast);
-}
-.as-chip:hover { border-color: var(--accent); color: var(--accent-text); }
 
 /* ---- the thread ---- */
-.as-turn { animation: as-rise 220ms var(--ease) both; }
 @keyframes as-rise { from { opacity: 0; transform: translateY(7px); } }
 /* pre-line: his own bubble dropped every line break he actually typed or
    pasted, so a multi-line ask (several tasks, one per line) rendered back at
    him as one run-on sentence -- the same reason the reply below already
    carries this. */
-.as-turn.is-you .as-said {
-  width: fit-content; max-width: 52ch; margin-left: auto;
-  background: var(--surface-2); border-radius: var(--r-md);
-  padding: var(--s2) var(--s4); font-size: var(--text-sm);
-  white-space: pre-line;
-}
 /* pre-line, so the blank lines the morning brief writes actually land. Every
    other answer is one paragraph and looks exactly as it did. */
-.as-turn.is-it .as-said {
-  font-size: var(--text-base); line-height: 1.55; max-width: 62ch;
-  white-space: pre-line;
-}
 /* The sentence while it is still being written. No animation on the text
    itself: the words arrive from the model at their own rate, and dressing that
    up with a second, fake reveal would put the app's guess about the pace on top
    of the real one. Only the caret moves. */
-.as-turn.is-it .as-said.is-live { animation: none; }
-.as-caret {
-  display: inline-block; width: 2px; height: 1.05em; margin-left: 3px;
-  vertical-align: -0.16em; background: var(--accent);
-  animation: as-blink 1s steps(2, jump-none) infinite;
-}
 @keyframes as-blink { 50% { opacity: 0; } }
 
 /* What it pulled, as a way back to it. The cards themselves are on the right;
    this is the handle, so scrolling up four questions still reaches them. */
-.as-pulled { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
-.as-pulled-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: 4px var(--s3); background: none; cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transition: border-color var(--t-fast), color var(--t-fast);
-}
-.as-pulled-btn::after { content: '\2192'; color: var(--faint); }
-.as-pulled-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 /* One shared gesture on everything pressable here: it rises a pixel to meet the
    cursor and drops back on the press. Same two curves as the rest of the app. */
-.as-pulled-btn, .as-chip { transform: translateY(0); transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast); }
-.as-pulled-btn:hover, .as-chip:hover { transform: translateY(-1px); }
-.as-pulled-btn:active, .as-chip:active { transform: translateY(0); transition-duration: 60ms; }
 
 /* What changed, written by the app after it changed it. A tick that means the
    store was actually written, and a struck line when nothing was, because the
    failure has to be as visible as the success or the tick means nothing. */
-.as-did { margin-top: var(--s3); display: flex; flex-direction: column; gap: 4px; }
-.as-did > li {
-  display: flex; align-items: baseline; gap: var(--s2);
-  font-size: var(--text-sm); padding-left: var(--s4); position: relative;
-}
-.as-did > li::before {
-  content: '\2713'; position: absolute; left: 0; top: 0;
-  font-size: 0.75rem; line-height: 1.7;
-}
-.as-did > li.is-ok { color: var(--ink); }
-.as-did > li.is-ok::before { color: var(--progress); }
-.as-did > li.is-no { color: var(--muted); }
-.as-did > li.is-no::before { content: '\00d7'; color: var(--alert); font-size: 0.85rem; }
-.as-did-head { color: var(--alert); }
-.as-did > li.is-undone { color: var(--muted); text-decoration: line-through; }
-.as-did > li.is-undone::before { content: '\21ba'; color: var(--muted); }
-.as-did-undone { text-decoration: none; font-style: italic; }
-.as-did-undo {
-  display: inline-flex; align-items: center; gap: 3px;
-  border: none; background: none; padding: 0; margin-left: var(--s2);
-  font-size: var(--text-xs); color: var(--muted); cursor: pointer;
-  text-decoration: none; flex: none;
-}
-.as-did-undo:hover { color: var(--accent-text); }
-.as-did-batch {
-  margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--hairline);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
-  font-size: var(--text-xs); color: var(--muted);
-}
-.as-did-undoall { font-size: var(--text-xs); padding: 2px var(--s3); }
-
-.as-next { display: flex; gap: var(--s2); flex-wrap: nowrap; overflow-x: auto; margin-top: var(--s3); scrollbar-width: none; }
-.as-next::-webkit-scrollbar { display: none; }
 /* One row, however many there are: they scroll sideways instead of stacking
    three high. Square corners, as everywhere in this app (no pills). */
-.as-next .as-chip { flex: none; padding: 5px var(--s3); font-size: var(--text-xs); }
 /* The edge fades while there is more to reach to the right. */
-.as-next[data-more="true"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 
 /* Thinking, and visibly so. A still page that has stopped answering looks the
    same as a page that is answering, and that is the moment he reloads. */
-.as-thinking { display: flex; align-items: center; gap: var(--s3); }
 /* The hero mark carries its own vertical rhythm; in a row it must not. */
-.as-thinking .as-mark { margin: 0; }
 @keyframes as-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
 @keyframes as-bob { 0%, 100% { opacity: 0.28; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 
-.as-error { border-left: 2px solid var(--alert); padding-left: var(--s4); }
-.as-error p { font-size: var(--text-sm); color: var(--alert); }
-.as-error-hint { color: var(--muted) !important; margin-top: var(--s1); }
-
 /* ---- the canvas ---- */
-.as-canvas {
-  display: flex; flex-direction: column; min-height: 0;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-md);
-  background: var(--surface); overflow: hidden;
-}
-.as-canvas-head {
-  flex: none; padding: var(--s3) var(--s5);
-  border-bottom: 1px solid var(--hairline); background: var(--surface-2);
-}
-.as-canvas-head h2 {
-  font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--muted); font-weight: 500;
-}
-.as-canvas-body {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  /* The focus pill is fixed to the bottom right, over this column. Without the
-     room it covers the last two rows of whatever is on the canvas. */
-  padding: var(--s4) var(--s5) 76px;
-  /* The swap is animated because a silent substitution, while he is looking at
-     the sentence on the left, reads as nothing having happened. */
-  animation: as-swap 240ms var(--ease) both;
-}
 @keyframes as-swap { from { opacity: 0; transform: translateY(9px); } }
 /* The label changes with the content it labels, rather than being replaced
    under a body that is still arriving. */
-.as-canvas-head h2 { animation: as-swap 220ms var(--ease) both; }
 /* Dealt, not dropped. The delay per row is set in the markup, capped at ten. */
-.as-canvas-body .as-row { animation: as-rowin 200ms var(--ease) both; }
 @keyframes as-rowin { from { opacity: 0; transform: translateY(5px); } }
-.as-canvas-body .as-group > .microcap { animation: as-swap 200ms var(--ease) both; }
-.as-pane + .as-pane { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--hairline); }
-.as-pane-head { display: block; margin-bottom: var(--s2); }
 
 /* ---- rows, shared by the canvas and the phone thread ---- */
-.as-card {
-  margin-top: var(--s3); padding: var(--s4);
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  background: var(--surface);
-}
-.as-list { display: flex; flex-direction: column; }
-.as-group + .as-group { margin-top: var(--s5); }
-.as-group > .microcap { display: block; margin-bottom: var(--s1); }
-.as-row {
-  display: flex; align-items: flex-start; gap: var(--s3);
-  padding: var(--s2) 0; border-top: 1px solid var(--hairline);
-  --line: 22px; width: 100%; text-align: left; background: none;
-}
-.as-row > * { height: var(--line); display: inline-flex; align-items: center; justify-content: center; }
-.as-row > .as-row-title { display: block; height: auto; min-height: var(--line); line-height: var(--line); }
-.as-group > .as-row:first-of-type { border-top: none; }
-.as-row.is-done .as-row-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--hairline-strong); }
 /* The row the last change touched: where the work went, marked. A wash, not a
    coloured edge, and it settles after one pulse so a marked list still reads. */
-.as-row.is-touched {
-  background: var(--accent-wash); border-radius: 6px; border-top-color: transparent;
-  margin-inline: calc(var(--s2) * -1); padding-inline: var(--s2); width: calc(100% + var(--s2) * 2);
-  animation: as-rowin 200ms var(--ease) both, as-touched 1.4s var(--ease) 200ms both;
-}
-.as-row.is-touched + .as-row { border-top-color: transparent; }
-.as-row.is-touched .as-row-title { color: var(--accent-text); }
-.as-row.is-touched.is-done .as-row-title { color: var(--muted); }
 @keyframes as-touched { 0%, 30% { box-shadow: 0 0 0 1px var(--accent); } 100% { box-shadow: 0 0 0 1px transparent; } }
-.as-row-sub { padding-left: var(--s6); }
-.as-row-sub .as-row-title { font-size: var(--text-xs); color: var(--muted); }
-.as-row-title { flex: 1; min-width: 0; font-size: var(--text-sm); text-align: left; overflow-wrap: anywhere; }
-.as-row-min { flex: none; font-size: var(--text-xs); color: var(--faint); white-space: nowrap; }
-.as-row-when { flex: none; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; min-width: 5ch; justify-content: flex-start !important; }
 /* A routine's row in the (now split) habits card: unlike a habit it has no
    checkbox, because a routine is finished by running its steps, not a tick --
    this is a button to Habits & Goals instead, so it needs the usual element
    resets .as-row's own div-shaped siblings never had to ask for. */
-.as-row-link { border: none; cursor: pointer; font: inherit; color: inherit; }
-.as-row-link:hover .as-row-title { color: var(--accent); }
-.as-row-link .as-row-min { color: var(--accent); }
-.as-link { cursor: pointer; }
-.as-link:hover .as-row-title { color: var(--accent-text); }
-.as-empty { font-size: var(--text-sm); color: var(--muted); margin-top: var(--s2); }
-.as-more {
-  align-self: flex-start; margin-top: var(--s3); padding: 0; background: none;
-  border: none; border-bottom: 1px solid var(--hairline-strong); cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transition: color var(--t-fast), border-color var(--t-fast);
-}
-.as-more:hover { color: var(--accent-text); border-color: var(--accent); }
-
-@media (prefers-reduced-motion: reduce) {
-  .as-turn, .as-canvas-body, .as-canvas-head h2,
-  .as-canvas-body .as-row, .as-canvas-body .as-group > .microcap { animation: none; }
-  .as-mark *, .as-dots > i, .as-caret { animation: none; opacity: 1; }
-  .as-pulled-btn:hover, .as-chip:hover { transform: none; }
-}
 
 /* Play and pause under an answer. Sized and coloured to sit below the sentence
    without competing with it: quiet until hovered, accent only while it talks.
    Borrows the same rise-to-meet-the-cursor gesture as everything else here
    rather than introducing a second one. */
-.as-speak {
-  display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: 4px var(--s3); background: none; cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transform: translateY(0);
-  transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
-.as-speak:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
-.as-speak:active:not(:disabled) { transform: translateY(0); transition-duration: 60ms; }
-.as-speak-ico { display: inline-flex; }
-.as-speak-ico svg { fill: currentColor; display: block; }
 /* Talking, so it holds the accent without being hovered. */
-.as-speak.is-playing, .as-speak.is-paused { border-color: var(--accent); color: var(--accent-text); }
 /* Waiting on the network. The cursor says wait; nothing spins, because a
    spinner on a two-second call is more motion than the wait deserves. */
-.as-speak.is-loading { cursor: progress; opacity: 0.6; }
-.as-speak:disabled { cursor: progress; }
 
 /* Dictate, beside Ask. Quiet at rest, accent while it listens, and it takes
    the margin that used to push Ask right so the two sit as one group. When no
    engine exists the button is not rendered, so Ask keeps its own auto margin
    and the row is unchanged. */
-.as-mic {
-  display: inline-flex; align-items: center; gap: 6px;
-  margin-left: auto;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: 5px var(--s3); background: none; cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transform: translateY(0);
-  transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
-.as-mic ~ .as-send { margin-left: 0; }
-.as-mic:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
-.as-mic:active:not(:disabled) { transform: translateY(0); transition-duration: 60ms; }
-.as-mic:disabled { cursor: default; opacity: 0.55; }
 /* Listening. The same breath the assistant's own orb uses, so the app has one
    idea of "this is live" rather than two. */
-.as-mic.is-listening { border-color: var(--accent); color: var(--accent-text); }
-.as-mic.is-listening svg { animation: as-breathe 1.6s var(--ease-loop) infinite; transform-origin: center; }
-.as-mic.is-transcribing { color: var(--accent-text); cursor: progress; }
-@media (prefers-reduced-motion: reduce) {
-  .as-mic.is-listening svg { animation: none; }
-}
 /* On a phone the row is tight and the icon carries it. */
-@media (max-width: 560px) {
-  .as-mic-text { display: none; }
-  .as-mic { padding: 6px var(--s2); }
-}
 
 /* Voice mode, standing exactly where the ask box stood: same frame, same
    width, same place on the page, so the thread above it does not shift when it
    turns on. It is a change of state, not a change of screen. */
-.as-voice {
-  border: 1px solid var(--accent); border-radius: var(--r-md);
-  background: var(--surface); padding: var(--s4);
-  display: flex; flex-direction: column; gap: var(--s3);
-}
-.as-voice-head { display: flex; align-items: center; gap: var(--s3); }
-.as-voice-state { font-size: var(--text-xs); color: var(--accent-text); letter-spacing: 0.02em; }
-.as-voice-exit {
-  margin-left: auto;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: 4px var(--s3); background: none; cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transition: border-color var(--t-fast), color var(--t-fast);
-}
-.as-voice-exit:hover { border-color: var(--accent); color: var(--accent-text); }
 
 /* The bars ARE the microphone. Height is set inline from the live reading, so
    nothing here animates them: CSS only smooths the step between frames, which
@@ -4946,87 +4596,23 @@ body:has(.shell.in-zone) .pomo-ambient.await { --glow: color-mix(in oklab, var(-
    said, which is a flat dotted line rather than a waveform. */
 /* Strokes, not fills: the ribbons are lines of light. non-scaling-stroke on the
    paths keeps them an even weight while the box stretches to the panel width. */
-.as-wave {
-  display: block; width: 100%; height: 48px;
-  fill: none; stroke: var(--accent); stroke-width: 2;
-  stroke-linecap: round; stroke-linejoin: round;
-}
 /* Mouth shut and ears shut: nothing to draw, so it draws a line. */
-.as-voice.is-thinking .as-wave { stroke: var(--faint); }
 /* The wave itself, made real while speaking: his ask (2026-09-08) for a way
    to cut a long answer short with a tap rather than a voice he cannot use
    while it is already talking. Plain button reset -- the wave inside it is
    the only visible thing, this only adds the hit target and the hover/press
    feedback every other tappable control here already gives. */
-.as-wave-btn {
-  display: block; width: 100%; padding: 0; margin: 0;
-  border: none; background: none; cursor: pointer; border-radius: var(--r-sm);
-  transition: opacity var(--t-fast);
-}
-.as-wave-btn:hover { opacity: 0.8; }
-.as-wave-btn:active { opacity: 0.6; }
-
-.as-voice-heard {
-  font-size: var(--text-sm); color: var(--ink);
-  min-height: 1.5em; text-align: center; line-height: 1.5;
-  /* A global `p { max-width: 68ch }` caps this box below the panel width, and a
-     capped block sits at the start rather than in the middle: centred TEXT in a
-     box that is itself 44px left of centre. The cap is right for a long spoken
-     sentence, so the box is centred instead of the cap removed. */
-  margin-inline: auto;
-}
-.as-voice.is-listening .as-voice-heard:empty::before { content: ''; }
 
 /* The way in, beside Dictate. */
-.as-voice-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  margin-left: auto;
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
-  padding: 5px var(--s3); background: none; cursor: pointer;
-  font-size: var(--text-xs); color: var(--muted);
-  transform: translateY(0);
-  transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
 /* Whichever of the two comes first takes the auto margin; the rest sit beside it. */
-.as-voice-btn ~ .as-mic, .as-voice-btn ~ .as-send { margin-left: 0; }
-.as-voice-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
-.as-voice-btn:active:not(:disabled) { transform: translateY(0); transition-duration: 60ms; }
-.as-voice-btn:disabled { cursor: default; opacity: 0.55; }
 
 /* The doorway's row of things he does rather than types: the morning brief
    and the five skills beside it, one design throughout. Filled rather than
    outlined, because these are buttons, not suggestions, and used to be split
    into one filled pill above the ask box and five outlined chips stranded
    below it, which read as two different weights for the same kind of thing. */
-.as-skills {
-  /* A GRID, not flex-wrap. Six buttons this wide do not divide evenly into a
-     row that wraps left to right: at most widths that packed 3+2+1, and the
-     lone sixth button stranded on its own row is the exact mistake the old
-     chip layout's own comment warned about, just recreated one size up. Two
-     fixed columns means three even rows, always, at every width above the
-     phone breakpoint below. */
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s3);
-  max-width: 620px; margin: 0 auto var(--s4);
-}
-.as-skills .as-brief { width: 100%; }
-@media (max-width: 639px) {
-  .as-skills { grid-template-columns: minmax(0, 1fr); }
-}
-.as-brief {
-  display: flex; align-items: center; justify-content: center; gap: var(--s2);
-  border: 1px solid var(--accent); border-radius: var(--r-sm);
-  background: var(--accent); color: var(--accent-ink);
-  padding: var(--s3) var(--s5);
-  font-size: var(--text-base); font-weight: 500;
-  cursor: pointer;
-  transform: translateY(0);
-  transition: background var(--t-fast), transform var(--t-fast);
-}
 /* Darkens on hover, the way btn-primary does. A half-faded accent fill already
    read as "broken" once on the pages where it is the only colour. */
-.as-brief:hover { background: var(--accent-hover); transform: translateY(-1px); }
-.as-brief:active { transform: translateY(0); transition-duration: 60ms; }
 /* ==========================================================================
    THE TODAY ROOM
    A dark slab inset in the warm paper app. It does not repaint the shell:
@@ -5262,25 +4848,8 @@ body:has(.shell.in-zone) .pomo-ambient.await { --glow: color-mix(in oklab, var(-
   .troom .tr-slot { min-width: 62px; }
 }
 
-/* ---- the assistant's mark ----
-   A blob, filled rather than stroked, in three layers at falling opacity. The
-   layers are the same outline at slightly different moments, so the body has a
-   soft edge that trails itself instead of one hard line. One accent throughout,
-   separated by opacity only, and no blur filter: a glow would be a different
-   idea and an expensive one to paint sixty times a second. */
-.as-mark {
-  display: block; margin: var(--s4) auto var(--s5);
-  color: var(--accent);
-  overflow: visible;
-}
-.as-mark path { fill: currentColor; }
-
-/* Working. The body swells and churns, which is the one place motion here
-   stands for effort rather than for a measurement. */
-
 @media (prefers-reduced-motion: reduce) {
   /* The component stops its own frame loop as well; this is the paint. */
-  .as-mark path { opacity: 0.5; }
 }
 
 /* ==========================================================================
@@ -6310,9 +5879,6 @@ button.chip:active { transform: translateY(0) scale(0.96); }
 
 /* The morning brief is its own component, not a `.btn`, so it needs saying
    here: a fill takes the accent and carries ink, at rest and on hover. */
-.as-brief { background: var(--a-accent); border-color: var(--a-accent); color: var(--a-on-accent, var(--a-ink)); }
-.as-brief:hover { background: var(--a-accent-2); border-color: var(--a-accent-2); color: var(--a-on-accent, var(--a-ink)); }
-.shell.is-hud .as-brief, .shell.is-hud .as-brief:hover { color: #04141A; }
 
 /* A danger button wipes to danger, not to the accent. */
 .btn-danger::before { background: var(--a-alert-solid); }
@@ -6348,7 +5914,6 @@ button.chip:active { transform: translateY(0) scale(0.96); }
 /* The answer being read, on the Play button itself. Small, in the accent, and
    only present while it is talking: the button says Pause, and this says it
    out loud. Same shape as the panel's waveform so they read as one idea. */
-.as-mini-wave { display: block; margin-right: 4px; fill: currentColor; }
 /* ==========================================================================
    GOALS, THE LADDER
    Week at the top through half year at the bottom. A goal is a ROW in one
@@ -10343,10 +9908,6 @@ body:has(.topstick.is-navopen) .hg-float.is-on .hg-switch { pointer-events: none
 @keyframes orb-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .orb-shimmer::before { animation: none; } }
 
-/* The assistant's mark: the orb alone, centred in its box. */
-.as-orbmark { display: inline-grid; place-items: center; flex: none; }
-
-/* Third pass placements. */
 .syncorb { display: inline-grid; place-items: center; flex: none; }
 .hp-head-lead { display: flex; align-items: center; gap: 14px; }
 .hp-head-lead .hp-since { margin: 0; }
@@ -10375,223 +9936,20 @@ body:has(.topstick.is-navopen) .hg-float.is-on .hg-switch { pointer-events: none
 @media (max-width: 620px) { .dg-dots { height: 27px; } }
 .dg-tile > .tr-l { white-space: nowrap; }
 
-/* ---------- the Jarvis room: the assistant page (his ask, 2026-10-04) ----------
-   Direction D from the board he picked: helmet brackets and side gauges, a
-   strip of real readouts, the day on the left, what changed on the right, and
-   JARVIS's core centre stage above the conversation. It wears the HUD theme
-   (App.tsx turns it on for this page), so every colour below is a HUD token;
-   the one addition is the amber the films give JARVIS himself. Michroma and
-   Saira come with that theme: this page is the second room, after the Zone,
-   allowed its own faces. */
-.as-page.jv {
-  --jv-amber: #E8913A; --jv-amber-text: #F0A65A;
-  /* Sized by the shell like the old split page, never by a height worked out
-     from the header: a wrapped header made that number stale and the whole
-     document scrolled (his photographed "second scrollbar"). */
-  position: relative; flex: 1 1 auto; min-height: 0;
-  display: flex; flex-direction: column; gap: var(--s4);
-  padding: var(--s5) 0 var(--s4); box-sizing: border-box;
-}
-.jv-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
-.jv-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
-.jv-bracket { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-.jv-g-track { fill: none; stroke: var(--accent); stroke-opacity: 0.18; stroke-width: 3; }
-.jv-g-fill { fill: none; stroke: var(--accent); stroke-width: 3; }
-.jv-g-ticks { fill: none; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 1; }
-.jv-g-track.is-amber, .jv-g-fill.is-amber, .jv-g-ticks.is-amber { stroke: var(--jv-amber); }
-.jv-g-label { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.2em; fill: var(--muted); }
-.jv-g-label.is-amber { fill: var(--jv-amber-text); }
-
-.jv-strip {
-  /* Lines up with the grid below it rather than floating as its own centered
-     980px box (his report, 2026-10-05: once the grid actually filled a wide
-     screen, the old centered strip no longer matched anything under it). The
-     margin at >=1000px is the grid's own padding-inline, so the two share an
-     edge. */
-  position: relative; z-index: 2; flex: none; align-self: stretch;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  border: 1px solid var(--hairline-strong); background: color-mix(in srgb, var(--bg) 72%, transparent);
-}
-@media (min-width: 1000px) { .jv-strip { margin-inline: 84px; } }
-.jv-strip > div { padding: 10px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; }
-.jv-strip > div + div { border-left: 1px solid var(--hairline); }
-.jv-strip .k { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.2em; color: var(--muted); }
-.jv-strip .v { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jv-strip .v.is-alert { color: var(--alert); }
-
-/* The frame (brackets + side gauges) is drawn to THIS element's own box, so
-   it has to be the one that carries the width cap: the grid used to cap
-   itself while the frame measured the full-bleed page, which left the
-   brackets stranded out past the content on a wide monitor (his report,
-   2026-10-05). */
-.jv-body {
-  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0;
-  display: flex; flex-direction: column; gap: var(--s4);
-  /* His report, 2026-10-05, round two: 2600px read as SMALLER on his 3440px
-     monitor, because it was 2600px centered in 3440px of black either way --
-     matching the frame to it did not widen anything. The room now actually
-     fills a wide screen; 3600px only starts capping past his own monitor, on
-     something wider still. */
-  width: 100%; max-width: 3600px; margin-inline: auto;
-}
-.jv-grid {
-  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6);
-}
 @media (min-width: 1000px) {
-  .jv-grid {
-    grid-template-columns: minmax(160px, 0.55fr) minmax(460px, 1.4fr) minmax(300px, 0.9fr);
-    /* Clear of the straight side gauges, which take the outer 70px. */
-    padding-inline: 84px; box-sizing: border-box;
-  }
-}
-/* A laptop-narrow window cannot hold three columns and the gauges: the day
-   drops out of the left (the strip still counts it) and the margins tighten. */
-@media (min-width: 1000px) and (max-width: 1299px) {
-  .jv-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); padding-inline: 84px; }
-  .jv-left { display: none !important; }
-}
-.jv-left { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; padding-top: var(--s4); overflow-y: auto; }
-.jv-left h2, .jv-grid .as-canvas-head h2 {
-  margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 11px; letter-spacing: 0.2em; color: var(--accent); text-transform: none;
-}
-.jv-slot { display: flex; flex-direction: column; }
-.jv-slot-name { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 4px; }
-/* One task, one block (his report, 2026-10-04: long titles ran together and
-   he could not tell where one ended): a hairline between them and a wash on
-   the one under the pointer. */
-.jv-slot-item {
-  font-size: var(--text-sm); line-height: 1.4; overflow-wrap: anywhere;
-  padding: 7px 8px; margin-inline: -8px; border-radius: 2px;
-  border-top: 1px solid var(--hairline);
-  transition: background-color 120ms ease;
-}
-.jv-slot-name + .jv-slot-item { border-top-color: transparent; }
-@media (hover: hover) and (pointer: fine) {
-  .jv-slot-item:hover { background: var(--accent-wash); border-top-color: transparent; }
-  .jv-slot-item:hover + .jv-slot-item { border-top-color: transparent; }
-}
-.jv-slot-item.is-done { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--hairline-strong); }
-.jv-quiet { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-
-.jv-center { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-/* The circle's own code bounds it by min(box width, box height) -- so on a
-   screen with plenty of WIDTH to spare it never grew, because the height
-   clamp was the one ever in play (his report, 2026-10-05: "why is JARVIS not
-   bigger on bigger displays"). Raised both the share of the viewport height
-   and the ceiling, so a tall or large display actually gets a bigger core;
-   the thread below it still scrolls, so this never forces the ask box off
-   screen. */
-.jv-stage { position: relative; flex: none; width: 100%; height: clamp(220px, 50dvh, 820px); cursor: grab; touch-action: none; }
-/* The head holds the core and the name. Empty room: the core fills the column
-   and the name sits on its top edge. Talking: see .is-talking below. */
-.jv-head { position: relative; flex: none; }
-.jv-stage.is-drag { cursor: grabbing; }
-/* Once there is a conversation the core steps back and the thread gets the room
-   (his report, 2026-10-16: "I barely can see the chat"). */
-/* Once he has said something the core becomes a small mark at the head of the
-   column, beside the name, and the thread gets the height. It happens once per
-   conversation, so it earns a real transition (the drawer curve, 360ms). The
-   core re-fits itself to its box as the box shrinks (a ResizeObserver). */
-.jv-stage.is-talking { width: 64px; height: 64px; }
-.jv-stage { transition: width 360ms var(--ease-drawer), height 360ms var(--ease-drawer); }
-.jv-head.is-talking { display: flex; align-items: center; gap: var(--s4); padding-top: var(--s2); }
-.jv-head.is-talking .jv-presence { position: static; transform: none; }
-@media (prefers-reduced-motion: reduce) { .jv-stage { transition: none; } }
-.jv-presence {
-  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 1;
-  display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none;
-}
-.jv-name { font-family: var(--font-display); font-size: 15px; letter-spacing: 0.3em; color: var(--jv-amber); }
-.jv-state { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.2em; color: var(--muted); }
-/* A soft edge where the conversation scrolls under the core, so a line is
-   never cut in half under the shape. A mask, not a painted gradient. */
-.jv-thread { padding-top: var(--s5); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px); mask-image: linear-gradient(to bottom, transparent 0, #000 28px); }
-.as-page.jv .as-ask-foot { align-items: center; }
-.as-page.jv .as-hint { white-space: nowrap; }
-@media (max-width: 1599px) { .as-page.jv .as-hint { display: none; } }
-.as-page.jv .as-send { height: 36px; min-height: 0; }
-/* Disabled reads as waiting, not as broken. */
-.as-page.jv .as-send:disabled { background: none; color: var(--muted); border: 1px solid var(--hairline-strong); opacity: 0.7; }
-.as-page.jv .as-row.is-touched .as-row-min { color: var(--muted); }
-.jv-thread .as-said { text-shadow: 0 0 16px var(--bg); }
-/* The skills, as small amber chips under the core rather than the old
-   doorway's big buttons: here they are suggestions, not the whole page. */
-.jv-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.as-page.jv .jv-skills .as-brief, .as-page.jv .as-focus-btn {
-  width: auto;
-  height: 36px; padding: 0 12px; gap: 8px; border-radius: 3px; background: none; box-shadow: none;
-  border: 1px solid color-mix(in srgb, var(--jv-amber) 45%, transparent); color: var(--jv-amber-text);
-  font: 400 13px var(--font-body); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease;
-}
-.as-page.jv .jv-skills .as-brief:active, .as-page.jv .as-focus-btn:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) { .as-page.jv .as-focus-btn:hover { border-color: var(--jv-amber); } .as-page.jv .jv-skills .as-brief:hover { border-color: var(--jv-amber); background: none; color: var(--jv-amber-text); transform: none; } }
-/* A compact ask box: one line, controls beside it, so the conversation gets
-   the height. */
-.jv-ask { border-radius: 2px; padding: 10px 12px; gap: 6px; background: color-mix(in srgb, var(--surface) 85%, transparent); }
-.jv-ask .as-input { min-height: 0; padding-block: 10px 4px; }
-.as-focus-start { display: flex; gap: var(--s2); margin-bottom: var(--s4); }
-.as-focus-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-/* WHAT CHANGED lives on the right, above the day it changed. A summary line,
-   opened on demand; a change that did not apply stays open. */
-.as-act { flex: none; padding: var(--s2) var(--s5) var(--s3); border-bottom: 1px solid var(--hairline); }
-.as-act-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-.as-act-toggle {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0;
-  border: 0; background: none; cursor: pointer; font-size: var(--text-sm); color: var(--ink); text-align: left;
-}
-.as-act-toggle svg { color: var(--muted); transition: transform 200ms var(--ease-out); }
-.as-act-toggle svg.is-open { transform: rotate(180deg); }
-.as-act-list { max-height: 260px; overflow-y: auto; margin-top: var(--s2); overscroll-behavior: contain; }
-/* In the thread, the same changes are one quiet line that points at the panel. */
-.as-act-ref { display: block; margin-top: var(--s2); padding: 2px 0; border: 0; background: none; cursor: pointer; font-size: var(--text-xs); color: var(--muted); text-align: left; }
-.as-act-ref.is-here { color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .as-act-ref:hover { color: var(--accent-text); } }
-.jv-grid .as-canvas { border-radius: 2px; background: color-mix(in srgb, var(--surface) 82%, transparent); }
-
-/* The same no-number sizing the old split page used: the shell is the
-   viewport, main takes what is left, the room fills main, and only the
-   conversation scrolls, so the ask box never travels. A phone scrolls the
-   room as a page instead, core first. */
-@media (min-width: 1000px) {
-  .shell:has(.as-page.jv) { height: 100dvh; min-height: 0; padding-bottom: 0; }
   /* Bottom padding comes from --jv-gap, measured live by the page: the gap
      between the header's buttons and the top corners, so the bottom corners
      sit exactly as far off the screen's edge (his ask, 2026-10-04). */
-  .shell:has(.as-page.jv) > .work { flex: 1 1 auto; min-height: 0; }
-  .shell:has(.as-page.jv) > .work > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--jv-gap, 17px); }
 }
 /* No floating dock in the room (his ask, 2026-10-04): JARVIS is the tool
    here, and the dock sat on its corner. Every other page keeps it. */
-body:has(.as-page.jv) .dock { display: none; }
 
 /* Callouts that fly out of the core on their leaders. */
-.jv-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
-.jv-leaders { position: absolute; inset: 0; width: 100%; height: 100%; }
-.jv-leader { fill: none; stroke: var(--jv-amber); stroke-opacity: 0.75; stroke-width: 1; }
-.jv-leader-dot { fill: var(--jv-amber); }
-.jv-fly {
-  position: absolute; left: 0; top: 0; white-space: nowrap;
-  font-family: var(--font-display); font-size: 10px; letter-spacing: 0.18em; color: var(--jv-amber-text);
-  padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--jv-amber) 55%, transparent); background: color-mix(in srgb, var(--bg) 80%, transparent);
-  opacity: 0; transition: opacity 260ms cubic-bezier(0.23, 1, 0.32, 1); will-change: transform;
-}
-.jv-fly b { font-weight: 400; color: var(--ink); margin-left: 8px; letter-spacing: 0.04em; font-family: var(--font-body); font-size: 13px; }
-.jv-fly.is-on { opacity: 1; }
 
 @media (max-width: 999px) {
-  .as-page.jv { padding-bottom: 76px; }
-  .jv-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .jv-strip > div:nth-child(n+4) { display: none; }
-  .jv-stage { height: clamp(190px, 28dvh, 300px); }
-  .jv-thread { overflow: visible; -webkit-mask-image: none; mask-image: none; }
   /* The prompts in one row he swipes, at a real finger height, so the box
      to type in is on screen at rest. */
-  .as-page.jv .jv-skills { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; scrollbar-width: none; }
-  .as-page.jv .jv-skills .as-brief { flex: none; min-height: 44px; }
 }
-@media (max-width: 599px) { .jv-bracket { display: none; } }
-@media (prefers-reduced-motion: reduce) { .jv-fly { transition: none; } }
 
 /* ---- Plan project strip (2026-10-11) -------------------------------------- */
 .pstrip { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding-bottom: 6px; margin-bottom: var(--s4); scrollbar-width: thin; }
@@ -13382,7 +12740,6 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-note b { font: 600 14.5px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-more { display: block; margin: 14px 4px 0; font: 600 13px var(--font-body); color: var(--accent-text); text-align: left; }
 .cp-more:hover { text-decoration: underline; }
-.cp-jarvis { margin: -12px -14px -20px; min-height: 100%; }
 /* The floating menu steps left of the rail and the pane. */
 .dock, .dock-notify { right: calc(20px + var(--cp-w, 0px)); }
 
@@ -13398,7 +12755,7 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
    window, not the pane, so the phone rules are restated here. */
 .cp-body { padding: 0 14px 20px; }
 .cp-body .page, .cp-body main { padding-inline: 0; }
-.cp-body-jarvis, .cp-body-ideas { padding: 0; }
+.cp-body-ideas { padding: 0; }
 .cp-body .rem-page { display: block; padding-top: var(--s3); }
 .cp-body .rem-side { width: auto; position: static; }
 .cp-body .rem-pane { display: none; padding: 16px 16px 12px; border-radius: 16px; min-height: 0; }

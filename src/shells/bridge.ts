@@ -20,9 +20,6 @@ import { SHEET_STATUSES, STEPS, label as stepLabel, nextStep, replyOdds } from '
 import { nextPersonSlot } from '../peoplelayout'
 import { invoiceTotal, shownStatus } from '../invoicecalc'
 import { breakdownTask, hasAiKey } from '../ai'
-import { useAssistantThread, type Turn } from '../assistantcore'
-import { MORNING, SKILLS } from '../assistant'
-import * as dict from '../dictation'
 import { getAllHevyDayStats, getHevyExerciseHistory, getHevyLastSync, hasHevyKey, syncHevy, TARGET_HABIT_NAME } from '../hevy'
 import { FORGE_SEED, buildGymDays, currentFor, pctFor } from '../gymcalc'
 import { SKINS, setSkin, type SkinId } from '../skins'
@@ -371,29 +368,12 @@ export type MC = ReturnType<typeof toMC>
 /* What a shell is handed to act with. Every write is an existing store or
    pomodoro function, read through a ref so a call always reaches the current
    one (the store's functions close over the state of the render that made them). */
-/* The real assistant, as the shell sees it. Not part of `mc`: a streaming reply
-   changes many times a second and must not rebuild the whole shell. */
-export interface AssistantState { turns: Turn[]; busy: boolean; err: string | null; errHint: string | null; live: string }
-export interface ShellAssistant {
-  send: (text: string, shown?: string) => Promise<string>
-  state: () => AssistantState
-  subscribe: (cb: () => void) => () => void
-  undo: (turn: number, done: number) => void
-  skills: { label: string; ask: string }[]
-  /** The same dictation the Notes page uses. */
-  mic: { available: () => boolean; toggle: (base: string, on: (t: string) => void) => void; state: () => string; error: () => string; subscribe: (cb: () => void) => () => void }
-}
-/* The conversation outlives the shell: leaving for a classic page (Settings,
-   to add a key) unmounts it, and coming back must not forget what was said. */
-let keptTurns: Turn[] = []
-
 export interface ShellApi {
-  assistant: ShellAssistant
   store: () => Store
   pomo: () => Pomo
   setSkin: (id: SkinId) => void
   setView: (v: ViewId) => void
-  /** Leave the shell for a classic page (Jarvis, Settings, Bills...). */
+  /** Leave the shell for a classic page (Settings, Bills...). */
   openClassic: (page: PageId, arg?: string) => void
   refresh: () => void
   breakdown: (title: string, category: TaskCategory) => ReturnType<typeof breakdownTask>
@@ -434,15 +414,6 @@ export function useShellBridge(skin: SkinId): { mc: MC; api: ShellApi } {
 
   const sRef = useRef(s); sRef.current = s
   const pRef = useRef(pomo); pRef.current = pomo
-  const thread = useAssistantThread()
-  const tRef = useRef(thread); tRef.current = thread
-  const subs = useRef(new Set<() => void>())
-  const restored = useRef(false)
-  useEffect(() => { if (keptTurns.length) thread.setTurns(keptTurns); restored.current = true }, [])
-  useEffect(() => {
-    if (restored.current && thread.turns.length) keptTurns = thread.turns
-    subs.current.forEach((f) => f())
-  }, [thread.turns, thread.busy, thread.err, thread.errHint, thread.live])
   const mc = useMemo(
     () => toMC({ s, pomo: { focusMin: pomo.focusMin, breakMin: pomo.breakMin, cyclesDone: pomo.cyclesDone }, cal, health, compass, weather, sync, skin, day, gymReads }),
     // The store object is new on every render; the pomodoro's secondsLeft ticks
@@ -454,19 +425,6 @@ export function useShellBridge(skin: SkinId): { mc: MC; api: ShellApi } {
   )
 
   const api = useMemo<ShellApi>(() => ({
-    assistant: {
-      send: (text, shown) => tRef.current.send(text, shown),
-      state: () => { const t = tRef.current; return { turns: t.turns, busy: t.busy, err: t.err, errHint: t.errHint, live: t.live } },
-      subscribe: (cb) => { subs.current.add(cb); return () => { subs.current.delete(cb) } },
-      undo: (ti, di) => {
-        const d = tRef.current.turns[ti]?.done?.[di]
-        if (!d?.undo || d.undone) return
-        d.undo()
-        tRef.current.setTurns((ts) => ts.map((t, i) => (i !== ti ? t : { ...t, done: t.done?.map((x, k) => (k !== di ? x : { ...x, undone: true })) })))
-      },
-      skills: [MORNING, ...SKILLS],
-      mic: { available: dict.dictationAvailable, toggle: dict.toggle, state: dict.dictateState, error: dict.dictateError, subscribe: dict.subscribe },
-    },
     store: () => sRef.current,
     pomo: () => pRef.current,
     setSkin,

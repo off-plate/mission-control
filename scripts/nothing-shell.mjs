@@ -31,7 +31,7 @@ page.on('pageerror', (e) => { if (!/Transition was skipped/.test(e.message)) err
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
 
 /* SHELL_ONLY=<regex> runs only the steps whose name matches (plus the ones marked always: the mount). Steps build on each other's
-   state (seeded data, the layout edit, the Jarvis thread, the open review), so a step lists what it needs and a filtered run warns
+   state (seeded data, the layout edit, the open review), so a step lists what it needs and a filtered run warns
    when one of those was skipped. Each line carries its own seconds. */
 const ONLY = process.env.SHELL_ONLY ? new RegExp(process.env.SHELL_ONLY, 'i') : null
 let pass = 0, fail = 0
@@ -39,9 +39,6 @@ const skipped = new Set()
 const EDIT = 'edit mode: long-press, resize, remove + undo, add from gallery, drag, Done'
 const NEEDS = {
   'edited layout survives a reload': [EDIT],
-  'Jarvis: a suggestion sends, the face thinks, an action lands as a chip and in the real store': ['Jarvis: with no key the thread says so, with a way to Settings'],
-  'Jarvis: the input is 16px, nothing overflows at 375 and 390': ['Jarvis: a suggestion sends, the face thinks, an action lands as a chip and in the real store'],
-  'Jarvis: the conversation is still there after closing and reopening': ['Jarvis: a suggestion sends, the face thinks, an action lands as a chip and in the real store'],
   'Ideas: tapping a card opens the whole text, readable and scrollable': ['Ideas: the list shows two lines of body under the title'],
   'Ideas: edit title and body, the real card is updated and survives a reload': ['Ideas: tapping a card opens the whole text, readable and scrollable'],
   'Ideas: done, make it a task, delete and undo': ['Ideas: edit title and body, the real card is updated and survives a reload'],
@@ -82,16 +79,6 @@ const onView = (id) => page.locator(`section.view.on[data-view="${id}"]`).count(
 // ---- seed: a fresh install, then real tasks in the saved blob ----
 /* The weather is a network call. Fixed here, so a slow connection never changes which widgets the home shows. */
 await page.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current: { time: '2026-10-27T12:00', temperature_2m: 9, apparent_temperature: 7, weather_code: 1 }, daily: { temperature_2m_max: [12], temperature_2m_min: [5], precipitation_probability_max: [20] }, hourly: { time: Array.from({ length: 48 }, (_, i) => `2026-10-27T${String(i % 24).padStart(2, '0')}:00`), temperature_2m: Array(48).fill(9), precipitation_probability: Array(48).fill(10), weather_code: Array(48).fill(1) } }) }))
-/* ---- Jarvis: the prototype's view, driven by the real assistant. The model is ALWAYS stubbed here, never reached. ---- */
-const sse = (text) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`
-let jvReply = () => ({ say: 'All good.', show: [] }), jvDelay = 0
-await page.route('https://api.groq.com/**', async (route) => {
-  const req = route.request().postDataJSON()
-  const asked = String(req.messages[req.messages.length - 1]?.content ?? '')
-  if (jvDelay) await new Promise((r) => setTimeout(r, jvDelay))
-  await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(JSON.stringify(jvReply(asked))) })
-})
-
 await page.goto(URL); await wait(1200)
 await page.evaluate(({ K, day }) => {
   const s = JSON.parse(localStorage.getItem(K))
@@ -261,94 +248,6 @@ const overflowNow = () => page.evaluate(() => {
   return bad
 })
 const goHome = async (i) => { for (let n = 0; n < 4 && (await dot()) !== i; n++) await drag(`#home .hp:nth-child(${(await dot()) + 1}) .grid`, (await dot()) > i ? 260 : -260) }
-const inJarvis = () => page.locator('section.view.on[data-view="jarvis"]').count()
-const closeJarvis = async () => { await tap('section.view.on [data-a="back"]'); await wait(500) }
-const msgs = () => page.locator('section.view.on .thread .msg').count()
-
-await step('Jarvis opens from the home widget as the shell view, not the classic page', async () => {
-  await goHome(0)
-  await tap('#home .hp:nth-child(1) [data-type="jarvis"]'); await wait(700)
-  if (!(await inJarvis())) throw new Error('no Jarvis view')
-  if (await page.locator('.topbar').count()) throw new Error('the classic page opened')
-  if (!(await page.locator('section.view.on .jface svg.face').count())) throw new Error('no face')
-  await page.screenshot({ path: `${SHOTS}/light-jarvis-empty.png` })
-  await closeJarvis()
-})
-
-await step('Jarvis opens from the dock + long-press and from the Apps drawer', async () => {
-  const box = await page.locator('#dock .qa').boundingBox()
-  await wait(950); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await wait(750); await page.mouse.up(); await wait(900)
-  if (!(await inJarvis())) throw new Error('long-press did not open Jarvis')
-  await closeJarvis()
-  await tap('#dock [data-x="apps"]'); await tap('[data-a="drawerOpen"][data-x="jarvis"]'); await wait(700)
-  if (!(await inJarvis())) throw new Error('Apps tile did not open Jarvis')
-  if (await page.locator('.topbar').count()) throw new Error('the Apps tile opened the classic page')
-})
-
-await step('Jarvis: with no key the thread says so, with a way to Settings', async () => {
-  await page.locator('#jvq').fill('hello there'); await tap('#jvsend'); await wait(900)
-  const err = await page.locator('section.view.on .msg.err').textContent()
-  if (!/key/i.test(err) || !/Settings/.test(err)) throw new Error(`err: ${err}`)
-  if (!(await page.locator('section.view.on .msg.err [data-a="openClassic"]').count())) throw new Error('no Settings button')
-  await page.screenshot({ path: `${SHOTS}/light-jarvis-nokey.png` })
-})
-
-await step('Jarvis: a suggestion sends, the face thinks, an action lands as a chip and in the real store', async () => {
-  await page.evaluate(() => localStorage.setItem('mc-groq-key', 'gsk_shelltest'))
-  jvDelay = 1600
-  jvReply = (asked) => /Plan my evening/.test(asked) ? { say: 'Gym at 18:30, then the evening is yours.', show: [{ kind: 'today' }] } : { say: 'Putting it on noon.', show: [{ kind: 'today' }], do: [{ kind: 'add', title: 'Jarvis stub task', list: 'today', slot: 'noon' }] }
-  await tap('#jvchips .chip[data-l="Plan my evening"]'); await wait(500)
-  const mode = await page.locator('#jvface').getAttribute('class')
-  if (!/think/.test(mode)) throw new Error(`face is "${mode}" while the model works`)
-  await page.screenshot({ path: `${SHOTS}/light-jarvis-thinking.png` })
-  await page.waitForSelector('section.view.on .msg.it .jvcard', { timeout: 8000 })
-  jvDelay = 0
-  await page.locator('#jvq').fill('add a task called Jarvis stub task to noon'); await tap('#jvsend')
-  await page.waitForSelector('section.view.on .msg.it .did:not(.no)', { timeout: 8000 }); await wait(900)
-  const line = await page.locator('section.view.on .msg .did').first().textContent()
-  if (!/Jarvis stub task/.test(line)) throw new Error(`chip: ${line}`)
-  const t = (await blob()).tasks.find((x) => x.title === 'Jarvis stub task')
-  if (!t || t.slot !== 'noon' || t.list !== 'today') throw new Error(`store: ${JSON.stringify(t && { slot: t.slot, list: t.list })}`)
-  await page.screenshot({ path: `${SHOTS}/light-jarvis-thread.png` })
-})
-
-await step('Jarvis: the input is 16px, nothing overflows at 375 and 390', async () => {
-  const bad = []
-  for (const w of [390, 375]) {
-    await page.setViewportSize({ width: w, height: 844 }); await wait(500)
-    bad.push(...(await overflowNow()).map((x) => `${w} ${x}`))
-    const fs = await page.locator('#jvq').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
-    if (fs < 16) bad.push(`input ${fs}px`)
-  }
-  await page.setViewportSize({ width: 390, height: 844 }); await wait(300)
-  if (bad.length) throw new Error(bad.join(' | '))
-})
-
-await step('Jarvis: the conversation is still there after closing and reopening', async () => {
-  const before = await msgs()
-  await closeJarvis()
-  await tap('#dock [data-x="apps"]'); await tap('[data-a="drawerOpen"][data-x="jarvis"]'); await wait(700)
-  if ((await msgs()) !== before) throw new Error(`${before} messages before, ${await msgs()} after`)
-  await closeJarvis()
-  await tap('#dock [data-x="apps"]'); await tap('[data-a="drawerOpen"][data-x="settings"]'); await wait(500)
-  await tap('section.view.on [data-a="openClassic"][data-x="settings"]'); await wait(1200)
-  /* The shell stays mounted but hidden behind a classic page, so back lands exactly where it was. */
-  if (!(await page.evaluate(() => document.querySelector('.nshell')?.style.display === 'none'))) throw new Error('the shell still shows over the classic Settings')
-  if (!(await page.locator('.phonehead').count())) throw new Error('the classic page has no standard header')
-  const off = await page.evaluate(() => { const t = document.querySelector('.phonehead h1').getBoundingClientRect(); return Math.abs(t.left + t.width / 2 - innerWidth / 2) })
-  if (off > 1) throw new Error(`the classic page title is ${off}px off centre`)
-  if (await page.evaluate(() => getComputedStyle(document.querySelector('.topstick')).display !== 'none')) throw new Error('the classic header is still showing')
-  await page.goBack(); await wait(1800)
-  if (await page.evaluate(() => document.querySelector('.nshell')?.style.display === 'none')) throw new Error('the shell did not come back on back')
-  if (!(await page.locator('section.view.on[data-view="settings"]').count())) throw new Error('the shell did not keep its place: Settings view is gone')
-  await tap('section.view.on [data-a="back"]'); await wait(500)
-  await tap('#dock [data-x="home"]'); await wait(600)
-  await goHome(0)
-  await tap('#home .hp:nth-child(1) [data-type="jarvis"]'); await wait(800)
-  if ((await msgs()) !== before) throw new Error(`after Settings: ${await msgs()} vs ${before}`)
-  await closeJarvis()
-  await goHome(1)
-})
 
 const card = async (id) => (await blob()).ideaBoard.find((c) => c.id === id)
 const closeSheetX = () => tap('.sheet.on [data-a="sheetX"]')
@@ -413,7 +312,7 @@ await step('Ideas: a new idea is saved from the empty sheet', async () => {
 })
 
 await step('Ideas: back to Home after the sheet', async () => {
-  await closeJarvis(); await tap('#dock [data-x="home"]'); await wait(300); await goHome(1)
+  await tap('section.view.on [data-a="back"]'); await wait(500); await tap('#dock [data-x="home"]'); await wait(300); await goHome(1)
 })
 
 /* ---- The daily review: a full-screen takeover, with a control that fits every kind of goal ---- */
@@ -840,7 +739,7 @@ await step('every form control is 16px or more, nothing is wider than the screen
   await click('#dock [data-x="plan"]'); await wait(300)
   for (const id of ['projects', 'search']) { await click(`section.view.on [data-a="open"][data-x="${id}"]`); await viewReady(id); await wait(430); await audit(id); await click('section.view.on [data-a="back"]'); await wait(400) }
   await click('#dock [data-x="apps"]'); await wait(300)
-  const drawer = ['calendar', 'notes', 'ideas', 'people', 'jar', 'zone', 'focus', 'jarvis', 'weather', 'settings']
+  const drawer = ['calendar', 'notes', 'ideas', 'people', 'jar', 'zone', 'focus', 'weather', 'settings']
   for (const id of drawer) {
     await click(`[data-a="drawerOpen"][data-x="${id}"]`); await viewReady(id); await wait(430); await audit(id)
     if (id === 'jar') for (const j of ['health', 'gym', 'why']) { await click(`section.view.on [data-a="jarGo"][data-x="${j}"]`); await viewReady(j); await raf2(); await audit(j) }
@@ -1018,9 +917,9 @@ await step('routine runner: a step tick persists', async () => {
   await tap('section.view.on [data-a="back"]').catch(() => {})
 })
 
-await step('Apps drawer keeps its 14 tiles in a tidy grid; Jar carries Health, Gym, Longevity and The wall; Settings has Embedded apps', async () => {
+await step('Apps drawer keeps its tiles in a tidy grid; Jar carries Health, Gym, Longevity and The wall; Settings has Embedded apps', async () => {
   await click('#dock [data-x="apps"]'); await wait(500)
-  const want = ['calendar', 'notes', 'ideas', 'people', 'bills', 'mymind', 'jar', 'zone', 'focus', 'jarvis', 'skills', 'watchless', 'weather', 'settings']
+  const want = ['calendar', 'notes', 'ideas', 'people', 'bills', 'mymind', 'jar', 'zone', 'focus', 'skills', 'watchless', 'weather', 'settings']
   const tiles = await page.locator('section.view.on .dapp').evaluateAll((ts) => ts.map((t) => t.dataset.x))
   if (tiles.join() !== want.join()) throw new Error(`tiles ${tiles.join()}`)
   if (await page.locator('section.view.on [data-a="openClassic"]').count()) throw new Error('a wide bar is still under the drawer')
@@ -1060,9 +959,6 @@ await step('dark: the Nothing Dark look', async () => {
   await tap('#dock [data-x="habits"]'); await tap('section.view.on .vtop .ctxchip'); await wait(450); await page.screenshot({ path: `${SHOTS}/dark-habits-picker.png` }); await tap('.sheet.on [data-a="sheetX"]'); await wait(400)
   await tap('#dock [data-x="apps"]'); await page.screenshot({ path: `${SHOTS}/dark-apps.png` })
   await click('[data-a="drawerOpen"][data-x="calendar"]'); await viewReady('calendar'); await wait(600); await page.screenshot({ path: `${SHOTS}/dark-calendar.png` }); await click('section.view.on [data-a="back"]'); await wait(450)
-  await tap('[data-a="drawerOpen"][data-x="jarvis"]'); await wait(900)
-  await page.screenshot({ path: `${SHOTS}/dark-jarvis.png` })
-  await tap('section.view.on [data-a="back"]'); await wait(500)
   await tap('[data-a="drawerOpen"][data-x="ideas"]'); await wait(900)
   await tap('section.view.on .idea[data-x="idea-seed"]'); await wait(700)
   await page.screenshot({ path: `${SHOTS}/dark-idea-sheet.png` })
@@ -1109,7 +1005,7 @@ await step('reload: state persists', async () => {
 
 await step('no page errors', async () => { if (errors.length) throw new Error(errors.slice(0, 3).join(' | ')) })
 
-if (skipped.size) console.log(`\nSHELL_ONLY skipped ${skipped.size} step${skipped.size === 1 ? '' : 's'}; state they build (seeded data, layout edits, the Jarvis thread, an open review) may be missing for the ones that ran.`)
+if (skipped.size) console.log(`\nSHELL_ONLY skipped ${skipped.size} step${skipped.size === 1 ? '' : 's'}; state they build (seeded data, layout edits, an open review) may be missing for the ones that ran.`)
 console.log(`\n${pass} passed, ${fail} failed. Shots in ${SHOTS}`)
 await b.close(); server.close()
 process.exit(fail ? 1 : 0)

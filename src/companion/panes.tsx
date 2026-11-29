@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import * as Icon from '../icons'
-import { AssistantPanel } from '../assistantdock'
 import { DEFAULT_LIST_ID, fromLocalStamp } from '../store/reminders'
 import { nextHour, freeSpot } from '../capture'
 import { ideaBg } from '../ideasdock'
@@ -125,6 +124,3 @@ export function HabitsPane({ setPage }: { setPage: (p: PageId) => void }) {
   )
 }
 
-export function JarvisPane({ setPage }: { setPage: (p: PageId) => void }) {
-  return <div className="cp-jarvis"><AssistantPanel onOpenFull={() => setPage('assistant')} /></div>
-}

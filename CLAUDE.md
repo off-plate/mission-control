@@ -23,15 +23,7 @@ Nothing gets deployed or shown to Michael as "ready" until the release team retu
   the countdown read-out and Technor for everything around it. Both are scoped
   to that page. Do not "fix" either back to the app defaults, and do not let
   them leak onto any other page.
-- **The assistant page is the second room, on his explicit instruction**
-  (2026-10-04: "redo the design so it looks like a Jarvis"). It always wears
-  the HUD theme (App.tsx `hudLook`), header included, with Michroma and Saira
-  and one extra amber (`--jv-amber`) for JARVIS himself. Its centre is a
-  three.js core (`src/jarviscore.ts`, dynamically imported so three.js stays
-  out of the main bundle): spinning LINES at rest, never a dot cloud, which
-  turn into particles shaped by what the assistant actually did. The
-  "LOVE YOU 3000" helmet is traced from `HELMET_D` in helmet.tsx, never drawn
-  by hand. Approved prototype: claude.ai/artifact/CGQ2hNaPABoYhCkS3LhxAj.
+- **The Jarvis assistant was removed on 2026-11-29, his instruction:** the room, the quick-ask panel, voice, the Claude brain helper and the phone Jarvis view are gone. The synced `assistantLog` is kept untouched in the data so nothing is lost. The HUD look ("Jarvis mode", the brand switch) is a separate theme and stays until he says otherwise.
 - **Habits & Goals is the third dark room, on his explicit instruction**
   (2026-10-25: "you're free to adjust any colors", after approving the HabitKit
   mockup claude.ai/artifact/WSuH22RPsKzs6TYW8zMSHt). `src/hkroom.tsx`: one card
@@ -67,4 +59,4 @@ Nothing gets deployed or shown to Michael as "ready" until the release team retu
 
 - **Removed 2026-11-28, his instruction:** the desktop Today page, the Prompts page and everything behind it (store slice, assistant actions, phone Prompts tab, `prompts` MCP tools; saved prompts stay in the synced blob untouched), the Challengers embedded app, Calendar in the top nav (it is a button on the Plan toolbar now) and Reminders in the floating dock menu. Notes, Reminders and Ideas are one **Capture** door in the Life header (`src/capture.tsx`: a field with a type plus three rows that open the pages); Business keeps its plain Notes button. Saved prompts are carried untouched in the synced data (`prompts` in the store, no UI) so nothing is ever lost. The Daily Review reuses the Today room's `.troom` CSS, so that CSS stays.
 
-- **The side pane (2026-11-28, his pick of three navigation models)** (`src/companion.tsx`, `src/companion/`): a rail on the right edge opens Jarvis (the dock's quick-ask panel), today's habits, Reminders, Notes and Ideas in a 440px pane beside the page, so a tool no longer replaces the page. Each pane is a short working version of its page on the same store functions (never a second copy of the data); "Open full page" goes to the real page, and Capture's rows open the pane. People and the Jar are header tabs now, and the header buttons are Capture and the Zone. The Zone and the full Jarvis room have no companion. Business has Jarvis and Notes on the rail. Desktop only: under 900px there is no rail and the Jarvis button returns to the header. Pages answer to the window's width, not the room left beside the pane, so a page that breaks while a pane is open needs a `.work:has(.cp-pane)` rule like Plan's `.pf-grid` one at the end of `styles.css`. The pane state is `mc:pane` in localStorage.
+- **The side pane (2026-11-28, his pick of three navigation models)** (`src/companion.tsx`, `src/companion/`): a rail on the right edge opens today's habits, Reminders, Notes and Ideas in a 440px pane beside the page, so a tool no longer replaces the page. Each pane renders the real page (Habits & Goals, Reminders, Notes, Ideas), laid out phone-width through the `InPane` context and the `.cp-body` rules at the end of styles.css; a simplified copy was shipped once and rejected, and Capture's rows open the pane. People and the Jar are header tabs now, and the header buttons are Capture and the Zone. The Zone has no companion. Business has Notes on the rail. Desktop only: under 900px there is no rail and the Jarvis button returns to the header. Pages answer to the window's width, not the room left beside the pane, so a page that breaks while a pane is open needs a `.work:has(.cp-pane)` rule like Plan's `.pf-grid` one at the end of `styles.css`. The pane state is `mc:pane` in localStorage.

@@ -3,7 +3,6 @@ import { useStore } from './store'
 import { useMundiOpus } from './mundiplayer'
 import { SUPABASE_ENABLED, currentAccount, onAccountChange } from './supabase'
 import { MediaBadge, MediaChip, PomodoroBadge, PomodoroInline, usePomodoro } from './pomodoro'
-import { AssistantPanel } from './assistantdock'
 import { SkillsChip, SkillsPanel } from './skillsdock'
 import { WatchlessChip, WatchlessPanel } from './watchlessdock'
 import { bumpDockRank, rankDockItems } from './dockrank'
@@ -229,7 +228,7 @@ function useHideOnScroll(active: boolean) {
    puts it inside both the Pomodoro context and the Store context it needs. */
 /* Note and Ideas left the dock for the top right on his instruction
    (2026-09-15): one door each, not two. */
-type PanelFace = 'media' | 'assistant' | 'skills' | 'watchless'
+type PanelFace = 'media' | 'skills' | 'watchless'
 type Mode = 'closed' | 'menu' | PanelFace
 
 /* The player is deliberately never in this contest -- his artifact review
@@ -240,7 +239,7 @@ type Mode = 'closed' | 'menu' | PanelFace
    else here is a plain shortcut, so everything else competes. */
 /* Health left the dock for a button on the Cookie Jar page (2026-09-15). */
 /* Bills and the Jar left the dock for the header (2026-09-27). */
-const RANKABLE_FACES = ['assistant', 'skills', 'watchless'] as const
+const RANKABLE_FACES = ['skills', 'watchless'] as const
 type RankableFace = typeof RANKABLE_FACES[number]
 function isRankable(id: PanelFace): id is RankableFace {
   return (RANKABLE_FACES as readonly string[]).includes(id)
@@ -257,10 +256,9 @@ export function Dock() {
   // renders, and only Note, Bills and Timeline have a full page to hold
   // for -- the player has none (see PanelFace/Mode above), so it never
   // gets one.
-  const assistantHold = useHoldForFull(() => { bumpDockRank('assistant'); setPage('assistant'); go('closed') })
   const skillsHold = useHoldForFull(() => { bumpDockRank('skills'); setPage('skills'); go('closed') })
   const watchlessHold = useHoldForFull(() => { bumpDockRank('watchless'); setPage('watchless'); go('closed') })
-  const holdFor: Partial<Record<PanelFace, ReturnType<typeof useHoldForFull>>> = { assistant: assistantHold, skills: skillsHold, watchless: watchlessHold }
+  const holdFor: Partial<Record<PanelFace, ReturnType<typeof useHoldForFull>>> = { skills: skillsHold, watchless: watchlessHold }
   const scrollHidden = useHideOnScroll(mode === 'closed')
   const pomo = usePomodoro()
   // A plain click opens the quick popup below, same as it always has -- the
@@ -290,7 +288,7 @@ export function Dock() {
      else this dock already reaches) comes from here instead, themed for the
      Zone below rather than duplicated inside it. */
 
-  /* Note on top, then Bills, Timeline, Assistant, Focus at the
+  /* Note on top, then Bills, Timeline, Focus at the
      bottom, his order -- closest to the corner is the one he reaches for
      most. The player, when it exists at all, sits above both: rarest to
      need, so furthest from the thumb. Bills and Timeline both land here as
@@ -299,17 +297,6 @@ export function Dock() {
      sign-in, edit sheets, a canvas flywheel view and video reels are a much
      bigger, worse-fitting build for a 560px popup than a glanceable
      headline with a door out to the real page.
-
-     Assistant is a fifth PanelFace, not Focus's plain-shortcut shape, on
-     his direct correction (2026-09-08) of a first pass that gave it exactly
-     that shape: a short tap opens a real quick-ask widget right here (see
-     assistantdock.tsx), same as Note or Bills, and only a hold reaches the
-     full page below through the same useHoldForFull every other panel
-     already uses. His own words for why: "quick solution, meaning when I
-     only tap it, it should pull up just like a widget... just like the
-     notes app or the focus app or the bills app" -- Focus's own row was
-     never the model, it just happened to be the thing already sitting at
-     the bottom of this stack.
 
      Icons sized up across the row (2026-09-04): the chip circles are 56px
      and were carrying a 16-18px glyph, a lot of empty ring around not much
@@ -323,9 +310,6 @@ export function Dock() {
      own repo rather than routed through svgrepo. */
   const panels: { id: PanelFace; label: string; chip: React.ReactNode; switchIcon: React.ReactNode }[] = [
     ...(mo.started ? [{ id: 'media' as const, label: 'Player', chip: <MediaChip />, switchIcon: <Icon.Waveform size={17} /> }] : []),
-    /* The assistant left the dock for the header, beside the Zone (his ask,
-       2026-10-04). Its panel code stays below, unreachable, until he says
-       whether the quick-ask popup is gone for good. */
     { id: 'skills' as const, label: 'Skills', chip: <SkillsChip />, switchIcon: <Icon.DockBook size={17} /> },
     { id: 'watchless' as const, label: 'Watchless', chip: <WatchlessChip />, switchIcon: <Icon.DockTranscript size={17} /> },
   ]
@@ -521,16 +505,6 @@ export function Dock() {
       </button>
     </>
   )
-
-  if (mode === 'assistant') {
-    return (
-      <div className="dock">
-        <div className="dock-face">
-          <AssistantPanel dockControls={switchButtons} onOpenFull={() => { setPage('assistant'); go('closed') }} />
-        </div>
-      </div>
-    )
-  }
 
   if (mode === 'skills') {
     return (

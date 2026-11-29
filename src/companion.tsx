@@ -1,11 +1,10 @@
 /* THE COMPANION PANE (his pick, 2026-11-28, from three navigation models: "Side pane, one main page, a companion
-   beside it"). The page you are on stays; Jarvis, today's habits, Reminders, Notes and Ideas open beside it from a
-   rail on the right edge, so a tool no longer replaces the page. The Zone and the full Jarvis room are rooms of
-   their own and have no companion. Desktop only: a window under 900px has neither rail nor pane. */
+   beside it"). The page you are on stays; today's habits, Reminders, Notes and Ideas open beside it from a
+   rail on the right edge, so a tool no longer replaces the page. The Zone is a room of
+   its own and has no companion. Desktop only: a window under 900px has neither rail nor pane. */
 import { lazy, Suspense, useEffect } from 'react'
 import * as Icon from './icons'
 import { InPane } from './companion/inpane'
-import { JarvisPane } from './companion/panes'
 import { HabitKitRoom } from './hkroom'
 import { NotesPage } from './notes'
 const RemindersPage = lazy(() => import('./remindersPage').then((m) => ({ default: m.RemindersPage })))
@@ -14,14 +13,13 @@ import { PANE_PAGE, PANE_TITLE, PANE_W, RAIL_W, setPane, useCompanionOn, usePane
 import type { PageId } from './types'
 
 const LIFE: { id: PaneId; label: string; icon: JSX.Element }[] = [
-  { id: 'jarvis', label: 'Jarvis', icon: <Icon.Waveform size={16} /> },
   { id: 'habits', label: 'Habits', icon: <Icon.TabHabits size={16} /> },
   { id: 'reminders', label: 'Reminders', icon: <Icon.DockChecklist size={16} /> },
   { id: 'notes', label: 'Notes', icon: <Icon.DockNote size={16} /> },
   { id: 'ideas', label: 'Ideas', icon: <Icon.DockBulb size={16} /> },
 ]
 /* Business has no habits, reminders or ideas of its own to keep beside the page. */
-const BIZ = LIFE.filter((p) => p.id === 'jarvis' || p.id === 'notes')
+const BIZ = LIFE.filter((p) => p.id === 'notes')
 
 export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (p: PageId) => void; biz: boolean }) {
   const on = useCompanionOn(page)
@@ -54,7 +52,6 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
           <div className={`cp-body cp-body-${pane}`}>
             {/* The real pages, narrowed, not a second simplified copy of them. */}
             <InPane.Provider value><Suspense fallback={null}>
-              {pane === 'jarvis' && <JarvisPane setPage={setPage} />}
               {pane === 'habits' && <HabitKitRoom start="all" />}
               {pane === 'reminders' && <RemindersPage />}
               {pane === 'notes' && <NotesPage />}

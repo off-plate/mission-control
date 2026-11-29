@@ -16,7 +16,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { extname, join } from 'node:path'
 const ROOT=process.argv[2]??'docs'
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.json':'application/json','.jpg':'image/jpeg','.webp':'image/webp'}
-const PAGES=['today','plan','habits','goals','apps','assistant','notes','focus','settings','calendar']
+const PAGES=['today','plan','habits','goals','apps','notes','focus','settings','calendar']
 const s=createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]).replace(/^\/mission-control/,'');if(p==='/'||p==='')p='/index.html'
  const f=join(ROOT,p);if(!existsSync(f)){r.writeHead(200,{'Content-Type':'text/html'});return r.end(readFileSync(join(ROOT,'index.html')))}
  r.writeHead(200,{'Content-Type':T[extname(f)]||'application/octet-stream'});r.end(readFileSync(f))})

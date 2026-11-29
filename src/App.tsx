@@ -41,7 +41,6 @@ const DayPage = lazy(() => import('./day').then((m) => ({ default: m.DayPage }))
 const warmJar = () => Promise.all([import('./board'), import('./healthpage'), import('./gympage')])
 const BoardPage = lazy(() => import('./board').then((m) => ({ default: m.BoardPage })))
 const CalendarPage = lazy(() => import('./calendarpage').then((m) => ({ default: m.CalendarPage })))
-const AssistantPage = lazy(() => import('./assistantpage').then((m) => ({ default: m.AssistantPage })))
 const BusinessPage = lazy(() => import('./business').then((m) => ({ default: m.BusinessPage })))
 const ClientsPage = lazy(() => import('./business').then((m) => ({ default: m.ClientsPage })))
 const MeetingsPage = lazy(() => import('./business').then((m) => ({ default: m.MeetingsPage })))
@@ -64,7 +63,7 @@ const NothingShell = lazy(() => import('./shells/nothing'))
 const SHELL_VIEW: Partial<Record<PageId, string>> = {
   plan: 'plan', projects: 'projects', habits: 'habits', routines: 'habits', goals: 'habits', quitting: 'habits',
   notes: 'notes', calendar: 'calendar', ideas: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
-  zone: 'zone', assistant: 'jarvis', health: 'health', gym: 'gym', board: 'why', apps: 'apps',
+  zone: 'zone', health: 'health', gym: 'gym', board: 'why', apps: 'apps',
 }
 const PeoplePage = lazy(() => import('./people').then((m) => ({ default: m.PeoplePage })))
 
@@ -111,9 +110,6 @@ const NAV: { id: PageId; label: string }[] = [
      otherwise empty page did not earn a tab next to Habits and Goals. It
      opens from the dock's More grid now. The address still resolves so a bookmark still lands somewhere
      real, same as Routines above. */
-  /* Assistant left the menu the same day, for the same reason a page he
-     starts something from belongs to the header, not a tab he has to
-     switch into -- it is its own primary button now, next to the Zone. */
   /* People and the Jar are pages, so they are tabs (his pick, 2026-11-28, with the side pane): what is left on the
      right is what you start or enter, and the companions open beside the page from the rail on the right edge. */
   { id: 'people', label: 'People' },
@@ -423,9 +419,6 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('mc:hud', hud ? '1' : '0') } catch { /* private mode */ }
   }, [hud])
-  /* The assistant's page IS Jarvis (his ask, 2026-10-04): it wears the HUD
-     theme whether or not the mode is on, the way the Zone is its own room.
-     The switch itself, and every other page, are untouched. */
   /* Business mode (2026-11-07). Per device, like HUD. Landing on a Business page (the phone
      drawer, a bookmark) turns it on, so the menu always matches the page. */
   const [biz, setBiz] = useState<boolean>(() => { try { return localStorage.getItem('mc:mode') === 'business' } catch { return false } })
@@ -438,7 +431,7 @@ export default function App() {
   }, [biz, view])
   const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : homePage()) }
   const tabs = biz ? BIZ_NAV : navFor(view)
-  const hudLook = hud || page === 'assistant'
+  const hudLook = hud
   /* The look (Settings > Look). HUD, the Jarvis room and the Zone keep their
      own, so a skin only applies where none of them does. */
   const pickedSkin = useSkin()
@@ -452,14 +445,13 @@ export default function App() {
   const shellOn = phone && !biz && (page === 'today' || !!shellView)
   useEffect(() => { if (phone) setPage('today'); else if (page === 'today') setPage('plan') }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
   /* A page the Nothing app has its own version of opens that version, wherever it was asked
-     from (the classic More sheet, a link, the assistant), so a phone never shows the desktop one. */
+     from (the classic More sheet, a link), so a phone never shows the desktop one. */
   useEffect(() => { if (shellView) { openInShell(shellView); history.replaceState(null, '', '#/today'); setPage('today') } }, [shellView, page]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const s = SKINS.find((x) => x.id === skin) ?? CLASSIC_LOOK
     document.documentElement.style.colorScheme = s.dark ? 'dark' : ''
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', s.bar)
   }, [skin])
-  /* The assistant can ask for it too ("turn on Jarvis mode"). */
   useEffect(() => {
     const on = (e: Event) => setHud((e as CustomEvent<boolean>).detail)
     window.addEventListener('mc:hud', on)
@@ -469,8 +461,6 @@ export default function App() {
   const nav = useNavReveal()
   const backFromZone = useRef<PageId>(homePage())
   useEffect(() => { if (page !== 'zone') backFromZone.current = page }, [page])
-  const backFromAssistant = useRef<PageId>(homePage())
-  useEffect(() => { if (page !== 'assistant') backFromAssistant.current = page }, [page])
   useEffect(() => { if (JAR_PAGES[page]) void warmJar() }, [page])
 
   /* His catch (2026-09-04): the drawer hangs at a flat `left: var(--gutter)`
@@ -599,35 +589,10 @@ export default function App() {
           {/* Status before actions, and not in the Zone: that room is one thing
               at a time and a sync line is not the thing. */}
           {page !== 'zone' && <SyncPip />}
-          {/* Assistant's own header button retired in its favour (2026-09-08,
-              his ask): the floating dock (see dock.tsx) reaches it from
-              anywhere now, the same door Note/Bills/Timeline already
-              use -- a short tap opens a real quick-ask widget right in the
-              dock, a hold reaches this same full page, full history and all.
-              The page itself is untouched -- setPage('assistant') below still
-              renders it, this was only ever the header shortcut in. */}
-          {/* The one thing running, full screen. The same plain square as Jarvis,
-              Notes and Ideas on his instruction (2026-09-15): no fill of its own.
+          {/* The one thing running, full screen. The same plain square as Notes and Ideas on his instruction (2026-09-15): no fill of its own.
               It is a toggle: pressing it again puts him back on the page he
               walked in from, because the room has no close of its own and he
               was leaving it by pressing Note to get out. */}
-          {/* JARVIS, out of the floating dock and in beside the Zone (his ask,
-              2026-10-04). A toggle like the Zone: pressing it again goes back
-              to the page he came from. */}
-          {/* Jarvis lives in the companion rail now. This button stays for a window too narrow for the rail, and
-              while the full Jarvis room is open, where it is the way back. */}
-          {(!wide || page === 'assistant') && (
-          <button
-              className={`btn btn-ghost btn-sq biz-keep${page === 'assistant' ? ' is-on' : ''}`}
-              onClick={() => setPage(page === 'assistant' ? backFromAssistant.current : 'assistant')}
-              aria-pressed={page === 'assistant'}
-              title={page === 'assistant' ? 'Leave JARVIS' : 'JARVIS, the assistant'}
-              aria-label={page === 'assistant' ? 'Leave JARVIS' : 'JARVIS, the assistant'}
-            >
-              <Icon.Waveform size={16} />
-              <span className="btn-sq-label">Jarvis</span>
-            </button>
-          )}
           {biz && (
             <button className="btn btn-primary biz-paste-btn" onClick={() => window.dispatchEvent(new CustomEvent('mc:paste-transcript'))}>
               <Icon.Plus size={16} /><span>Transcript</span>
@@ -726,7 +691,6 @@ export default function App() {
         {page === 'board' && <BoardPage />}
         {page === 'apps' && <AppsPage />}
         {page === 'calendar' && <CalendarPage />}
-        {page === 'assistant' && <AssistantPage />}
         {page === 'business' && <BusinessPage />}
         {page === 'clients' && <ClientsPage />}
         {page === 'meetings' && <MeetingsPage />}

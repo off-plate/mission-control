@@ -23,8 +23,9 @@
    Where he is looking (pan and zoom) and whether the list is open are per
    device and never synced: the phone and the ultrawide do not want the same
    view of the same board. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, useContext } from 'react'
 import { useStore } from './store'
+import { InPane } from './companion/inpane'
 import type { IdeaCard } from './types'
 import { IDEA_H, IDEA_W } from './store/ideaboard'
 import { IDEA_COLORS, ideaBg, MicButton, useFieldDictation } from './ideasdock'
@@ -80,7 +81,9 @@ export function IdeasPage() {
   /** The colour of a sticky picked up off the pad with a click, waiting for the click that puts it down. */
   const [carry, setCarry] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [listOpen, setListOpen] = useState(readListOpen)
+  /* In the side pane the board has no room to pan: the page becomes its header and the list of ideas, and a row opens the idea. */
+  const inPane = useContext(InPane)
+  const [listOpen, setListOpen] = useState(() => inPane || readListOpen())
   const [flash, setFlash] = useState<string | null>(null)
   const flight = useRef<number | null>(null)
   const flashTimer = useRef<number | undefined>(undefined)
@@ -360,7 +363,7 @@ export function IdeasPage() {
     <div className="ib-page">
       <div
         ref={boardRef}
-        className={`ib-board${panning ? ' is-panning' : ''}${carry ? ' is-carrying' : ''}${listOpen ? ' has-list' : ''}`}
+        className={`ib-board${inPane ? ' in-pane' : ''}${panning ? ' is-panning' : ''}${carry ? ' is-carrying' : ''}${listOpen ? ' has-list' : ''}`}
         style={{ backgroundSize: `${24 * view.z}px ${24 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
         onPointerDown={onBoardDown}
         onPointerMove={onBoardMove}
@@ -458,7 +461,7 @@ export function IdeasPage() {
                     >
                       {c.doneAt && <Icon.Check size={14} />}
                     </button>
-                    <button type="button" className={`ib-list-row${flash === c.id ? ' is-on' : ''}`} onClick={() => flyTo(c)} title={c.title}>
+                    <button type="button" className={`ib-list-row${flash === c.id ? ' is-on' : ''}`} onClick={() => (inPane ? setDraft({ mode: 'edit', id: c.id }) : flyTo(c))} title={c.title}>
                       <i className="ibd-dot" style={{ background: ideaBg(c.color) }} aria-hidden="true" />
                       <span>{c.title}</span>
                     </button>

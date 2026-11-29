@@ -12790,3 +12790,11 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
   .cp-slide, .cp-slide .cp-pane, .work { transition: none; }
   .cp-body { animation: none; }
 }
+
+/* IDEAS IN THE SIDE PANE: no canvas, just the header card and the whole list. */
+.cp-body-ideas .ib-page { height: 100%; }
+.ib-board.in-pane { height: 100%; min-height: 0; display: flex; flex-direction: column; border-top: 0; cursor: default; background-image: none; background-color: var(--bg); touch-action: auto; }
+.ib-board.in-pane .ib-world, .ib-board.in-pane .ib-zoom, .ib-board.in-pane .ib-empty, .ib-board.in-pane .ib-hint,
+.ib-board.in-pane .ib-pad, .ib-board.in-pane .ib-list-toggle, .ib-board.in-pane .ib-list-open { display: none; }
+.ib-board.in-pane .ib-bar, .ib-board.has-list.in-pane .ib-bar { position: static; flex: none; max-width: none; justify-content: space-between; margin: var(--s3) var(--s4); }
+.ib-board.in-pane .ib-list { position: static; flex: 1; min-height: 0; width: auto; max-height: none; margin: 0 var(--s4) var(--s4); }

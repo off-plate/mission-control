@@ -28,7 +28,7 @@ rows. The library's service-role client is never used.
 - money: the whole Bills page: this cycle, recurring bills, one-offs, income, debts, ledger transactions, partial and past-cycle payments, end cycle (compass_* tables)
 - planning: plan_day (many placements, all or nothing), day_capacity, log_task_time, log_focus, focus_stats, get_calendar (read only), past focus blocks: list_focus_blocks, edit_focus_block, delete_focus_block (the app's own edit and delete, ledger row kept equal, deletes buried)
 - reminders: lists, reminders with a time, flags and repeats, ticking a repeating one creates the next, bulk add/complete
-- library: note extras and folders, ideas board, prompts, gym goals
+- library: note extras and folders, ideas board, gym goals
 - jar: get_momentum, the Cookie Jar: momentum, chain, today vs a full day, the ladder, the two futures. Read only: momentum-app.ts is src/momentum.ts verbatim (tools/mcp-jar-test.mjs fails on drift)
 - body: get_gym (Hevy live with the server's HEVY_API_KEY: workouts, PRs, gym goals' live progress), sync_hevy (ticks Workout / Gym / Fitness and Bike / Run / Stairs, only on), get_health (zepp_* tables), sync_health (calls zepp-sync)
 - invoices: invoice_overview, list_invoices, get_invoice, create_invoice, update_invoice, set_invoice_status, delete_invoice, list_invoice_contacts, save_invoice_contact. Written to the mc_invoice* tables the app pulls live; a delete is also buried in the blob

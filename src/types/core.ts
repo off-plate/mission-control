@@ -67,16 +67,11 @@ export type PageId =
   | 'calendar'
   /** Measured history above a now line, and the same rate carried forward. */
   | 'timeline'
-  /** The assistant: asks about the day, and shows real cards rather than
-   *  writing numbers into a sentence. */
-  | 'assistant'
   /** Every real skill across every workspace (Jarvis, Sofia, ...), one place
    *  to remember what exists and what it does. Reached from the dock only,
    *  same shape as Bills/Timeline -- not a workspace page. */
   /** The idea backlog: sticky notes on a pan-and-zoom board. Dock only. */
   | 'ideas'
-  /** Prompts written for Claude while the usage window was closed. Header only. */
-  | 'prompts'
   | 'people'
   | 'skills'
   /** The body, read from the zepp_* tables the watch already feeds through

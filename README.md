@@ -1,6 +1,6 @@
 # Mission Control
 
-One place to see and run your life. A personal command center with two spaces (Personal and Work, with an All view over both), a plan with honest time estimates, habits, goals and quits, notes, a focus timer, and an AI assistant.
+One place to see and run your life. A personal command center with two spaces (Personal and Work, with an All view over both), a plan with honest time estimates, habits, goals and quits, notes, and a focus timer.
 
 **Live:** https://off-plate.github.io/mission-control/
 

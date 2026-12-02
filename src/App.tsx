@@ -1,12 +1,9 @@
 import { JarBar, JAR_PAGES } from './cookiejarnav'
 import { WorkspacePick, usePhone } from './ui'
-import { usePromptWindow } from './promptwindow'
 import { useReminderAlerts } from './reminderalerts'
-import { lastFace } from './ideasswitch'
 import { MiniTitle } from './minititle'
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { exceptionsFor, globalExceptions } from './exceptions'
-import { TodayPage } from './today'
 import { PlanPage } from './plan'
 import { ProjectsPage } from './projects'
 import { HabitKitRoom } from './hkroom'
@@ -20,6 +17,9 @@ import { TimelinePage } from './timeline'
 import * as Icon from './icons'
 import { ZonePage, useZoneDepth } from './zone'
 import { useStore } from './store'
+import { homePage } from './store/route'
+import { CompanionDock } from './companion'
+import { useWide } from './companion/state'
 import { CLASSIC_LOOK, SKINS, useSkin } from './skins'
 import { openInShell } from './shells/nav'
 import { isReadOnly } from './store'
@@ -34,14 +34,12 @@ import { PageNav } from './appshell/nav'
    null, not a spinner -- these chunks are a few KB to 50KB on the same
    origin, well under what a loading state is worth drawing for (see the
    as-speak comment in styles.css making the same call for a slow reply). */
-const PromptsPage = lazy(() => import('./promptspage').then((m) => ({ default: m.PromptsPage })))
 const SettingsPage = lazy(() => import('./pages2').then((m) => ({ default: m.SettingsPage })))
 const DayPage = lazy(() => import('./day').then((m) => ({ default: m.DayPage })))
 /* The Jar's four sections load together, so switching between them never waits on a chunk. */
 const warmJar = () => Promise.all([import('./board'), import('./healthpage'), import('./gympage')])
 const BoardPage = lazy(() => import('./board').then((m) => ({ default: m.BoardPage })))
 const CalendarPage = lazy(() => import('./calendarpage').then((m) => ({ default: m.CalendarPage })))
-const AssistantPage = lazy(() => import('./assistantpage').then((m) => ({ default: m.AssistantPage })))
 const BusinessPage = lazy(() => import('./business').then((m) => ({ default: m.BusinessPage })))
 const ClientsPage = lazy(() => import('./business').then((m) => ({ default: m.ClientsPage })))
 const MeetingsPage = lazy(() => import('./business').then((m) => ({ default: m.MeetingsPage })))
@@ -63,8 +61,8 @@ const NothingShell = lazy(() => import('./shells/nothing'))
    Longevity, Watchless, Skills and the Jar page (its reel player), which stay the classic pages. */
 const SHELL_VIEW: Partial<Record<PageId, string>> = {
   plan: 'plan', projects: 'projects', habits: 'habits', routines: 'habits', goals: 'habits', quitting: 'habits',
-  notes: 'notes', calendar: 'calendar', ideas: 'ideas', prompts: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
-  zone: 'zone', assistant: 'jarvis', health: 'health', gym: 'gym', board: 'why', apps: 'apps',
+  notes: 'notes', calendar: 'calendar', ideas: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
+  zone: 'zone', health: 'health', gym: 'gym', board: 'why', apps: 'apps',
 }
 const PeoplePage = lazy(() => import('./people').then((m) => ({ default: m.PeoplePage })))
 
@@ -86,7 +84,6 @@ function Logo() {
    system that exists for exactly one workspace, and showing an empty Calendar
    in Personal would be the app advertising a feature that cannot work there. */
 const NAV: { id: PageId; label: string }[] = [
-  { id: 'today', label: 'Today' },
   { id: 'plan', label: 'Plan' },
   /* Projects left the row on his instruction (2026-09-15): hovering Plan lists
      them instead (see PageNav). #/projects still renders the directory. */
@@ -112,9 +109,10 @@ const NAV: { id: PageId; label: string }[] = [
      otherwise empty page did not earn a tab next to Habits and Goals. It
      opens from the dock's More grid now. The address still resolves so a bookmark still lands somewhere
      real, same as Routines above. */
-  /* Assistant left the menu the same day, for the same reason a page he
-     starts something from belongs to the header, not a tab he has to
-     switch into -- it is its own primary button now, next to the Zone. */
+  /* People and the Jar are pages, so they are tabs (his pick, 2026-11-28, with the side pane): what is left on the
+     right is what you start or enter, and the companions open beside the page from the rail on the right edge. */
+  { id: 'people', label: 'People' },
+  { id: 'timeline', label: 'Jar' },
 ]
 
 /* Calendar used to be Big Time only, on the argument that it reads somebody
@@ -145,17 +143,16 @@ const BIZ_TABS: { id: PageId; label: string; icon: ReactNode }[] = [
 
 /** Life or Business. Per device, like HUD: how he wants this screen right now. */
 function ModeSwitch({ biz, flip }: { biz: boolean; flip: (b: boolean) => void }) {
+  /* One button that shows where you are and flips to the other on a click: the label is the state; it reads as part of the capsule and washes on hover. */
   return (
-    <span className={`mode-switch${biz ? ' is-biz' : ''}`} role="group" aria-label="Mode">
-      <i className="mode-knob" aria-hidden="true" />
-      <button aria-pressed={!biz} onClick={() => flip(false)}>Life</button>
-      <button aria-pressed={biz} onClick={() => flip(true)}>Business</button>
-    </span>
+    <button className={`mode-one${biz ? ' is-biz' : ''}`} onClick={() => flip(!biz)} title={biz ? 'Switch to Life' : 'Switch to Business'} aria-label={biz ? 'Business. Switch to Life' : 'Life. Switch to Business'}>
+      <span className="mode-one-label" key={biz ? 'b' : 'l'}>{biz ? 'Business' : 'Life'}</span>
+    </button>
   )
 }
 
 function navFor(_view: ViewId): { id: PageId; label: string }[] {
-  return [...NAV, { id: 'calendar' as PageId, label: 'Calendar' }]
+  return NAV
 }
 
 
@@ -187,17 +184,6 @@ function useNavReveal() {
   }
 }
 
-
-/* People's header square. Its Personal/Business hover menu went on 2026-11-07: clients live in
-   Business mode now, so People is one page again. */
-function PeopleButton({ on, open }: { on: boolean; open: () => void }) {
-  return (
-    <button className={`btn btn-ghost btn-sq hide-phone${on ? ' is-on' : ''}`} onClick={open} aria-pressed={on} aria-label="People" title="People">
-      <Icon.DockPeople size={16} />
-      <span className="btn-sq-label">People</span>
-    </button>
-  )
-}
 
 /* Phone chrome, rebuilt on his approval of the mockup (2026-10-15,
    claude.ai/artifact/NdogniJE4EQa3aPJ6e2p4m). The old hamburger dropdown was
@@ -307,7 +293,7 @@ function LifeTabBar({ page, setPage, nothing }: { page: PageId; setPage: (p: Pag
     if (d.dy > 90 || (d.dy > 10 && v > 0.11)) setOpen(false)
   }
   /* One tab lit at a time: a page a tab already claims (Projects belongs to Plan) never also lights More. */
-  const moreLit = (MORE_PAGES.some((m) => m.id === page) || page === 'prompts') && !TAB_PAGES.some((t) => t.lit.includes(page))
+  const moreLit = MORE_PAGES.some((m) => m.id === page) && !TAB_PAGES.some((t) => t.lit.includes(page))
   return (
     <>
       <nav className="tabbar" aria-label="Pages">
@@ -363,16 +349,17 @@ const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'reminders', 'revolut', 'sk
 const DARK_CHROME_PAGES: PageId[] = ['timeline', 'board', 'health', 'gym', 'longevity']
 
 export default function App() {
-  const { space, view, page, setPage, enterProject, tasks, routines, goals, prompts, storageFull, reminders } = useStore()
+  const { space, view, page, setPage, enterProject, tasks, routines, goals, storageFull, reminders } = useStore()
   useReminderAlerts(reminders)
-  const waitingPrompts = prompts.filter((p) => !p.sentAt).length
-  useEffect(() => { try { localStorage.setItem('mc-prompts-waiting', String(waitingPrompts)) } catch { /* private mode */ } }, [waitingPrompts])
-  const promptsReady = usePromptWindow(waitingPrompts).state === 'open' && waitingPrompts > 0
   /* Projects live under Plan now (2026-09-15), so a project's Plan and the
      project directory both light Plan. This is ONLY the nav's own idea of
      which tab is lit; setPage below still gets the real page id. */
-  const navPage: PageId = page === 'projects' ? 'plan' : page
+  const navPage: PageId = page === 'projects' ? 'plan'
+    : JAR_PAGES[page] ? 'timeline'
+    : page === 'routines' || page === 'goals' || page === 'quitting' ? 'habits'
+    : page
   // The dot follows the alerts: money and admin count from any profile.
+  const wide = useWide()
   const exceptions = space === 'personal'
     ? exceptionsFor(space, { tasks, routines, goals })
     : [...globalExceptions({ tasks, routines }), ...exceptionsFor(space, { tasks, routines, goals })]
@@ -430,9 +417,6 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('mc:hud', hud ? '1' : '0') } catch { /* private mode */ }
   }, [hud])
-  /* The assistant's page IS Jarvis (his ask, 2026-10-04): it wears the HUD
-     theme whether or not the mode is on, the way the Zone is its own room.
-     The switch itself, and every other page, are untouched. */
   /* Business mode (2026-11-07). Per device, like HUD. Landing on a Business page (the phone
      drawer, a bookmark) turns it on, so the menu always matches the page. */
   const [biz, setBiz] = useState<boolean>(() => { try { return localStorage.getItem('mc:mode') === 'business' } catch { return false } })
@@ -443,9 +427,9 @@ export default function App() {
     if (biz) el.setAttribute('data-mode', 'business'); else el.removeAttribute('data-mode')
     el.setAttribute('data-space', biz ? 'business' : view)
   }, [biz, view])
-  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : 'today') }
+  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : homePage()) }
   const tabs = biz ? BIZ_NAV : navFor(view)
-  const hudLook = hud || page === 'assistant'
+  const hudLook = hud
   /* The look (Settings > Look). HUD, the Jarvis room and the Zone keep their
      own, so a skin only applies where none of them does. */
   const pickedSkin = useSkin()
@@ -457,16 +441,15 @@ export default function App() {
      bar is the way back. */
   const shellView = phone && !biz ? SHELL_VIEW[page] : undefined
   const shellOn = phone && !biz && (page === 'today' || !!shellView)
-  useEffect(() => { if (phone) setPage('today') }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phone) setPage('today'); else if (page === 'today') setPage('plan') }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
   /* A page the Nothing app has its own version of opens that version, wherever it was asked
-     from (the classic More sheet, a link, the assistant), so a phone never shows the desktop one. */
+     from (the classic More sheet, a link), so a phone never shows the desktop one. */
   useEffect(() => { if (shellView) { openInShell(shellView); history.replaceState(null, '', '#/today'); setPage('today') } }, [shellView, page]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const s = SKINS.find((x) => x.id === skin) ?? CLASSIC_LOOK
     document.documentElement.style.colorScheme = s.dark ? 'dark' : ''
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', s.bar)
   }, [skin])
-  /* The assistant can ask for it too ("turn on Jarvis mode"). */
   useEffect(() => {
     const on = (e: Event) => setHud((e as CustomEvent<boolean>).detail)
     window.addEventListener('mc:hud', on)
@@ -474,10 +457,8 @@ export default function App() {
   }, [])
 
   const nav = useNavReveal()
-  const backFromZone = useRef<PageId>('today')
+  const backFromZone = useRef<PageId>(homePage())
   useEffect(() => { if (page !== 'zone') backFromZone.current = page }, [page])
-  const backFromAssistant = useRef<PageId>('today')
-  useEffect(() => { if (page !== 'assistant') backFromAssistant.current = page }, [page])
   useEffect(() => { if (JAR_PAGES[page]) void warmJar() }, [page])
 
   /* His catch (2026-09-04): the drawer hangs at a flat `left: var(--gutter)`
@@ -494,6 +475,16 @@ export default function App() {
      leaving Zone needs a fresh measurement waiting for it, not last
      session's. */
   const topstickRef = useRef<HTMLDivElement>(null)
+  /* The companion pane sticks just under the header, so it needs the header's height. */
+  useEffect(() => {
+    const el = topstickRef.current
+    if (!el) return
+    const set = () => document.documentElement.style.setProperty('--top-h', `${el.getBoundingClientRect().height}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   useEffect(() => {
     const measure = () => {
       const topstick = topstickRef.current
@@ -508,7 +499,7 @@ export default function App() {
          gap, and it centres on the switcher's own midline. */
       const t = topstick.getBoundingClientRect()
       /* Since 2026-11-07 the Life/Business switch sits right of the brand, so the row starts after it. */
-      const anchor = (topstick.querySelector('.topbar-left .mode-switch') as HTMLElement | null) ?? spaces
+      const anchor = (topstick.querySelector('.topbar-left .idpill') as HTMLElement | null) ?? spaces
       const r = anchor.getBoundingClientRect()
       topstick.style.setProperty('--nav-inline-left', `${r.right - t.left + 16}px`)
       topstick.style.setProperty('--nav-mid', `${r.top - t.top + r.height / 2}px`)
@@ -571,11 +562,11 @@ export default function App() {
             here still reveals the row, since a keyboard user has no hover
             preview to rely on for orientation. */}
         <div className="topbar-left" onMouseEnter={nav.show}>
-        {/* The logo and name are the Jarvis switch (his ask, 2026-10-04): a click
-            turns the mark into the helmet and the name into Jarvis, and puts
-            the shell in HUD mode; a second click brings Mission Control back.
+        {/* The logo alone is the Jarvis switch (his ask, 2026-10-04; the name left the header 2026-11-29): a click
+            turns the mark into the helmet and puts the shell in HUD mode; a second click brings the logo back.
             It replaced both the old "back to Today" link and the helmet button
             that used to sit in the top right. */}
+        <div className="idpill">
         <button
           className={`brand${hud ? ' is-jarvis' : ''}`}
           onClick={() => setHud((v) => !v)}
@@ -584,117 +575,50 @@ export default function App() {
           aria-label={hud ? 'Turn Jarvis mode off' : 'Turn Jarvis mode on'}
         >
           <span className="brand-mark" key={hud ? 'j' : 'm'}>{hud ? <Helmet lit /> : <Logo />}</span>
-          <span className="brand-name" key={hud ? 'jn' : 'mn'}>{hud ? 'Jarvis' : 'Mission Control'}</span>
-          {/* Always shown, so he remembers the name is a switch: the helmet means
-              Jarvis is one click away, and in Jarvis the logo means the way back. */}
-          <span className="brand-swap" aria-hidden="true">{hud ? <Logo /> : <Helmet lit={false} />}</span>
         </button>
         <ModeSwitch biz={biz} flip={flipMode} />
+        </div>
         {!biz && <WorkspacePick className="phone-only" />}
         </div>
         <div className="topbar-right">
           {/* Status before actions, and not in the Zone: that room is one thing
               at a time and a sync line is not the thing. */}
           {page !== 'zone' && <SyncPip />}
-          {/* Assistant's own header button retired in its favour (2026-09-08,
-              his ask): the floating dock (see dock.tsx) reaches it from
-              anywhere now, the same door Note/Bills/Timeline already
-              use -- a short tap opens a real quick-ask widget right in the
-              dock, a hold reaches this same full page, full history and all.
-              The page itself is untouched -- setPage('assistant') below still
-              renders it, this was only ever the header shortcut in. */}
-          {/* The one thing running, full screen. The same plain square as Jarvis,
-              Notes and Ideas on his instruction (2026-09-15): no fill of its own.
+          {/* The one thing running, full screen. The same plain square as Notes and Ideas on his instruction (2026-09-15): no fill of its own.
               It is a toggle: pressing it again puts him back on the page he
               walked in from, because the room has no close of its own and he
               was leaving it by pressing Note to get out. */}
-          {/* JARVIS, out of the floating dock and in beside the Zone (his ask,
-              2026-10-04). A toggle like the Zone: pressing it again goes back
-              to the page he came from. */}
-          <button
-            className={`btn btn-ghost btn-sq biz-keep${page === 'assistant' ? ' is-on' : ''}`}
-            onClick={() => setPage(page === 'assistant' ? backFromAssistant.current : 'assistant')}
-            aria-pressed={page === 'assistant'}
-            title={page === 'assistant' ? 'Leave JARVIS' : 'JARVIS, the assistant'}
-            aria-label={page === 'assistant' ? 'Leave JARVIS' : 'JARVIS, the assistant'}
-          >
-            <Icon.Waveform size={16} />
-            <span className="btn-sq-label">Jarvis</span>
-          </button>
           {biz && (
             <button className="btn btn-primary biz-paste-btn" onClick={() => window.dispatchEvent(new CustomEvent('mc:paste-transcript'))}>
               <Icon.Plus size={16} /><span>Transcript</span>
             </button>
           )}
-          <button
-            className={`btn btn-ghost btn-sq biz-keep${page === 'zone' ? ' is-on' : ''}`}
-            onClick={() => setPage(page === 'zone' ? backFromZone.current : 'zone')}
-            aria-pressed={page === 'zone'}
-            title={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
-            aria-label={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
-          >
-            <Icon.Focus size={16} />
-            <span className="btn-sq-label">Zone</span>
-          </button>
-          {/* Jar (was Cookie Jar) and Bills, out of the floating dock and into
-              the top right on his instruction (2026-09-27): Bills after People.
-              Jar moved between Jarvis and Notes (2026-09-28). On a phone the row has no room
-              for two more squares (the page menu wrapped onto a third line),
-              so there they sit in the page menu instead. */}
-          <button
-            className={`btn btn-ghost btn-sq btn-sq-jar hide-phone${page === 'timeline' ? ' is-on' : ''}`}
-            /* His pick (2026-09-28): the Goggins photo fills the whole box, the name
-               in white over it. A file in public/, never inlined into the bundle. */
-            style={{ '--jar-img': `url(${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/'}goggins.jpg)` } as React.CSSProperties}
-            onClick={() => setPage('timeline')}
-            aria-pressed={page === 'timeline'}
-            aria-label="Jar"
-            title="Jar"
-          >
-            <span className="btn-sq-label">Jar</span>
-          </button>
-          {/* Notes and Ideas, back in the top right on his instruction
-              (2026-09-15), next to the Zone and Jarvis. The dock keeps its own
-              Note and Ideas for quick capture; these open the full pages. */}
-          <button
-            className={`btn btn-ghost btn-sq biz-keep hide-phone${page === 'notes' ? ' is-on' : ''}`}
-            onClick={() => setPage('notes')}
-            aria-pressed={page === 'notes'}
-            aria-label="Notes"
-            title="Notes"
-          >
-            <Icon.DockNote size={16} />
-            <span className="btn-sq-label">Notes</span>
-          </button>
-          {/* Ideas holds Prompts too since 2026-10-04 (his ask): one square,
-              two faces switched by the page title. It opens the face he used
-              last, or Prompts when the window is open and something waits,
-              and it carries the dot the Prompts square used to. */}
-          <button
-            className={`btn btn-ghost btn-sq hide-phone${page === 'ideas' || page === 'prompts' ? ' is-on' : ''}`}
-            onClick={() => setPage(promptsReady ? 'prompts' : lastFace())}
-            aria-pressed={page === 'ideas' || page === 'prompts'}
-            aria-label="Ideas"
-            title="Ideas"
-          >
-            <Icon.DockBulb size={16} />
-            <span className="btn-sq-label">Ideas</span>
-            {promptsReady && <span className="btn-sq-dot" aria-hidden="true" />}
-          </button>
-          {/* Invoices left the Life header for Business only (his ask, 2026-11-07): Business mode's own menu carries it. */}
-          {/* Reminders, top right with Notes and Ideas (his ask, 2026-11-07). Also in the floating button. */}
-          <button
-            className={`btn btn-ghost btn-sq hide-phone${page === 'reminders' ? ' is-on' : ''}`}
-            onClick={() => setPage('reminders')}
-            aria-pressed={page === 'reminders'}
-            aria-label="Reminders"
-            title="Reminders"
-          >
-            <Icon.DockChecklist size={16} />
-            <span className="btn-sq-label">Reminders</span>
-          </button>
-          {/* People, next to Ideas on his instruction (2026-09-17). */}
-          <PeopleButton on={page === 'people'} open={() => setPage('people')} />
+          {/* The Zone lives first in the side rail now. This button stays for a window too narrow for the rail,
+              and while the full room is open, where it is the way back. */}
+          {(!wide || page === 'zone') && (
+            <button
+              className={`btn btn-ghost btn-sq biz-keep${page === 'zone' ? ' is-on' : ''}`}
+              onClick={() => setPage(page === 'zone' ? backFromZone.current : 'zone')}
+              aria-pressed={page === 'zone'}
+              title={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
+              aria-label={page === 'zone' ? 'Leave the Zone' : 'The Zone'}
+            >
+              <Icon.Focus size={16} />
+              <span className="btn-sq-label">Zone</span>
+            </button>
+          )}
+          {biz && !wide && (
+            <button
+              className={`btn btn-ghost btn-sq biz-keep hide-phone${page === 'notes' ? ' is-on' : ''}`}
+              onClick={() => setPage('notes')}
+              aria-pressed={page === 'notes'}
+              aria-label="Notes"
+              title="Notes"
+            >
+              <Icon.DockNote size={16} />
+              <span className="btn-sq-label">Notes</span>
+            </button>
+          )}
           {/* Bills and MyMind moved to the floating button (his ask, 2026-11-07). The rest stays here. */}
           {/* Apps and Settings left the header for the dock's More on his
               instruction (2026-09-15). */}
@@ -736,11 +660,11 @@ export default function App() {
           anywhere rather than only from Today. */}
       <DailyReview />
 
+      <div className="work">
       <main id="main" tabIndex={-1}>
         {JAR_PAGES[page] && <JarBar here={JAR_PAGES[page]} />}
         <PageBoundary page={page}>
         <Suspense fallback={null}>
-        {page === 'today' && <TodayPage />}
         {page === 'plan' && <PlanPage />}
         {page === 'projects' && <ProjectsPage />}
         {(page === 'habits' || page === 'routines' || page === 'goals' || page === 'quitting') && (
@@ -756,13 +680,11 @@ export default function App() {
         {page === 'reminders' && <RemindersPage />}
         {page === 'revolut' && <RevolutPage />}
         {page === 'invoices' && <InvoicesPage />}
-        {page === 'prompts' && <PromptsPage />}
         {page === 'people' && <PeoplePage />}
         {page === 'focus' && <FocusPage />}
         {page === 'board' && <BoardPage />}
         {page === 'apps' && <AppsPage />}
         {page === 'calendar' && <CalendarPage />}
-        {page === 'assistant' && <AssistantPage />}
         {page === 'business' && <BusinessPage />}
         {page === 'clients' && <ClientsPage />}
         {page === 'meetings' && <MeetingsPage />}
@@ -776,6 +698,8 @@ export default function App() {
         </Suspense>
         </PageBoundary>
       </main>
+      <CompanionDock page={page} setPage={setPage} biz={biz} />
+      </div>
       {biz && <Suspense fallback={null}><PasteTranscript /></Suspense>}
 
       {page !== 'zone' && !(phone && skin.startsWith('nothing') && NOTHING_OPENED.includes(page)) && <PhoneTabBar page={page} setPage={setPage} nothing={skin.startsWith('nothing')} biz={biz} onLife={() => flipMode(false)} />}

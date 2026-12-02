@@ -38,7 +38,7 @@ async function run(label, viewport) {
   const errors = []
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.goto(`http://localhost:${PORT}/mission-control/?noremote#/today`)
+  await page.goto(`http://localhost:${PORT}/mission-control/?noremote#/plan`)
   await page.waitForTimeout(900)
   const now = Date.now()
   const day = (n) => { const d = new Date(now - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -63,7 +63,7 @@ async function run(label, viewport) {
   /* Desktop: the header switch. Phone: the Nothing app's drawer opens the Business page, which turns the mode on. */
   if (phone) {
     await page.evaluate(() => { location.hash = '/business' })
-  } else await page.locator('.mode-switch').first().getByRole('button', { name: 'Business' }).click()
+  } else await page.locator('.mode-one').first().click()
   await page.waitForTimeout(800)
   check((await space()) === 'business', `${label}: the switch puts the business accent on`)
   const menu = phone
@@ -119,7 +119,7 @@ async function run(label, viewport) {
   }
 
   if (phone) await page.getByRole('button', { name: 'Switch to Life' }).click()
-  else await page.locator('.mode-switch').first().getByRole('button', { name: 'Life' }).click()
+  else await page.locator('.mode-one').first().click()
   await page.waitForTimeout(700)
   check((await space()) !== 'business', `${label}: Life gives the space accent back (${await space()})`)
   check(!(await page.locator('.biz').count()), `${label}: Life leaves the business pages`)

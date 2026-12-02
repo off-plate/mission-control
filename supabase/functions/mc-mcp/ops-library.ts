@@ -1,5 +1,5 @@
 /* The rest of the blob collections core does not cover: note extras (edit title /
-   colour / pin, move, folders), the Ideas board, saved Prompts, Gym goals.
+   colour / pin, move, folders), the Ideas board, Gym goals.
 
    Pure functions on the state blob: NO Deno, NO network. Each is a port of the app's
    own store function, named beside it. Where the app would do something a server
@@ -23,7 +23,6 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 /* Colour ids the app offers: src/notes.tsx NOTE_COLORS, src/ideasdock.tsx IDEA_COLORS. */
 export const NOTE_COLORS = ['amber', 'coral', 'green', 'blue', 'clay', 'paper']
 export const IDEA_COLORS = ['amber', 'coral', 'green', 'blue', 'clay']
-export const PROMPT_KINDS = ['Idea', 'Bug', 'Update', 'Version']
 export const GYM_METRICS = ['e1rm', 'repTotal', 'sessions', 'manual']
 export const SPACE_IDS = ['personal', 'work']
 
@@ -199,58 +198,6 @@ export function listIdeas(b: Blob, i: { query?: string; include_done?: boolean }
   const q = fold(i.query ?? '')
   const rows = arr(b, 'ideaBoard').filter((c) => (i.include_done !== false || !c.doneAt) && (!q || fold(`${c.title} ${c.body}`).includes(q)))
   return { count: rows.length, ideas: rows.map((c) => ({ id: c.id, title: c.title, body: c.body, color: c.color, done: !!c.doneAt, ...(c.doneAt ? { done_on: dateKey(new Date(c.doneAt)) } : {}), created: dateKey(new Date(c.createdAt)) })) }
-}
-
-/* ============================ PROMPTS ======================================= */
-/* src/store/prompts.ts. The app matches a prompt by the first 120 characters of its text. */
-
-const promptOf = (b: Blob, ref: Ref) => pick(arr(b, 'prompts'), ref, 'saved prompt', (p) => String(p.text ?? '').slice(0, 120))
-
-export function addPrompt(b: Blob, i: { text: string; project?: string; session?: string; kind?: string }): Out {
-  const text = (i.text ?? '').trim()
-  if (!text) throw new McError('A prompt needs some text.')
-  const kind = i.kind ?? 'Idea' // assistantcore.tsx 'prompt': type defaults to Idea
-  if (!PROMPT_KINDS.includes(kind)) throw new McError(`kind must be one of ${PROMPT_KINDS.join(', ')}.`)
-  const now = Date.now()
-  const row: Row = { id: newId('prompt'), project: (i.project ?? '').trim() || 'General', session: (i.session ?? '').trim() || 'General', kind, text, createdAt: now, updatedAt: now }
-  ensure(b, 'prompts').push(row)
-  return { id: row.id, text: `Saved the prompt for later (${row.project} / ${row.session}, ${kind}).` }
-}
-
-export function editPrompt(b: Blob, ref: Ref, p: { text?: string; project?: string; session?: string; kind?: string }): Out {
-  const x = promptOf(b, ref)
-  if (Object.values(p).every((v) => v === undefined)) throw new McError('Nothing to change: pass text, project, session or kind.')
-  if (p.kind !== undefined && !PROMPT_KINDS.includes(p.kind)) throw new McError(`kind must be one of ${PROMPT_KINDS.join(', ')}.`)
-  if (p.text !== undefined && !p.text.trim()) throw new McError('A prompt cannot be emptied. Delete it instead.')
-  if (p.text !== undefined) x.text = p.text.trim()
-  if (p.project !== undefined) x.project = p.project.trim() || 'General'
-  if (p.session !== undefined) x.session = p.session.trim() || 'General'
-  if (p.kind !== undefined) x.kind = p.kind
-  x.updatedAt = Date.now()
-  return { id: x.id, text: `Updated the prompt (${x.project} / ${x.session}, ${x.kind}).` }
-}
-
-/** prompts.ts setPromptSent: sentAt set, or removed. */
-export function setPromptSent(b: Blob, ref: Ref, sent: boolean): Out {
-  const x = promptOf(b, ref)
-  if (sent) x.sentAt = Date.now(); else delete x.sentAt
-  x.updatedAt = Date.now()
-  return { id: x.id, text: sent ? 'Marked the prompt sent.' : 'Put the prompt back in the queue.' }
-}
-
-export function deletePrompt(b: Blob, ref: Ref): Out {
-  const x = promptOf(b, ref)
-  b.prompts = arr(b, 'prompts').filter((r) => r.id !== x.id)
-  bury(b, rowKey('prompts', x))
-  return { id: x.id, text: 'Deleted the prompt.' }
-}
-
-export function listPrompts(b: Blob, i: { state?: 'queue' | 'sent' | 'all'; project?: string; query?: string; limit?: number }): Row {
-  const st = i.state ?? 'queue'
-  const q = fold(i.query ?? ''), pr = fold(i.project ?? '')
-  const rows = arr(b, 'prompts').filter((p) => (st === 'all' || (st === 'sent') === !!p.sentAt) && (!pr || fold(String(p.project)) === pr) && (!q || fold(String(p.text)).includes(q)))
-  const shown = rows.slice(0, i.limit ?? 50)
-  return { count: rows.length, shown: shown.length, prompts: shown.map((p) => ({ id: p.id, project: p.project, session: p.session, kind: p.kind, sent: !!p.sentAt, text: p.text })) }
 }
 
 /* ============================ GYM GOALS ===================================== */

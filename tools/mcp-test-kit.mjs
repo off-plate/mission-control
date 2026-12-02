@@ -74,7 +74,7 @@ export function fixture() {
     habits: [{ id: 'h-stretch', name: 'Stretch', space: 'personal', paused: false, days: [false, false, false, false, false, false, false] }],
     habitLog: [], routines: [], goals: [],
     notes: [{ id: 'note-1', space: 'personal', folderId: 'nf-space-personal', title: 'Groceries', body: 'Groceries\nmilk', color: 'amber', when: '2026-11-01', updatedAt: 500, hist: [], dev: 'dphone' }],
-    noteFolders: [], people: [], personBonds: [], personContacts: [], prospects: [], ideaBoard: [], gymGoals: [], prompts: [],
+    noteFolders: [], people: [], personBonds: [], personContacts: [], prospects: [], ideaBoard: [], gymGoals: [],
     focusSessions: [], ledger: [], graveyard: [],
   }
 }

@@ -40,7 +40,7 @@ const FRAME = /[?&]frame=1/.test(location.search);
 const NOREVIEW = /[?&]noreview=1/.test(location.search);
 const APP = ROOT.getElementById('app');
 /* iOS does not shrink the layout viewport when the keyboard opens, it only covers it, so a bar pinned to
-   the bottom of #app ended up behind the keys (the Jarvis ask box vanished, 2026-11-07). Follow the
+   the bottom of #app ended up behind the keys (an ask box vanished, 2026-11-07). Follow the
    visual viewport instead: #app is cut to the part of the screen the keyboard leaves free. */
 {
   const vv = window.visualViewport;
@@ -86,14 +86,13 @@ const S = {
   page: 0,                               // home page index: 0 All, 1 Personal, 2 Big Time
   pomo: { phase: 'idle', endsAt: 0, left: 0, total: 25 * 60, label: '', taskId: null, cycles: 0, focusMin: 25, breakMin: 5 },
   sync: { state: 'connected', label: '' },
-  cc: { jarvis: false, dnd: false, sync: true, hevy: 'idle', review: false },
+  cc: { dnd: false, sync: true, hevy: 'idle', review: false },
   focusTarget: 4,
   hevyBusy: false,
   dailyDone: true,
   plan: { returned: [], handoffShut: false },
   daily: { forgot: [], left: [], goals: [], quit: [] },
   ui: {},
-  assistant: [],
   watchless: { state: 'idle', doc: null, recent: [] }
 };
 /* The real data, as the bridge (src/shells/bridge.ts) hands it over. Called on
@@ -106,7 +105,7 @@ function loadMC(mc) {
   S.routines = mc.routines.map(r => ({ ...r, steps: r.steps.map((st, i) => ({ id: r.id + '-s' + i, ...st, done: !!st.done })) }));
   S.goals = mc.goals; S.quitting = mc.quitting;
   S.notes = mc.notes.items; S.folders = mc.notes.folders;
-  S.people = mc.people; S.prospects = mc.prospects; S.invoices = mc.invoices || []; S.bills = mc.bills; S.ideas = mc.ideas; S.prompts = mc.prompts;
+  S.people = mc.people; S.prospects = mc.prospects; S.invoices = mc.invoices || []; S.bills = mc.bills; S.ideas = mc.ideas;
   S.focus = { sessions: mc.focusToday.sessions, minutes: mc.focusToday.minutes };
   S.focusWeek = mc.focusWeek; S.gym = mc.gym; S.momentum = mc.momentum;
   S.plan.returned = mc.returned; S.dailyDone = mc.dailyDone;
@@ -371,7 +370,6 @@ const ICONS = {
   theme: ['..#####..', '.####..#.', '#####...#', '#####...#', '#####...#', '#####...#', '#####...#', '.####..#.', '..#####..'],
   flag: ['#........', '#######..', '#######..', '#######..', '#######..', '#........', '#........', '#........', '#........'],
   skip: ['#....#...', '##...#...', '###..#...', '####.#...', '######...', '####.#...', '###..#...', '##...#...', '#....#...'],
-  face: ['.........', '..#...#..', '..#...#..', '.........', '.........', '.#.....#.', '..#####..', '.........', '.........'],
   dot: ['.........', '.........', '.........', '...###...', '...###...', '...###...', '.........', '.........', '.........']
 };
 const ICON_SVG = {};
@@ -381,7 +379,7 @@ for (const [n, rows] of Object.entries(ICONS)) {
 }
 const ico = (n, cls = '') => cls ? (ICON_SVG[n] || ICON_SVG.dot).replace('class="px"', `class="px ${cls}"`) : (ICON_SVG[n] || ICON_SVG.dot);
 
-/* big icon with faint unlit grid, for weather cards and the Jarvis face */
+/* big icon with faint unlit grid, for weather cards */
 function icoBig(n, size = 64, grid = false) {
   const rows = ICONS[n] || ICONS.dot; let s = '';
   rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') s += `<circle cx="${x + .5}" cy="${y + .5}" r=".44"/>`; else if (grid) s += `<circle cx="${x + .5}" cy="${y + .5}" r=".2" opacity=".18"/>`; }));
@@ -750,7 +748,7 @@ R.dock = () => {
   d.classList.toggle('hide', !show || !!$('#home.editing') && e.id === 'home');
   const act = e.id;
   const b = (id, icon, label) => `<button class="${act === id ? 'on' : ''}" data-a="tab" data-x="${id}" aria-label="${label}" aria-current="${act === id}">${ico(icon)}<span>${label}</span></button>`;
-  d.innerHTML = b('home', 'home', 'Home') + b('plan', planView() === 'line' ? 'line' : 'plan', 'Plan') + `<button class="qa" data-a="quickAdd" data-long="jarvis" aria-label="Quick add">${ico('plus')}</button>` + b('habits', 'habits', 'Habits') + b('apps', 'apps', 'Apps');
+  d.innerHTML = b('home', 'home', 'Home') + b('plan', planView() === 'line' ? 'line' : 'plan', 'Plan') + `<button class="qa" data-a="quickAdd" aria-label="Quick add">${ico('plus')}</button>` + b('habits', 'habits', 'Habits') + b('apps', 'apps', 'Apps');
 };
 A.tab = (el, id) => tab(id);
 A.back = () => back();
@@ -1087,8 +1085,8 @@ W.jar = {
 };
 const iconW = (name, icon, view, label) => ({ name, sizes: ['11'], tone: 'w', open: view, render() { return `<div class="wi c" style="gap:7px">${icoBig(icon, 26)}<div class="lb fg" style="font-size:8.5px">${label()}</div></div>`; } });
 W.ideas = { name: 'Ideas', sizes: ['11'], tone: 'w', open: 'ideas', render() {
-  const n = S.ideas.filter(i => !i.done).length, pw = S.prompts.filter(p => !p.sent).length;
-  return `<div class="wi c" style="gap:7px">${icoBig('ideas', 26)}<div class="lb fg" style="font-size:8.5px">${n} ${n === 1 ? 'IDEA' : 'IDEAS'}</div>${pw ? `<i class="wbd" aria-label="${pw} prompts waiting">${pw}</i>` : ''}</div>`;
+  const n = S.ideas.filter(i => !i.done).length;
+  return `<div class="wi c" style="gap:7px">${icoBig('ideas', 26)}<div class="lb fg" style="font-size:8.5px">${n} ${n === 1 ? 'IDEA' : 'IDEAS'}</div></div>`;
 } };
 W.skills = iconW('Skills', 'skills', 'skills', () => 'Skills');
 W.watchless = iconW('Watchless', 'eyeoff', 'watchless', () => 'Watchless');
@@ -1111,21 +1109,6 @@ W.why.has = () => MC.why.length > 0;
 W.goals.has = (inst, sp) => S.goals.some(g => inSp(g, sp) && g.status !== 'reached');
 W.people.has = () => S.people.length > 0;
 W.pipeline.has = () => S.prospects.length > 0;
-/* Jarvis face: a glyph matrix of dots, eyes blink */
-const FACE = ['...............', '...............', '...##.....##...', '...##.....##...', '...............', '...............', '...............', '.....#...#.....', '......###......', '...............', '...............'];
-function faceSVG(size, mood) {
-  const rows = mood === 'talk' ? FACE.map((r, y) => y === 7 ? '....#.....#....' : y === 8 ? '.....#####.....' : r) : FACE;
-  let s = ''; rows.forEach((r, y) => [...r].forEach((c, x) => { s += `<circle class="${c === '#' ? 'fe' + (y < 4 ? ' eye' : '') : 'fo'}" cx="${x + .5}" cy="${y + .5}" r="${c === '#' ? .44 : .22}"/>`; }));
-  return `<svg class="face" viewBox="0 0 15 11" width="${size}" aria-hidden="true">${s}</svg>`;
-}
-W.jarvis = {
-  name: 'Jarvis', sizes: ['22', '21'], tone: 'k', open: 'jarvis',
-  render(sz) {
-    if (sz === '21') return `<div class="wi" style="flex-direction:row;align-items:center;gap:12px">${faceSVG(70)}<div>${lb('Jarvis', 'fg')}${lb(S.cc.dnd ? 'Holding messages' : 'Ask anything')}</div></div>`;
-    return `<div class="wi" style="gap:8px">${lbRow('Jarvis', S.cc.dnd ? 'DND' : 'Ready')}<div style="flex:1;display:grid;place-items:center">${faceSVG(120)}</div>${lb(S.cc.dnd ? 'Holding your messages' : 'Ask anything')}</div>`;
-  }
-};
-
 /* ---- 41-home.js ---- */
 /* =====================================================================
    Home: three widget pages (spaces), grid layout engine (CSS grid dense
@@ -1137,11 +1120,11 @@ const wi = (type, size, o = {}) => ({ id: 'w' + (++WID), type, size, ...o });
 S.layout = {
   personal: [wi('clock', '22'), wi('weather', '12'), wi('focus', '11'), wi('quit', '11'), wi('day', '41'), wi('next', '41'),
     wi('plan', '22'), wi('habits', '22'), wi('chain', '21'), wi('routine', '21'), wi('measure', '11'), wi('debt', '11'),
-    wi('bills', '21'), wi('health', '21'), wi('jarvis', '21')],
+    wi('bills', '21'), wi('health', '21')],
   work: [wi('analog', '22', { tone: 'k' }), wi('calendar', '21'), wi('weather', '11', { tone: 'w' }), wi('search', '11', { tone: 'k' }), wi('day', '41'),
     wi('plan', '22', { tone: 'w' }), wi('habits', '22', { tone: 'k' }), wi('next', '41', { tone: 'k' }), wi('routine', '21'), wi('jar', '21'),
     wi('focusweek', '41'), wi('goals', '22'), wi('notes', '22', { tone: 'k' })],
-  all: [wi('clock', '22', { tone: 'w' }), wi('jar', '21'), wi('bills', '21'), wi('plan', '42'), wi('people', '22'), wi('jarvis', '22'),
+  all: [wi('clock', '22', { tone: 'w' }), wi('jar', '21'), wi('bills', '21'), wi('plan', '42'), wi('people', '22'),
     wi('focusweek', '41'), wi('pipeline', '21'), wi('why', '21', { tone: 'w' }), wi('ideas', '11'), wi('gym', '11', { tone: 'k' }), wi('notes', '21', { tone: 'k' })]
 };
 const PAGES = ['all', 'personal', 'work'];
@@ -1284,7 +1267,6 @@ function enterEdit() { if (EDIT) return; EDIT = true; $('#home').classList.add('
 A.editDone = () => { EDIT = false; $('#home').classList.remove('editing'); R.dock(); saveLayout(); };
 addRec({
   long(st) {
-    if (st.target.closest('.dock .qa')) return { end() { open('jarvis'); } };
     if (top_().id !== 'home' || CC.open || $('.sheet.on')) return null;
     if (!st.target.closest('#home') || st.target.closest('.editbar,.htop')) return null;
     const tile = st.target.closest('.w');
@@ -1383,10 +1365,9 @@ const CC = { open: false, y: 0 };
 function ccToggles() {
   const P = S.pomo.phase !== 'idle';
   return [
-    { id: 'jarvis', icon: 'face', label: 'Jarvis mode', sub: S.cc.jarvis ? 'On' : 'Off', on: S.cc.jarvis },
     { id: 'focus', icon: 'zone', label: 'Focus', sub: P ? pomoText() + ' left' : S.pomo.focusMin + ' min block', on: P, live: P },
     { id: 'sync', icon: 'sync', label: 'Sync', sub: S.sync.state === 'saving' ? 'Saving' : S.sync.label.replace('Synced ', ''), on: S.cc.sync, live: S.sync.state === 'saving' },
-    { id: 'dnd', icon: 'moon', label: 'Do not disturb', sub: S.cc.dnd ? 'Holding Jarvis' : 'Off', on: S.cc.dnd },
+    { id: 'dnd', icon: 'moon', label: 'Do not disturb', sub: S.cc.dnd ? 'On' : 'Off', on: S.cc.dnd },
     { id: 'hevy', icon: 'dumbbell', label: 'Hevy sync', sub: S.hevyBusy ? 'Syncing' : S.gym.lastSync.replace('Synced from Hevy ', '').replace('Not synced from Hevy on this device', 'Not yet'), on: S.hevyBusy },
     { id: 'theme', icon: 'theme', label: 'Dark mode', sub: S.theme === 'dark' ? 'On' : 'Off', on: S.theme === 'dark' },
     { id: 'review', icon: 'sunrise', label: 'Daily review', sub: S.dailyDone ? 'Done today' : 'Yesterday', on: false },
@@ -1442,7 +1423,6 @@ addRec({
 });
 A.ccDial = () => { ccClose(); open('today'); };
 A.cc = (el, id) => {
-  if (id === 'jarvis') { S.cc.jarvis = !S.cc.jarvis; APP.classList.toggle('hud', S.cc.jarvis); toast(S.cc.jarvis ? 'Jarvis mode is a look on this screen only for now' : 'Jarvis mode off'); }
   if (id === 'focus') { if (S.pomo.phase === 'idle') startFocus({}); else stopFocus(true); }
   if (id === 'sync') { B.refresh(); toast(S.sync.label || 'Sync runs by itself'); }
   if (id === 'dnd') { S.cc.dnd = !S.cc.dnd; toast(S.cc.dnd ? 'Do not disturb is not wired to anything yet' : 'Do not disturb off'); }
@@ -1475,7 +1455,6 @@ function tick() {
   const on = e => { const v = e.closest('.view'); if (v && !v.classList.contains('on')) return false; const h = e.closest('.hp'); return !h || h.dataset.page === PAGES[S.page]; };
   const live = sel => $$(sel).filter(on);
   const d = NOW(), l = leftStr(), s = d.getSeconds();
-  if (s % 4 === 0) live('.face').forEach(f => { f.classList.add('bl'); setTimeout(() => f.classList.remove('bl'), 400); }); /* a blink every 4 s, not an endless animation */
   live('.dm.lvh').forEach(e => dmLive(e, l.slice(0, 2)));
   live('.dm.lvm').forEach(e => dmLive(e, l.slice(3)));
   live('svg[data-live="sec"]').forEach(svg => { const n = +svg.dataset.n, on = Math.round(s * n / 60); $$('.dt', svg).forEach((c, i) => c.classList.toggle('on', i < on)); });
@@ -1772,7 +1751,6 @@ A.qaGo = () => {
   if (q.type === 'expense') { toast('Expenses are logged in Compass. Nothing was saved here.'); return; }
   q.text = ''; closeSheet('qa'); refresh();
 };
-A.jarvis = () => open('jarvis');
 
 /* ---- 51-today-plan.js ---- */
 /* =====================================================================
@@ -2462,7 +2440,7 @@ A.brkLen = (el, m) => B.pomo().setBreakMin(+m);
 
 /* ---- 54-sections.js ---- */
 /* =====================================================================
-   Calendar, Notes (+ editor), Ideas / Prompts, People (personal and
+   Calendar, Notes (+ editor), Ideas, People (personal and
    business pipeline), Bills, Weather
    ===================================================================== */
 
@@ -2641,30 +2619,23 @@ A.noteTask = (el, id) => { const n = S.notes.find(x => x.id === id); const tid =
 A.noteMove = (el, x) => { const [id, f] = x.split(':'); B.store().moveNote(id, f); closeSheet('notemenu'); afterUpdate(() => renderTop(top_())); toast('Moved to ' + S.folders.find(z => z.id === f).name); };
 A.noteDel = (el, id) => { B.store().deleteNote(id); closeSheet('notemenu'); back(); undoable('Note deleted', () => B.store().undoDelete()); };
 
-/* ---------------- IDEAS / PROMPTS ---------------- */
+/* ---------------- IDEAS ---------------- */
 V.ideas = {
-  title: () => S.ui.iface === 'prompts' ? 'Prompts' : 'Ideas', lazy: true,
+  title: 'Ideas', lazy: true,
   action: () => `<button class="kb ink" data-a="ideaAdd" aria-label="Add">${ico('plus')}</button>`,
   render() {
-    const f = S.ui.iface || 'ideas';
-    const seg = `<div class="seg" style="margin-bottom:12px"><button class="${f === 'ideas' ? 'on' : ''}" data-a="iface" data-x="ideas">Ideas <span class="n">${S.ideas.length}</span></button><button class="${f === 'prompts' ? 'on' : ''}" data-a="iface" data-x="prompts">Prompts <span class="n">${S.prompts.filter(p => !p.sent).length}</span></button></div>`;
-    if (f === 'ideas') return seg + (S.ideas.length ? `<div class="g2">${S.ideas.map((x, i) => `<div class="cd idea ${i % 3 === 0 ? 'k' : ''}" role="button" tabindex="0" data-a="ideaOpen" data-x="${esc(x.id)}">${lb(x.done ? 'Done' : x.kind)}<div class="wt up" style="font-size:13px;margin:10px 0 6px;color:var(--fg);font-weight:700">${esc(x.title)}</div>${x.body ? `<div class="idprev">${esc(x.body)}</div>` : ''}<button class="lb" data-a="ideaDone" data-x="${i}" style="color:var(--fd);margin-top:10px">${x.done ? 'Reopen' : 'Mark done'}</button></div>`).join('')}</div>` : '<div class="empty">No ideas yet. Tap + to write one down.</div>');
-    const waiting = S.prompts.filter(p => !p.sent);
-    return seg + `<div class="cd k"><div class="hstack"><div class="grow">${lb('Claude window')}<div class="wt" style="margin-top:6px;color:var(--fg)">${waiting.length} waiting, oldest first.</div></div>${dm(waiting.length, 4)}</div></div>
-    <div class="hstack" style="margin-bottom:10px"><input class="fld" id="pq" placeholder="Write a prompt" data-enter="promptAdd"><button class="key" data-a="promptAdd">Add</button></div>
-    <div class="cd tight rows">${S.prompts.map(p => `<div class="row" style="align-items:flex-start;padding:14px 0"><div class="grow" data-a="promptOpen" data-x="${esc(p.id)}"><div class="rt">${esc(p.text)}</div><div class="rs"><span>${p.kind}</span><span>${esc(p.project)}</span><span>${p.age}</span>${p.sent ? '<span>Sent</span>' : ''}</div></div>${p.sent ? '' : `<button class="key xs" data-a="promptSend" data-x="${p.id}">${ico('copy')} Copy</button>`}</div>`).join('')}</div>`;
+    return (S.ideas.length ? `<div class="g2">${S.ideas.map((x, i) => `<div class="cd idea ${i % 3 === 0 ? 'k' : ''}" role="button" tabindex="0" data-a="ideaOpen" data-x="${esc(x.id)}">${lb(x.done ? 'Done' : x.kind)}<div class="wt up" style="font-size:13px;margin:10px 0 6px;color:var(--fg);font-weight:700">${esc(x.title)}</div>${x.body ? `<div class="idprev">${esc(x.body)}</div>` : ''}<button class="lb" data-a="ideaDone" data-x="${i}" style="color:var(--fd);margin-top:10px">${x.done ? 'Reopen' : 'Mark done'}</button></div>`).join('')}</div>` : '<div class="empty">No ideas yet. Tap + to write one down.</div>');
   }
 };
-A.iface = (el, x) => { S.ui.iface = x; const e = top_(); renderTop(e); renderBody(e, false); };
 A.ideaDone = (el, i) => { const x = S.ideas[+i]; B.store().updateIdeaCard(x.id, { done: !x.done }); };
-/* ---------------- idea and prompt sheets: rise from the bottom, edit in place, save by themselves ---------------- */
+/* ---------------- idea sheet: rises from the bottom, edits in place, saves by itself ---------------- */
 const fmtDay = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const growTa = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
-/* One saver for both: edits go to the store 600 ms after the last key and again when the sheet closes, so closing mid-typing loses nothing. */
+/* One saver: edits go to the store 600 ms after the last key and again when the sheet closes, so closing mid-typing loses nothing. */
 function noteSheet(key, st, o) {
   S.ui[key] = st; st.t = 0;
   const flush = () => { clearTimeout(st.t); if (S.ui[key] === st) o.save(st); };
-  sheet(key === 'ideaSt' ? 'idea' : 'prompt', {
+  sheet('idea', {
     cls: 'hsheet', live: false, title: o.title, focus: o.focus, onClose: () => { flush(); if (S.ui[key] === st) S.ui[key] = null; },
     body: () => o.body(st),
     after(el) {
@@ -2697,32 +2668,15 @@ function openIdeaSheet(id) {
   });
 }
 A.ideaOpen = (el, id) => openIdeaSheet(id);
-A.ideaAdd = () => { if (S.ui.iface === 'prompts') { $('#pq') && $('#pq').focus(); return; } openIdeaSheet(null); };
+A.ideaAdd = () => { openIdeaSheet(null); };
 A.ideaTgl = () => { const st = S.ui.ideaSt; if (!st || !st.id) return; st.flush(); st.done = !st.done; B.store().updateIdeaCard(st.id, { done: st.done }); $('#idtgl').textContent = st.done ? 'Reopen' : 'Mark done'; };
 A.ideaTask = () => {
-  const st = S.ui.ideaSt || S.ui.promptSt; if (!st) return; st.flush();
+  const st = S.ui.ideaSt; if (!st) return; st.flush();
   const t = (st.title || st.body || '').trim().split('\n')[0].slice(0, 120); if (!t) { toast('Write something first'); return; }
   const tid = B.store().addTask({ title: t, source: 'mc', estimateMin: 0, space: wsp(), list: 'backlog', category: 'quick' });
   toast('On the to-do list', { act: 'seeTask', x: tid, actLabel: 'See it' });
 };
 A.ideaDel = () => { const st = S.ui.ideaSt; if (!st || !st.id) return; const id = st.id; S.ui.ideaSt = null; clearTimeout(st.t); closeSheet('idea'); B.store().deleteIdeaCard(id); undoable('Idea deleted', () => B.store().undoDelete()); };
-function openPromptSheet(id) {
-  const x = S.prompts.find(p => p.id === id); if (!x) return;
-  const st = { id, body: x.text, sent: x.sent, saved: { body: x.text.trim() } };
-  noteSheet('promptSt', st, {
-    title: 'Prompt',
-    save(st) { const body = st.body.trim(); if (!body || body === st.saved.body) return; B.store().updatePrompt(st.id, { text: body }); st.saved = { body }; },
-    body: st => `<div class="lb" style="margin:-4px 2px 10px">${esc(x.kind)}, ${esc(x.project)}</div><textarea class="fld idbody" aria-label="Prompt text">${esc(st.body)}</textarea>
-      <div class="lb" style="margin:10px 4px 0">Written ${fmtDay(x.createdAt)}, changed ${fmtDay(x.updatedAt)}</div>
-      <div class="g2" style="margin-top:14px"><button class="key" id="pmsent" data-a="promptSentTgl">${st.sent ? 'Put back' : 'Copy and mark sent'}</button><button class="key t" data-a="ideaTask">Make it a task</button></div>
-      <button class="key t wide" style="color:var(--alert);margin-top:10px" data-a="promptDel">${ico('trash')} Delete</button>`
-  });
-}
-A.promptOpen = (el, id) => openPromptSheet(id);
-A.promptSentTgl = () => { const st = S.ui.promptSt; if (!st) return; st.flush(); st.sent = !st.sent; B.store().setPromptSent(st.id, st.sent); if (st.sent) { try { navigator.clipboard && navigator.clipboard.writeText(st.body); } catch (e) { } toast('Copied. Marked sent.'); } $('#pmsent').textContent = st.sent ? 'Put back' : 'Copy and mark sent'; };
-A.promptDel = () => { const st = S.ui.promptSt; if (!st) return; const id = st.id; S.ui.promptSt = null; clearTimeout(st.t); closeSheet('prompt'); B.store().deletePrompt(id); undoable('Prompt deleted', () => B.store().undoDelete()); };
-A.promptAdd = () => { const v = $('#pq').value.trim(); if (!v) return; B.store().addPrompt({ project: 'General', session: 'General', kind: 'Idea', text: v }); };
-A.promptSend = (el, id) => { const p = S.prompts.find(x => x.id === id); B.store().setPromptSent(id, true); try { navigator.clipboard && navigator.clipboard.writeText(p.text); } catch (e) { } toast('Copied. Marked sent.'); };
 
 /* ---------------- PEOPLE ---------------- */
 const TIERS = [['core', 'Inner circle'], ['close', 'Close'], ['friends', 'Friends'], ['business', 'Business'], ['wider', 'Wider'], ['distant', 'Distant']];
@@ -2885,7 +2839,7 @@ V.weather = {
 
 /* ---- 55-more.js ---- */
 /* =====================================================================
-   Jar world (Jar, Health, Gym, Longevity, Why), Jarvis, Apps drawer,
+   Jar world (Jar, Health, Gym, Longevity, Why), Apps drawer,
    Settings, Skills, Watchless, embedded app host, Daily review
    ===================================================================== */
 const jarNav = cur => cur === 'jar' ? `<div class="jarlinks">${[['health', 'Health'], ['gym', 'Gym'], ['longevity', 'Longevity'], ['why', 'The wall']].map(([id, l]) => `<button class="chip" data-a="jarGo" data-x="${id}">${l}</button>`).join('')}</div><button class="key t wide jarvid" data-a="jarVideos">${ico('play')} Videos</button>` : `<div class="chips" style="margin-bottom:12px">${[['jar', 'Jar'], ['health', 'Health'], ['gym', 'Gym'], ['longevity', 'Longevity'], ['why', 'The wall']].map(([id, l]) => `<button class="chip ${cur === id ? 'on' : ''}" data-a="jarGo" data-x="${id}">${l}</button>`).join('')}</div>`;
@@ -2980,123 +2934,11 @@ V.why = {
   }
 };
 
-/* ---------------- JARVIS: the prototype's face and thread, driven by the real assistant ---------------- */
-/* The conversation, the model calls, the actions and their undo all live in the app's own assistant
-   (assistantcore.tsx). This view only draws what B.assistant hands it, and never re-renders its own
-   input: the thread repaints in place, so the keyboard stays up while a reply streams in. */
-function jvFace() {
-  let s = '';
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) s += `<circle class="fo" cx="${x + .5}" cy="${y + .5}" r=".22"/>`;
-  [[3, 2], [4, 2], [3, 3], [4, 3], [10, 2], [11, 2], [10, 3], [11, 3]].forEach(([x, y]) => { s += `<circle class="fe eye" cx="${x + .5}" cy="${y + .5}" r=".44"/>`; });
-  s += '<g class="m0">' + [[5, 7], [9, 7], [6, 8], [7, 8], [8, 8]].map(([x, y]) => `<circle class="fe" cx="${x + .5}" cy="${y + .5}" r=".44"/>`).join('') + '</g>';
-  s += '<g class="m1">' + [[4, 7], [10, 7], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8]].map(([x, y]) => `<circle class="fe" cx="${x + .5}" cy="${y + .5}" r=".44"/>`).join('') + '</g>';
-  return `<svg class="face" viewBox="0 0 15 11" aria-hidden="true">${s}</svg>`;
-}
-const JV_LABEL = { today: 'Today', backlog: 'The list', habits: 'Habits', calendar: 'Calendar', goals: 'Goals', focus: 'Focus', stale: 'Waiting longest', weather: 'Weather', planned: 'Planned', projects: 'Projects', routines: 'Routines', notes: 'Notes', people: 'People', ideas: 'Ideas', bills: 'Bills', gym: 'Gym', prompts: 'Prompts', business: 'Pipeline' };
-const JV_STATIC = ['Plan my evening', 'What is overdue?', 'Start a focus block'];
-const jvRow = (text, right, a, x) => `<button class="row" style="width:100%" ${a ? `data-a="${a}" data-x="${esc(x || '')}"` : ''}><span class="grow rt one">${esc(text)}</span>${right ? `<span class="lb">${esc(right)}</span>` : ''}</button>`;
-function jvRows(kind) {
-  const cut = (a, n) => a.slice(0, n), t0 = isoOff(0);
-  const open_ = S.tasks.filter(t => !t.done);
-  switch (kind) {
-    case 'today': return cut(open_.filter(t => t.list === 'today' && t.day === 0), 6).map(t => jvRow(t.title, t.slot || (t.est ? fmtMin(t.est) : ''), 'seeTask', t.id));
-    case 'planned': return cut(open_.filter(t => t.list === 'today' && t.day > 0).sort((a, b) => a.day - b.day), 6).map(t => jvRow(t.title, dayShort(t.day), 'seeTask', t.id));
-    case 'backlog': return cut(open_.filter(t => t.list === 'backlog').sort((a, b) => b.ageDays - a.ageDays), 6).map(t => jvRow(t.title, t.ageDays + 'D', 'seeTask', t.id));
-    case 'stale': return cut(open_.filter(t => t.ageDays >= 14).sort((a, b) => b.ageDays - a.ageDays), 6).map(t => jvRow(t.title, t.ageDays + 'D', 'seeTask', t.id));
-    case 'habits': return cut(S.habits.filter(h => h.due && h.kind !== 'break'), 7).map(h => jvRow(h.name, habitKept(h) ? 'Done' : h.streak + 'D', 'jvTab', 'habits'));
-    case 'routines': return cut(S.routines, 7).map(r => jvRow(r.title, routineDone(r) + '/' + r.steps.length, 'jvTab', 'habits'));
-    case 'goals': return cut(S.goals.filter(g => g.status !== 'reached'), 6).map(g => jvRow(g.name, Math.round(goalPct(g) * 100) + '%', 'jvOpen', 'goals'));
-    case 'calendar': return cut(MC.calendar.filter(e => e.day >= t0), 6).map(e => jvRow(e.title, (e.day === t0 ? '' : shortDayIso(e.day) + ' ') + (e.allDay ? 'All day' : e.start), 'jvOpen', 'calendar'));
-    case 'focus': return [jvRow(fmtMin(focusMinToday()) + ' focused today', S.focus.sessions.length + ' blocks', 'jvOpen', 'focus'), jvRow('Last 7 days', fmtMinL(Math.round(S.focusWeek.reduce((a, d) => a + d.h, 0) * 60)), 'jvOpen', 'focus')];
-    case 'weather': return MC.weather ? [jvRow(MC.weather.now + ' degrees, ' + MC.weather.sky, 'H ' + MC.weather.high + ' L ' + MC.weather.low, 'jvOpen', 'weather')] : [];
-    case 'projects': return cut(MC.projects, 7).map(p => jvRow(p.name, p.open + ' open', 'jvProj', p.id));
-    case 'notes': return cut(S.notes.filter(n => !n.done), 5).map(n => jvRow(n.title || 'Untitled', n.ago, 'seeNote', n.id));
-    case 'people': return cut(overdue(), 6).map(p => jvRow(p.name, (p.lastDays - p.cadenceDays) + 'D late', 'jvOpen', 'people'));
-    case 'ideas': return cut(S.ideas, 5).map(i => jvRow(i.title, i.done ? 'Done' : '', 'jvOpen', 'ideas'));
-    case 'prompts': return cut(S.prompts.filter(p => !p.sent), 5).map(p => jvRow(p.text, p.kind, 'jvOpen', 'ideas'));
-    case 'business': return cut(inPlay(), 6).map(p => jvRow(p.name, p.stage, 'jvOpen', 'people'));
-    case 'bills': return S.bills ? cut(S.bills.items, 6).map(i => jvRow(i.name, kc(i.amount) + ' KC', 'jvOpen', 'bills')) : [];
-    case 'gym': return [jvRow('Sessions this week', S.gym.target ? S.gym.week + '/' + S.gym.target : String(S.gym.week), 'jvOpen', 'gym')];
-  }
-  return [];
-}
-const shortDayIso = iso => { const d = new Date(iso + 'T12:00:00'); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
-function jvCard(kind) {
-  if (!JV_LABEL[kind]) return '';
-  const rows = jvRows(kind);
-  return `<div class="jvcard">${lb(JV_LABEL[kind])}<div class="rows">${rows.join('') || '<div class="empty" style="padding:12px 0">Nothing here.</div>'}</div></div>`;
-}
-const jvDone = (d, ti, di) => `<div class="did ${d.ok ? '' : 'no'} ${d.undone ? 'undone' : ''}"><span class="lb">${ico(d.ok ? 'check' : 'close')}<span>${esc(d.text)}${d.undone ? ', reverted' : ''}</span></span>${d.needsActual && !d.undone ? `<button class="key xs t" data-a="jvLog" data-x="${esc(d.needsActual.taskId)}">How long?</button>` : ''}${d.ok && !d.undone && d.at && d.at.key && task(d.at.key) ? `<button class="key xs t" data-a="jvGo" data-x="${ti}:${di}">Open</button>` : ''}${d.undo && !d.undone ? `<button class="key xs t" data-a="jvUndo" data-x="${ti}:${di}">${ico('undo')} Undo</button>` : ''}</div>`;
-function jvThread(st) {
-  const out = st.turns.map((t, ti) => {
-    if (t.who === 'you') return `<div class="msg you">${esc(t.text)}</div>`;
-    const cards = (t.reply && t.reply.show ? [...new Set(t.reply.show.map(c => c.kind))] : []).slice(0, 3).map(jvCard).join('');
-    const done = (t.done || []).map((d, di) => jvDone(d, ti, di)).join('');
-    return `<div class="msg it">${esc(t.text)}${done}${cards}</div>`;
-  });
-  if (st.busy) out.push(st.live ? `<div class="msg it" id="jvlive">${esc(st.live)}</div>` : `<div class="msg it" id="jvlive"><span class="blink3"><i></i><i></i><i></i></span></div>`);
-  if (st.err) out.push(`<div class="msg it err">${esc(st.err)}${st.errHint ? `<div class="lb" style="margin-top:8px">${esc(st.errHint)}</div>` : ''}${/Settings/.test(st.errHint || '') ? `<button class="key sm" style="margin-top:10px" data-a="openClassic" data-x="settings">${ico('gear')} Open Settings</button>` : ''}</div>`);
-  if (!out.length) out.push(`<div class="msg it">Ask anything. I can add and move tasks, tick habits, log amounts, write notes and start a focus block.</div>`);
-  return out.join('');
-}
-function jvChips(st) {
-  const last = st.turns[st.turns.length - 1], next = last && last.who === 'it' && last.reply && last.reply.next ? last.reply.next.slice(0, 3) : [];
-  const items = [...next.map(x => [x, x]), ...B.assistant.skills.map(k => [k.label, k.ask]), ...JV_STATIC.map(x => [x, x])];
-  return items.map(([l, ask], i) => `<button class="chip" data-a="jvAsk" data-x="${i}" data-q="${esc(ask)}" data-l="${esc(l)}">${esc(l)}</button>`).join('');
-}
-let jvSig = '';
-function jvPaint(e, force) {
-  if (!e.el.isConnected) { e.jvOff && e.jvOff(); return; }
-  const st = B.assistant.state(), face = $('#jvface', e.el); if (!face) return;
-  const typing = !!($('#jvq', e.el) || {}).value, mic = B.assistant.mic.state() !== 'idle';
-  if (st.turns.length > (e.jvN || 0) && st.turns[st.turns.length - 1].who === 'it') { e.jvTalk = Date.now() + 1800; setTimeout(() => jvPaint(e), 1900); }
-  e.jvN = st.turns.length;
-  const mode = st.busy && st.live ? 'talk' : st.busy ? 'think' : Date.now() < (e.jvTalk || 0) ? 'talk' : (typing || mic) ? 'listen' : 'idle';
-  face.className = 'jface ' + mode + (st.err ? ' err' : '');
-  $('#jvstat', e.el).innerHTML = { idle: 'Standing by', listen: mic ? 'Listening' : 'Reading', think: 'Thinking', talk: 'Speaking' }[mode] + (mode === 'think' || mode === 'listen' ? ' <span class="blink3"><i></i><i></i><i></i></span>' : '');
-  const sig = st.turns.length + '|' + st.busy + '|' + (st.busy && st.live ? 1 : 0) + '|' + st.err + '|' + st.turns.map(t => (t.done || []).map(d => d.undone ? 1 : 0).join('')).join(',');
-  const th = $('#jvthread', e.el), sc = $('.vsc', e.el), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140;
-  if (force || sig !== jvSig + e.id) { th.innerHTML = jvThread(st); $('#jvchips', e.el).innerHTML = jvChips(st); jvSig = sig + e.id; hydrate(th); }
-  else { const lv = $('#jvlive', e.el); if (lv && st.live) lv.textContent = st.live; }
-  $('#jvmic', e.el).classList.toggle('red', mic);
-  $('#jvmic', e.el).innerHTML = mic ? '<span class="wave"><i></i><i></i><i></i><i></i></span>' : ico('mic');
-  const send = $('#jvsend', e.el); send.disabled = st.busy;
-  if (near || st.busy) sc.scrollTop = sc.scrollHeight;
-}
-V.jarvis = {
-  title: 'Jarvis', live: false, noSwipeClose: true,
-  render() {
-    return `<div class="jface idle" id="jvface">${jvFace()}<div class="lb" id="jvstat"></div></div>
-    <div class="thread" id="jvthread"></div>
-    <div class="chips" id="jvchips"></div>
-    <div class="hstack jask"><input class="fld" id="jvq" placeholder="Speak or type to Jarvis" enterkeyhint="send" autocomplete="off" data-enter="jvSend"><button class="kb" id="jvmic" data-a="jvMic" aria-label="Dictate"></button><button class="kb red" id="jvsend" data-a="jvSend" aria-label="Send">${ico('send')}</button></div>`;
-  },
-  after(el, a, fresh, e) {
-    if (!e || e.jvOff) return;
-    jvSig = '';
-    const go = () => { jvPaint(e); if (B.assistant.mic.state() === 'idle') micSay(); }, off1 = B.assistant.subscribe(go), off2 = B.assistant.mic.subscribe(go);
-    e.jvOff = () => { off1(); off2(); }; e.onclose = e.jvOff;
-    const q = $('#jvq', el); q.addEventListener('input', go);
-    jvPaint(e, true);
-    const sc = $('.vsc', el); sc.scrollTop = sc.scrollHeight;
-  }
-};
-A.jvSend = () => { const e = top_(), q = $('#jvq', e.el), v = (q.value || '').trim(), st = B.assistant.state(); if (!v || st.busy) return; q.value = ''; B.assistant.send(v); jvPaint(e); };
-A.jvAsk = (el) => { const st = B.assistant.state(); if (st.busy) return; B.assistant.send(el.dataset.q, el.dataset.l !== el.dataset.q ? el.dataset.l : undefined); };
-const MIC_WHY = { 'not-allowed': 'Microphone is blocked. Allow it for this site in Settings, then try again.', 'service-not-allowed': 'This browser will not dictate here. Add a Groq key in Settings, or open the app in Safari.', 'audio-capture': 'No microphone found.', network: 'Dictation needs a connection.', 'language-not-supported': 'Dictation does not support this language here.' };
-function micSay() { const c = B.assistant.mic.error(); if (c) toast(MIC_WHY[c] || (c.startsWith('stt-') ? 'Transcription failed (' + c.slice(4) + ')' : 'Dictation stopped: ' + c)); }
-A.jvMic = () => { const e = top_(), q = $('#jvq', e.el); if (!B.assistant.mic.available()) { toast('Dictation needs a Groq key or a browser that can listen'); return; } B.assistant.mic.toggle(q.value, t => { q.value = t; jvPaint(e); }); setTimeout(micSay, 700); };
-A.jvUndo = (el, x) => { const [ti, di] = x.split(':'); B.assistant.undo(+ti, +di); };
-A.jvLog = (el, id) => { const t = task(id); if (t) howLong(t); };
-A.jvGo = (el, x) => { const [ti, di] = x.split(':'), d = B.assistant.state().turns[+ti].done[+di]; if (d && d.at && d.at.key && task(d.at.key)) jumpTo(d.at.key); };
-A.jvTab = (el, id) => tab(id);
-A.jvProj = (el, id) => { S.ui.planProj = id; S.ui.planSeg = 'todo'; tab('plan'); };
-A.jvOpen = (el, id) => { if (id === 'goals') { S.ui.hSeg = 'goals'; tab('habits'); } else open(id, id === 'people' ? { mode: 'personal' } : {}); };
 /* ---------------- APPS DRAWER (root tab) ---------------- */
-const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Revolut'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['jarvis', 'face', 'Jarvis'], ['skills', 'skills', 'Skills'], ['watchless', 'eyeoff', 'Watchless'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
+const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Revolut'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['watchless', 'eyeoff', 'Watchless'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
 V.apps = {
   title: 'Apps', render() {
-    const badge = { people: overdue().length, bills: billsOverdue().length, ideas: S.prompts.filter(p => !p.sent).length };
+    const badge = { people: overdue().length, bills: billsOverdue().length };
     return `<div class="drawer">${DRAWER.map(([id, ic, l], i) => `<button class="dapp ${i % 2 === 1 ? 'k' : ''} ${id === 'bills' && badge.bills ? 'r' : ''}" data-a="drawerOpen" data-x="${id}">${icoBig(ic, 30)}<span class="dl">${l}</span>${badge[id] ? `<i class="bd">${badge[id]}</i>` : ''}</button>`).join('')}</div>`;
   }
 };
@@ -3253,7 +3095,7 @@ return {
   /* Back from behind a classic page: the screen may have changed size while it was hidden. */
   shown() { measureCell(); refresh(); const st = history.state; if (st && st.nv) onPop({ state: st }); },
   go(id, args) { if (!V[id] || id === 'home') return; if (ROOTS.includes(id)) tab(id); else if (top_().id !== id) open(id, args || {}); },
-  update(mc) { loadMC(mc); HOST.dataset.theme = mc.theme; refresh(); requestAnimationFrame(() => { AFTER.splice(0).forEach(fn => fn()); const e = STACK.find(x => x.id === 'jarvis'); if (e) jvPaint(e, true); }); },
+  update(mc) { loadMC(mc); HOST.dataset.theme = mc.theme; refresh(); requestAnimationFrame(() => { AFTER.splice(0).forEach(fn => fn()); }); },
   unmount() {
     dead = true;
     TM.forEach(id => window.clearTimeout(id)); IV.forEach(id => window.clearInterval(id)); RAF.forEach(id => window.cancelAnimationFrame(id));

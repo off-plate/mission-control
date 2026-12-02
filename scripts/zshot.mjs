@@ -61,7 +61,7 @@ await page.evaluate(() => {
   localStorage.setItem('mc-view', 'personal'); localStorage.setItem('mc-space', 'personal')
   localStorage.removeItem('mc-pomodoro')
 })
-await page.goto(`${URL}#/today`); await page.reload(); await page.waitForTimeout(900)
+await page.goto(`${URL}#/plan`); await page.reload(); await page.waitForTimeout(900)
 await page.evaluate(([K, s]) => {
   const cur = JSON.parse(localStorage.getItem(K))
   cur.tasks = s.tasks

@@ -23,16 +23,17 @@
    Where he is looking (pan and zoom) and whether the list is open are per
    device and never synced: the phone and the ultrawide do not want the same
    view of the same board. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, useContext } from 'react'
 import { useStore } from './store'
+import { InPane } from './companion/inpane'
 import type { IdeaCard } from './types'
 import { IDEA_H, IDEA_W } from './store/ideaboard'
 import { IDEA_COLORS, ideaBg, MicButton, useFieldDictation } from './ideasdock'
 import * as Icon from './icons'
-import { IdeasSwitch } from './ideasswitch'
 
 type View = { x: number; y: number; z: number }
 const VIEW_KEY = 'mc-ideaboard-view'
+const PANE_VIEW_KEY = 'mc-ideaboard-view-pane2' // the pane keeps its own pan and zoom, so it never moves the full board
 const LIST_KEY = 'mc-ideaboard-list'
 const Z_MIN = 0.3
 const Z_MAX = 2
@@ -42,9 +43,9 @@ const HOME: View = { x: 64, y: 112, z: 1 }
  *  is the middle of the part of the board he can actually see. */
 const LIST_W = 272
 
-function readView(): View | null {
+function readView(key = VIEW_KEY): View | null {
   try {
-    const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as View | null
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as View | null
     return v && typeof v.x === 'number' && typeof v.y === 'number' && typeof v.z === 'number' ? { x: v.x, y: v.y, z: clampZ(v.z) } : null
   } catch { return null }
 }
@@ -72,7 +73,8 @@ const dayLabel = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day:
 export function IdeasPage() {
   const { ideaBoard, addIdeaCard, updateIdeaCard, deleteIdeaCard } = useStore()
   const boardRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<View>(() => readView() ?? HOME)
+  const inPane = useContext(InPane)
+  const [view, setView] = useState<View>(() => readView(inPane ? PANE_VIEW_KEY : VIEW_KEY) ?? HOME)
   const viewRef = useRef(view)
   viewRef.current = view
   const [panning, setPanning] = useState(false)
@@ -81,7 +83,9 @@ export function IdeasPage() {
   /** The colour of a sticky picked up off the pad with a click, waiting for the click that puts it down. */
   const [carry, setCarry] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [listOpen, setListOpen] = useState(readListOpen)
+  /* In the side pane the canvas stays, laid out as on a phone (see the .in-pane rules), with the list folded away and
+     its open/closed state kept out of the full page's saved preference. */
+  const [listOpen, setListOpen] = useState(() => !inPane && readListOpen())
   const [flash, setFlash] = useState<string | null>(null)
   const flight = useRef<number | null>(null)
   const flashTimer = useRef<number | undefined>(undefined)
@@ -177,11 +181,23 @@ export function IdeasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* First time in the pane there is no saved view: fit the board once its ideas have loaded, so it opens legible rather
+     than on empty paper. (They arrive after the first render, so fitting on mount fitted an empty board.) */
+  const fitted = useRef(false)
   useEffect(() => {
-    const t = window.setTimeout(() => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
+    if (!inPane || fitted.current || !ideaBoard.length) return
+    fitted.current = true
+    if (readView(PANE_VIEW_KEY)) return
+    const t = window.setTimeout(fit, 80)
     return () => window.clearTimeout(t)
-  }, [view])
-  useEffect(() => { try { localStorage.setItem(LIST_KEY, listOpen ? '1' : '0') } catch { /* private mode */ } }, [listOpen])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inPane, ideaBoard.length])
+  useEffect(() => {
+    if (inPane && !fitted.current) return // never save the view of a board that has not loaded yet
+    const t = window.setTimeout(() => { try { localStorage.setItem(inPane ? PANE_VIEW_KEY : VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
+    return () => window.clearTimeout(t)
+  }, [view, inPane])
+  useEffect(() => { if (inPane) return; try { localStorage.setItem(LIST_KEY, listOpen ? '1' : '0') } catch { /* private mode */ } }, [listOpen, inPane])
 
   /* Wheel is attached by hand because React's is passive, and a board that also
      scrolls the page underneath it is not a board. Trackpad two-finger = pan,
@@ -361,7 +377,7 @@ export function IdeasPage() {
     <div className="ib-page">
       <div
         ref={boardRef}
-        className={`ib-board${panning ? ' is-panning' : ''}${carry ? ' is-carrying' : ''}${listOpen ? ' has-list' : ''}`}
+        className={`ib-board${inPane ? ' in-pane' : ''}${panning ? ' is-panning' : ''}${carry ? ' is-carrying' : ''}${listOpen ? ' has-list' : ''}`}
         style={{ backgroundSize: `${24 * view.z}px ${24 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
         onPointerDown={onBoardDown}
         onPointerMove={onBoardMove}
@@ -412,7 +428,7 @@ export function IdeasPage() {
 
         <div className="ib-bar" onPointerDown={stop} onDoubleClick={stop}>
           <div className="ib-bar-head">
-            <h1 className="ib-h1"><IdeasSwitch face="ideas" /></h1>
+            <h1 className="ib-h1"><span className="ips"><span className="ips-w">Ideas</span><span className="ips-n">{ideaBoard.filter((c) => !c.doneAt).length}</span></span></h1>
           </div>
           <div className="ib-pad" title="Click a sticky to pick it up, or drag it onto the board">
             {IDEA_COLORS.map((c) => (

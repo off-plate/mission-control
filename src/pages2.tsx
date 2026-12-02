@@ -4,13 +4,8 @@ import { useStore } from './store'
 import { PROVIDERS, getAiKey, getAiProvider, hasAiKey, setAiKey, setAiProvider, type AiProvider } from './ai'
 import { Band, Segmented, Select, usePhone } from './ui'
 import { getHevyKey, getHevyLastSync, hasHevyKey, setHevyKey, syncHevy } from './hevy'
-import {
-  getDeviceVoicePref, GOOD_VOICES, getTtsKey, hasTtsKey, listDeviceVoices, NOVELTY_VOICES, previewDeviceVoice,
-  setDeviceVoicePref, setTtsKey,
-} from './speech'
 import { SUPABASE_ENABLED, currentAccount, onAccountChange, sendSignInCode, signInWithCode, signOutAccount, type Account } from './supabase'
 import { describe, useSyncStatus } from './sync'
-import { CLAUDE_MODELS, claudeBrainOn, getClaudeModel, macOnline, setClaudeBrain, setClaudeModel, type ClaudeModel } from './claudebrain'
 
 /* ---------------- SETTINGS ---------------- */
 
@@ -119,7 +114,7 @@ function AccountField() {
 
 /* Groq, for breaking tasks down and /help in Notes -- and now a second slot
    next to it (his ask, 2026-09-07). Only ONE is "active" at a time: whichever
-   the pill picks is what Assistant, breakdowns and estimates actually call
+   the pill picks is what breakdowns and estimates actually call
    (see ai.ts). Both keys are kept regardless of which is active, each in its
    own localStorage slot, so switching the pill back and forth to compare them
    never makes him retype one. /help in Notes is the one exception: it still
@@ -151,7 +146,7 @@ function AiKeyField() {
       <div className="source-row" style={{ marginTop: 'var(--s2)' }}>
         <span className={`status-dot ${live ? 'connected' : 'off'}`} />
         <span className="info">
-          <span className="name">{cfg.label}, for the assistant, breaking tasks down, and /help in Notes</span>
+          <span className="name">{cfg.label}, for breaking tasks down, and /help in Notes</span>
           <span className="detail" style={{ display: 'block' }}>
             {live ? 'Connected. Break it down reads the actual task, and /help works in Notes.' : 'Not set. Break it down falls back to a pattern library, and /help in Notes does nothing.'}
           </span>
@@ -168,88 +163,6 @@ function AiKeyField() {
       </div>
       <p className="assist-note" style={{ marginTop: 6 }}>
         {saved ? 'Saved on this device.' : 'Kept in this browser only. Never synced, never in the code, so it cannot leak through the public repo. You paste it once per device.'}
-      </p>
-    </div>
-  )
-}
-
-/* The Claude brain (claudebrain.ts): every request goes to a Claude model on
-   his Mac. Off, Haiku or Sonnet in one control. The dot is the Mac's heartbeat,
-   so "on" never silently means "waiting for a sleeping laptop". */
-function ClaudeBrainField() {
-  const [choice, setChoice] = useState<'off' | ClaudeModel>(claudeBrainOn() ? getClaudeModel() : 'off')
-  const [mac, setMac] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (choice === 'off') { setMac(null); return }
-    let live = true
-    const check = () => { void macOnline().then((v) => { if (live) setMac(v) }) }
-    check()
-    const t = window.setInterval(check, 20_000)
-    return () => { live = false; window.clearInterval(t) }
-  }, [choice])
-  const pick = (id: 'off' | ClaudeModel) => {
-    setChoice(id)
-    if (id === 'off') setClaudeBrain(false)
-    else { setClaudeModel(id); setClaudeBrain(true) }
-  }
-  return (
-    <div className="ai-key">
-      <div className="source-row">
-        <span className={`status-dot ${choice === 'off' ? 'partial' : mac ? 'connected' : 'partial'}`} />
-        <span className="info">
-          <span className="name">Claude, the brain JARVIS thinks with first</span>
-          <span className="detail" style={{ display: 'block' }}>
-            {choice === 'off'
-              ? 'Off. Every request goes to Gemini or Groq.'
-              : mac
-                ? 'Your Mac is awake. Claude answers every request. Gemini only steps in if the Mac is asleep.'
-                : 'Your Mac is not answering. Gemini answers until it is awake and the helper is running.'}
-          </span>
-        </span>
-      </div>
-      <div style={{ marginTop: 'var(--s2)' }}>
-        <Segmented
-          label="Claude brain"
-          value={choice}
-          options={[{ id: 'off', label: 'Off' }, ...CLAUDE_MODELS.map((m) => ({ id: m.id, label: m.label }))]}
-          onPick={pick}
-        />
-      </div>
-    </div>
-  )
-}
-
-function VoiceKeyField() {
-  const [key, setKey] = useState(getTtsKey())
-  const [saved, setSaved] = useState(false)
-  const live = hasTtsKey()
-  return (
-    <div className="ai-key">
-      <div className="source-row">
-        {/* Never "off". Without a key the play button still reads the answer,
-            using the voice already on the machine, so the honest states are
-            which voice you get, not whether the feature exists. */}
-        <span className={`status-dot ${live ? 'connected' : 'partial'}`} />
-        <span className="info">
-          <span className="name">Gemini, the brain JARVIS thinks with</span>
-          <span className="detail" style={{ display: 'block' }}>
-            {live
-              ? 'Connected. JARVIS answers with Gemini. Answers are still read aloud by the voice on this machine.'
-              : 'Not set. JARVIS answers with Groq or Z.ai instead, and long requests may not fit.'}
-          </span>
-        </span>
-        <a className="btn btn-quiet" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a free key ↗</a>
-      </div>
-      <div className="formrow" style={{ marginTop: 'var(--s2)', marginBottom: 0 }}>
-        <input
-          className="textinput grow" type="password" placeholder="AIza…" value={key}
-          onChange={(e) => { setKey(e.target.value); setSaved(false) }}
-          aria-label="Gemini API key"
-        />
-        <button className="btn btn-primary" onClick={() => { setTtsKey(key); setSaved(true) }}>Save</button>
-      </div>
-      <p className="assist-note" style={{ marginTop: 6 }}>
-        {saved ? 'Saved on this device.' : 'Same deal as the key above: this browser only, never synced, never in the code. Check the project is on the free tier before you lean on it.'}
       </p>
     </div>
   )
@@ -328,79 +241,6 @@ function HevyKeyField() {
   )
 }
 
-/* His question (2026-09-08): macOS ships its own Enhanced/Premium voices,
-   downloadable free from System Settings -> Accessibility -> Spoken Content,
-   and this app never offered a way to pick one -- the device-voice path
-   (speech.ts) auto-picks from a short, deliberately named GOOD list and
-   there was nowhere to see or choose otherwise. This is that picker: every
-   installed voice, not just the shortlist, and a way to hear one before
-   committing to it. Gemini (the field above) is untouched -- this only ever
-   governs the free, no-key fallback path. */
-function DeviceVoiceField() {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null)
-  const [pref, setPref] = useState(getDeviceVoicePref())
-  useEffect(() => { void listDeviceVoices().then(setVoices) }, [])
-
-  /* The names pickVoice() already looks for, in its own order, float to the
-     top -- the ones most likely to actually sound good, on a machine that
-     may have 180 voices installed across a dozen languages. Below them:
-     local before remote, English before everything else, the plain jokes
-     (Bahh, Zarvox, Fred) last of all rather than hidden -- this is a real
-     Chrome/macOS voice list, and hiding an option a system voice picker
-     shows is a worse trade than a few silly names sitting at the bottom. */
-  const rank = (v: SpeechSynthesisVoice): number => {
-    const goodIdx = GOOD_VOICES.findIndex((name) => v.name === name || v.name.startsWith(`${name} `))
-    if (goodIdx >= 0) return goodIdx
-    const en = /^en/i.test(v.lang)
-    const novelty = NOVELTY_VOICES.test(v.name)
-    return GOOD_VOICES.length
-      + (novelty ? 300 : 0)
-      + (v.localService ? 0 : 100)
-      + (en ? 0 : 200)
-  }
-  const sorted = (voices ?? []).slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-  const options = [
-    { value: '', label: 'Automatic (recommended)' },
-    ...sorted.map((v) => ({ value: v.name, label: `${v.name} — ${v.lang}${v.localService ? '' : ', remote'}` })),
-  ]
-
-  return (
-    <div className="ai-key">
-      <div className="source-row">
-        <span className={`status-dot ${pref ? 'connected' : 'partial'}`} />
-        <span className="info">
-          <span className="name">The machine's own voice, when Gemini has no key</span>
-          <span className="detail" style={{ display: 'block' }}>
-            {pref
-              ? `Set to ${pref}. Download an Enhanced or Premium voice in System Settings → Accessibility → Spoken Content and it shows up here.`
-              : "Automatic: picks the best-sounding voice this machine has installed. Download an Enhanced or Premium one in System Settings → Accessibility → Spoken Content, then pick it here by name."}
-          </span>
-        </span>
-      </div>
-      <div className="formrow" style={{ marginTop: 'var(--s2)', marginBottom: 0 }}>
-        <Select
-          className="grow"
-          value={pref}
-          onChange={(v) => { setPref(v); setDeviceVoicePref(v) }}
-          options={options}
-          ariaLabel="Device voice"
-          disabled={!voices}
-        />
-        <button
-          type="button" className="btn btn-quiet"
-          onClick={() => previewDeviceVoice(pref)}
-          disabled={!voices}
-        >
-          Hear it
-        </button>
-      </div>
-      <p className="assist-note" style={{ marginTop: 6 }}>
-        {voices === null ? 'Reading the voices installed on this machine…' : `${sorted.length} voices found on this device. Kept in this browser only, same as the key above.`}
-      </p>
-    </div>
-  )
-}
-
 /* Per device, like Jarvis mode. Phone only: the desktop is always Classic and
    a phone is always Nothing, so the one choice is Light or Dark. */
 function LookPick() {
@@ -427,9 +267,6 @@ export function SettingsPage() {
           <AccountField />
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>AI</span>
           <AiKeyField />
-          <VoiceKeyField />
-          <ClaudeBrainField />
-          <DeviceVoiceField />
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Fitness</span>
           <HevyKeyField />
           {/* Which build is on this screen, in plain sight.

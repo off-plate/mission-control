@@ -18,6 +18,7 @@ import { slideOut, useSwipeDown } from './sheetdrag'
 import { SPACE_LABELS } from './mock'
 import { exceptionsFor } from './exceptions'
 import { useStore } from './store'
+import { homePage } from './store/route'
 import { isoWeekKey, localDateKey } from './util'
 import type { Project, SpaceId, Task, ViewId } from './types'
 import * as Icon from './icons'
@@ -454,7 +455,7 @@ export function Band({
     return (
       <>
         <div className="phonehead">
-          <button className="ph-back" type="button" aria-label="Back" onClick={() => { if (history.length > 1) history.back(); else location.hash = '/today' }}><Icon.ChevronLeft /></button>
+          <button className="ph-back" type="button" aria-label="Back" onClick={() => { if (history.length > 1) history.back(); else location.hash = `/${homePage()}` }}><Icon.ChevronLeft /></button>
           <h1>{title}</h1>
           <div className="ph-act">{phoneAction}</div>
         </div>

@@ -691,6 +691,7 @@ export function PlanPage() {
         title={<WorkspaceTitle before="Plan" after={longDay(planDay)} />}
         actions={(
           <span className="plan-actions">
+            <button className="btn btn-ghost hide-phone" onClick={() => setPage('calendar')}><Icon.DockCalendar size={17} /> Calendar</button>
             <ProjectFilter projects={stripProjects} tasks={tasks} sel={sel} inScope={(t) => inView(t.space)}
               onAll={() => setPicked([])} onPick={pickProject} onManage={() => setPage('projects')} />
             <PhoneProjectFilter

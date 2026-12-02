@@ -1,0 +1,1 @@
+const l={core:150,close:255,friends:355,business:450,wider:545,distant:640};function c(i,o){const r=l[o],n=i.filter(t=>t.tier===o).map(t=>Math.atan2(t.y,t.x)).sort((t,s)=>t-s);let e=-Math.PI/2,h=-1;return n.forEach((t,s)=>{const a=s+1<n.length?n[s+1]:n[0]+Math.PI*2;a-t>h&&(h=a-t,e=t+(a-t)/2)}),{x:Math.cos(e)*r,y:Math.sin(e)*r}}export{c as n};

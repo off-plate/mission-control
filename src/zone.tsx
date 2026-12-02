@@ -21,8 +21,9 @@
    site, which is exactly why it read like every other focus timer. */
 
 import { Orb } from './orb'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useContext } from 'react'
 import { useClockStamp, useFirstMove, useOpenToday, usePhone } from './ui'
+import { InPane } from './companion/inpane'
 import { usePomodoro } from './pomodoro'
 import { ZonePlayer, ZoneQueue } from './zoneplayer'
 import { useStore } from './store'
@@ -263,7 +264,7 @@ function PhaseIcon({ state }: { state: PhaseState }) {
 }
 
 function ZoneTask() {
-  const phone = usePhone()
+  const phone = usePhone() || useContext(InPane)
   const [listOpen, setListOpen] = useState(false)
   const pomo = usePomodoro()
   const { setFocusTaskId, tasks } = useStore()
@@ -524,7 +525,7 @@ export function useZoneDepth(): number {
 }
 
 export function ZonePage() {
-  const phone = usePhone()
+  const phone = usePhone() || useContext(InPane)
   /* His instruction (2026-09-12): drop the room's own Note editor -- Note
      already has a home in the floating dock, reopened for the Zone in the
      same change -- and give its spot to the queue instead, since that is

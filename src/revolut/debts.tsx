@@ -65,7 +65,7 @@ export function DebtTab({ debts }: { debts: DebtBoard | null }) {
               <div className="fh-debt-top"><b>{l.name}</b><span className="is-alert">{czk(l.remaining)}</span></div>
               <Meter value={l.progress} tone="orange" label={`${l.name} paid`} />
               <dl className="fh-debt-meta">
-                <div><dt>Paid</dt><dd>{Math.round(l.progress * 100)}%, {czk(l.paid)} of {czk(l.debt.principal_start)}</dd></div>
+                <div><dt>Paid</dt><dd>{Math.round(l.progress * 100)}%, {czk(l.paid)} of {czk(l.base)}</dd></div>
                 <div><dt>Monthly</dt><dd>{czk(l.debt.monthly_payment)}{l.dueDay ? `, the ${ordinal(l.dueDay)}` : ''}</dd></div>
                 <div><dt>Paid off</dt><dd>{l.monthsLeft === Infinity ? 'Never at this payment' : l.payoffDate ? monthYear(l.payoffDate) : 'n/a'}</dd></div>
               </dl>

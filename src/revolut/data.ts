@@ -12,7 +12,7 @@ import { demoDebts, demoRows } from './demo'
 
 export interface Sync { synced_at: string; rows_total: number; range_to: string | null; current_displayed: number | null; pockets?: { name: string; balance: number }[] | null }
 export interface Pocket { name: string; balance: number }
-export interface DebtLine extends DebtView { name: string; dueDay: number | null; sort: number }
+export interface DebtLine extends DebtView { base: number; name: string; dueDay: number | null; sort: number }
 export interface DebtBoard { lines: DebtLine[]; owed: number; baseline: number; paid: number; monthly: number; freeDate: Date | null; freeMonths: number; stalled: string[] }
 
 export const isDemo = () => typeof location !== 'undefined' && /[?&]revolutdemo\b/.test(location.search) && /[?&]noremote\b/.test(location.search)
@@ -20,13 +20,19 @@ const POCKET_ORDER = ['Current', 'Savings', 'Deposit']
 
 function board(debts: CompassDebt[], tx: CompassTransaction[]): DebtBoard {
   const active = debts.filter((d) => d.status === 'active')
-  const lines = active.map((d) => ({ ...debtView(d, tx), name: d.name, dueDay: d.due_day, sort: d.sort_order }))
-    .filter((l) => l.remaining > 0).sort((a, b) => a.sort - b.sort)
+  /* Progress is measured from what the debt was before anything was paid (original_amount, the "started at"
+     figure), not from the balance he last typed in: correcting a balance down must count as paid, not reset to 0%. */
+  const lines = active.map((d) => {
+    const v = debtView(d, tx)
+    const base = Math.max(d.original_amount ?? d.principal_start, d.principal_start)
+    const paid = Math.max(0, base - v.remaining)
+    return { ...v, paid, progress: base > 0 ? Math.min(1, paid / base) : 0, base, name: d.name, dueDay: d.due_day, sort: d.sort_order }
+  }).filter((l) => l.remaining > 0).sort((a, b) => a.sort - b.sort)
   const free = debtFreeView(active, tx)
   return {
     lines,
     owed: lines.reduce((s, l) => s + l.remaining, 0),
-    baseline: lines.reduce((s, l) => s + l.debt.principal_start, 0),
+    baseline: lines.reduce((s, l) => s + l.base, 0),
     paid: lines.reduce((s, l) => s + l.paid, 0),
     monthly: lines.reduce((s, l) => s + l.debt.monthly_payment, 0),
     freeDate: free.freeDate, freeMonths: free.freeMonths, stalled: free.stalled.map((d) => d.name),

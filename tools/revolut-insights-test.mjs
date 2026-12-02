@@ -101,4 +101,32 @@ assert.ok(small.lines.some((l) => l.startsWith('Betting: ')), 'betting gets its 
 assert.ok(small.lines.some((l) => l.startsWith('Biggest single payment: Big Shop for 4\u00a0000\u00a0Kč on 5 November.')), 'friendly date')
 assert.equal(all.from, '2026-10-09'); assert.equal(all.prevTo, '2026-10-08'); assert.equal(all.prevFrom, '2026-09-09')
 assert.equal(T.czk(1234567), '1 234 567 Kč'); assert.equal(T.czk(-0.4), '0 Kč'); assert.equal(T.czk(-5, true), '-5 Kč')
+
+/* ---- most often paid, kept rate, cost-cut ideas (2026-12-02) ------------------------------ */
+const fr = T.frequent([
+  ...[1, 2, 3, 4, 5].map((d) => row(`2026-11-0${d}`, -100, { d: 'Corner Shop' })),
+  row('2026-11-02', -5000, { d: 'One Big Thing' }),
+  ...[1, 2].map((d) => row(`2026-11-0${d}`, -300, { d: 'Cafe' })),
+  row('2026-11-03', -50, { category: 'investing', d: 'Broker' }), row('2026-11-03', -50, { category: 'investing', d: 'Broker' }),
+  row('2026-11-04', -70, { d: 'Cafe', state: 'DECLINED' }),
+], '2026-11-01', '2026-11-30')
+assert.deepEqual(fr.map((m) => [m.name, m.n, m.total]), [['Corner Shop', 5, 500], ['Cafe', 2, 600]], 'ordered by count, singles, investing and declined left out')
+assert.equal(T.keptRate({ income: 1000, spending: 400, invested: 0, net: 600, days: 30, avgDaily: 13 }), 0.6)
+assert.equal(T.keptRate({ income: 0, spending: 400, invested: 0, net: -400, days: 30, avgDaily: 13 }), null, 'no income, no rate')
+assert.ok(T.keptRate({ income: 1000, spending: 1500, invested: 0, net: -500, days: 30, avgDaily: 50 }) < 0, 'overspending is negative')
+const cutRows = [
+  ...sub('Streamly', 4, 300, 1, '2026-08-05'),
+  ...[0, 1, 2, 3].map((i) => row(`2026-11-0${i + 1}`, -1200, { category: 'shopping', d: `Gadget ${i}` })),
+  ...[0, 1].map((i) => row(`2026-10-0${i + 1}`, -1000, { category: 'shopping', d: `Old Gadget ${i}` })),
+  row('2026-11-02', -400, { time: '02:10:00', category: 'restaurants', d: 'Late Bar' }),
+]
+const cutRes = T.analyse(cutRows, AS_OF, 30)
+assert.ok(cutRes.cuts.length >= 2, 'some ideas')
+assert.ok(cutRes.cuts.every((c) => Number.isFinite(c.monthly) && c.monthly >= 50), 'every idea has a real monthly figure')
+assert.ok(cutRes.cuts.every((c, i, a) => i === 0 || a[i - 1].monthly >= c.monthly), 'biggest saving first')
+assert.ok(cutRes.cuts.some((c) => c.id === 'night'), 'the 2 am payment is flagged')
+assert.ok(cutRes.cuts.some((c) => c.id === 'up:shopping'), 'a category up 25% with 3 or more payments is flagged')
+for (const c of cutRes.cuts) assert.ok(!/NaN|undefined|Infinity|\u2014/.test(c.title + c.detail), c.title)
+const lumpy = T.analyse([row('2026-11-02', -3000, { category: 'bills', d: 'Rent' }), row('2026-10-02', -1000, { category: 'bills', d: 'Rent' })], AS_OF, 30)
+assert.ok(!lumpy.cuts.some((c) => c.id === 'up:bills'), 'one lumpy payment is not a trend')
 console.log('revolut-insights-test: all passed')

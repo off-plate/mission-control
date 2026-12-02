@@ -83,6 +83,8 @@ export function merchants(rows: Row[], from: string, to: string, max = 10): Merc
   return [...m.values()].map((e) => ({ ...e, avg: e.total / e.n })).sort((a, b) => b.total - a.total).slice(0, max)
 }
 
+const merchantsAll = (rows: Row[], from: string, to: string) => merchants(rows, from, to, 1000)
+
 export interface Big { day: string; description: string; amount: number; category: string }
 export function biggest(rows: Row[], from: string, to: string, max = 8): Big[] {
   return rows.filter((r) => isReal(r) && inRange(r, from, to) && r.amount < 0 && !isInvest(r))
@@ -171,8 +173,53 @@ export function monthly(rows: Row[], asOf: string, count = 12): Month[] {
   return keys.map((k) => by.get(k)!)
 }
 
+
+/** Most often paid: places by how many times, not how much. Refunds and income are skipped. */
+export function frequent(rows: Row[], from: string, to: string, max = 8): Merchant[] {
+  const m = new Map<string, Merchant>()
+  for (const r of rows) {
+    if (!isReal(r) || !inRange(r, from, to) || r.amount >= 0 || isInvest(r)) continue
+    const key = r.description.trim().toLowerCase()
+    const e = m.get(key) ?? { name: r.description.trim(), total: 0, n: 0, avg: 0 }
+    e.total += -r.amount; e.n++
+    m.set(key, e)
+  }
+  return [...m.values()].filter((e) => e.n >= 2).map((e) => ({ ...e, avg: e.total / e.n }))
+    .sort((a, b) => b.n - a.n || b.total - a.total).slice(0, max)
+}
+
+/** Share of income that was not spent. Investing counts as kept: it is money put away, not money gone. */
+export function keptRate(t: Totals): number | null {
+  if (t.income <= 0) return null
+  return (t.income - t.spending) / t.income
+}
+
+export interface Cut { id: string; title: string; detail: string; monthly: number }
+/** Where money could be saved, worked out only from his own rows. `monthly` is what it would free up
+ *  per month, scaled from the period. Nothing here is advice to stop; it points at the biggest levers. */
+export function cuts(a: { cur: Totals; cats: CategoryRow[]; merchants: Merchant[]; recurring: Recurring[]; pattern: Pattern }, days: number): Cut[] {
+  const perMonth = (n: number) => (n * 30) / Math.max(days, 1)
+  const out: Cut[] = []
+  for (const r of a.recurring.filter((x) => x.monthly <= 3000).slice(0, 6)) {
+    out.push({ id: 'rec:' + r.name, title: `Review ${r.name}`, detail: `Charged about monthly, ${czk(r.monthly)} a time. That is ${czk(r.yearly)} a year.`, monthly: r.monthly })
+  }
+  for (const c of a.cats) {
+    if (c.category !== 'betting' && c.deltaPct !== null && c.prev >= 500 && c.n >= 3 && c.deltaPct >= 0.25 && c.spending - c.prev >= 300) {
+      out.push({ id: 'up:' + c.category, title: `${cap(c.category)} went up ${Math.round(c.deltaPct * 100)}%`, detail: `${czk(c.spending)} now against ${czk(c.prev)} in the period before. Back to that level frees ${czk(perMonth(c.spending - c.prev))} a month.`, monthly: perMonth(c.spending - c.prev) })
+    }
+  }
+  const bet = a.cats.find((c) => c.category === 'betting')
+  if (bet && bet.spending > 0) out.push({ id: 'betting', title: 'Betting', detail: `${czk(bet.spending)} over ${bet.n} payments in this period, ${Math.round(bet.share * 100)}% of spending.`, monthly: perMonth(bet.spending) })
+  if (a.pattern.nightSpending > 0) out.push({ id: 'night', title: 'Midnight to 5 am spending', detail: `${czk(a.pattern.nightSpending)} on ${a.pattern.nightDays} ${a.pattern.nightDays === 1 ? 'day' : 'days'}. A rule of no card after midnight removes it.`, monthly: perMonth(a.pattern.nightSpending) })
+  const recNames = new Set(a.recurring.map((r) => r.name.trim().toLowerCase()))
+  for (const m of a.merchants.filter((x) => x.n >= 6 && x.avg < 400 && !recNames.has(x.name.trim().toLowerCase())).slice(0, 3)) {
+    out.push({ id: 'often:' + m.name, title: `${m.name}, ${m.n} times`, detail: `${czk(m.total)} in small payments, ${czk(m.avg)} on average. Halving the visits frees ${czk(perMonth(m.total / 2))} a month.`, monthly: perMonth(m.total / 2) })
+  }
+  return out.filter((c) => c.monthly >= 50).sort((x, y) => y.monthly - x.monthly)
+}
+
 export interface Insights {
-  cur: Totals; prev: Totals; cats: CategoryRow[]; merchants: Merchant[]; biggest: Big[]; pattern: Pattern
+  cur: Totals; prev: Totals; cats: CategoryRow[]; merchants: Merchant[]; frequent: Merchant[]; cuts: Cut[]; biggest: Big[]; pattern: Pattern
   recurring: Recurring[]; balance: { day: string; total: number }[]; months: Month[]; lines: string[]
   from: string; to: string; prevFrom: string; prevTo: string
 }
@@ -202,5 +249,7 @@ export function analyse(rows: Row[], asOf: string, days: number): Insights {
   if (busiest && busiest.spending > 0) lines.push(`${busiest.name} is the heaviest spending day of the week (${czk(busiest.spending)} in this period). You average ${czk(cur.avgDaily)} a day.`)
   if (pat.nightDays > 0) lines.push(`${pat.nightDays} ${pat.nightDays === 1 ? 'day' : 'days'} with spending between midnight and 5 am, ${czk(pat.nightSpending)} in total.`)
   if (rec.length) lines.push(`${rec.length} recurring ${rec.length === 1 ? 'payment' : 'payments'} found, about ${czk(rec.reduce((s, r) => s + r.monthly, 0))} a month.`)
-  return { cur, prev, cats, merchants: ms, biggest: big, pattern: pat, recurring: rec, balance: bal, months: monthly(rows, asOf, 12), lines, from, to, prevFrom, prevTo }
+  const often = frequent(rows, from, to)
+  const ideas = cuts({ cur, cats, merchants: [...merchantsAll(rows, from, to)], recurring: rec, pattern: pat }, days)
+  return { cur, prev, cats, merchants: ms, frequent: often, cuts: ideas, biggest: big, pattern: pat, recurring: rec, balance: bal, months: monthly(rows, asOf, 12), lines, from, to, prevFrom, prevTo }
 }

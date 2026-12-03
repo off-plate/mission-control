@@ -12676,3 +12676,13 @@ main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-r
 @media (prefers-reduced-motion: reduce) {
   main > .page:not(:has(.hk-anim)) > *, main > .page > .hp > *, .jar-embed .hp > *, .hp-cards > *, .tl-rungs > .tl-rung, .biz-row, .fh-card, .bills-section { animation: none !important; }
 }
+
+/* THE RAIL TAKES THE PAGE'S GROUND (his report, 2026-12-03): on the dark Jar pages a light rail sat beside a black
+   page. On .is-dark-page (Jar, Why) the rail and the pane's edge go to the Jar's own tokens. */
+.shell.is-dark-page .cp-rail { background: #0E0E10; border-left-color: rgba(242, 240, 234, 0.09); }
+.shell.is-dark-page .cp-rail .btn-sq { background: transparent; color: #8B877E; border-color: transparent; }
+.shell.is-dark-page .cp-rail .btn-sq:hover:not(:disabled) { background: rgba(242, 240, 234, 0.07); color: #F2F0EA; }
+.shell.is-dark-page .cp-rail .btn-sq.is-on,
+.shell.is-dark-page .cp-rail .btn-sq.is-on:hover:not(:disabled) { background: rgba(198, 242, 74, 0.1); color: #C6F24A; border-color: #C6F24A; }
+.shell.is-dark-page .cp-pane { border-left-color: rgba(242, 240, 234, 0.09); }
+.shell.is-hud .cp-rail { background: var(--bg); }

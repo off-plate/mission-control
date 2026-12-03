@@ -140,7 +140,24 @@ export function IdeasPage() {
     /* On a phone, fitting a real backlog would shrink every sticky past reading.
        Past this floor it stays legible and he pans for the rest. */
     const floor = r.width < 640 ? 0.6 : Z_MIN
-    const z = clampZ(Math.max(floor, Math.min(1, (usable - side * 2) / w, (r.height - top - side) / h)))
+    const want = Math.min(1, (usable - side * 2) / w, (r.height - top - side) / h)
+    const z = clampZ(Math.max(floor, want))
+    if (want < z) {
+      /* Everything cannot fit at a readable zoom. Centering the whole spread lands on empty paper
+         between clusters, so look at the window of the board that holds the most stickies. */
+      const ww = (usable - side * 2) / z, wh = (r.height - top - side) / z
+      let best: IdeaCard[] = []
+      for (const a of ideaBoard) {
+        const inside = ideaBoard.filter((c) => c.x >= a.x && c.x + IDEA_W <= a.x + ww && c.y >= a.y && c.y + IDEA_H <= a.y + wh)
+        if (inside.length > best.length) best = inside
+      }
+      if (best.length) {
+        const bx = Math.min(...best.map((c) => c.x)), by = Math.min(...best.map((c) => c.y))
+        const bw = Math.max(...best.map((c) => c.x + IDEA_W)) - bx, bh = Math.max(...best.map((c) => c.y + IDEA_H)) - by
+        setView({ z, x: (usable - bw * z) / 2 - bx * z, y: top + (r.height - top - side - bh * z) / 2 - by * z })
+        return
+      }
+    }
     setView({ z, x: (usable - w * z) / 2 - minX * z, y: top + (r.height - top - side - h * z) / 2 - minY * z })
   }
 

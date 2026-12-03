@@ -44,7 +44,7 @@ for (const [engine, size] of [[chromium, { width: 1440, height: 900 }], [chromiu
     if (!(await page.locator('.dock-menu').count())) { await page.locator('.dock-fab').click(); await page.waitForTimeout(500) }
     assert.equal(await page.locator('.dock-more-btn').count(), 0, 'More is still there')
     const labels = await page.locator('.dock-menu .dock-item-label').allTextContents()
-    for (const want of ['Reminders', 'Bills', 'MyMind', 'Skills', 'Watchless']) assert.ok(labels.some((l) => l.startsWith(want)), `${want} missing: ${labels}`)
+    for (const want of ['Reminders', 'Bills', 'MyMind', 'Skills']) assert.ok(labels.some((l) => l.startsWith(want)), `${want} missing: ${labels}`)
     for (const gone of ['Notes', 'Ideas', 'People']) assert.ok(!labels.some((l) => l.startsWith(gone)), `${gone} should stay in the header: ${labels}`)
     assert.ok(await page.locator('.dock-mini [aria-label^="Settings"]').count(), 'no Settings')
     const top = (await page.locator('.dock-menu').boundingBox()).y

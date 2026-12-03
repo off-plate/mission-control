@@ -34,7 +34,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 
 type Ring = { name: string; now: number; target: number; unit: string; hue: string }
 
-export function LongevityPage() {
+export function LongevityPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { habits, habitLog, routines, routineLog, stepTicks, goals, slips, focusSessions, todayIndex, inView } = useStore()
   const [hover, setHover] = useState<string | null>(null)
 
@@ -208,14 +208,14 @@ export function LongevityPage() {
   const bestQuit = v.quitBests.length ? v.quitBests.reduce((a, b) => (b.best > a.best ? b : a)) : null
 
   return (
-    <div className="page">
+    <div className={embedded ? 'jar-embed' : 'page'}>
       <div className="hp lv">
-        <header className="hp-head">
+        {!embedded && <header className="hp-head">
           <p className="hp-since">
             {v.todayInfo.of > 0 ? `Today ${v.todayInfo.kept} of ${v.todayInfo.of} habits kept` : 'Nothing expected today yet'}
             {v.dailyCount > 0 && v.avgKept > 0 && <span className="hp-since-sync">{pct(v.avgKept)} kept on an average day, last {WEEKS} weeks</span>}
           </p>
-        </header>
+        </header>}
 
         {/* ---------- this week ---------- */}
         <div className="hp-cards lv-top">
@@ -258,9 +258,9 @@ export function LongevityPage() {
 
           <Stat label="Perfect days" hue="var(--hp-move)" value={v.perfectDays} note={`every habit kept, last ${WEEKS} weeks`} />
           <Stat label="Strong weeks" hue="var(--hp-body)" value={v.strongWeeks} note="80% or more of habits kept" />
-          <Stat label="Gym PRs" hue="var(--hp-cardio)" value={v.prs30} note="new records, last 30 days" />
+          {!embedded && <Stat label="Gym PRs" hue="var(--hp-cardio)" value={v.prs30} note="new records, last 30 days" />}
           <Stat label="Longest clean run" hue="var(--hp-sleep)" value={bestQuit?.best ?? 0} unit="days" note={bestQuit ? bestQuit.name : 'no quit tracked yet'} />
-          <Stat label="Focus" hue="var(--hp-train)" value={Math.round(v.focusWeekMin / 6) / 10} unit="hours" note="in focus blocks, last 7 days" />
+          {!embedded && <Stat label="Focus" hue="var(--hp-train)" value={Math.round(v.focusWeekMin / 6) / 10} unit="hours" note="in focus blocks, last 7 days" />}
         </div>
 
         {/* ---------- streaks, then the keystone ---------- */}
@@ -357,6 +357,8 @@ export function LongevityPage() {
           )}
         </section>
 
+        {/* Goals live on Habits & Goals; the Jar does not repeat them. */}
+        {!embedded && (<>
         {/* ---------- goals ---------- */}
         <section className="hp-section">
           <h2 className="hp-h2">
@@ -374,6 +376,7 @@ export function LongevityPage() {
             : <div className="hp-cards">{v.goalRows.map((r) => <GoalCard key={r.g.id} {...r} />)}</div>}
         </section>
 
+        </>)}
         <Badges v={v} />
       </div>
     </div>

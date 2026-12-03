@@ -25,7 +25,6 @@ import { fmtDuration, isEstimated, localDateKey, slotForTime, taskMinutes } from
 import { longDay, offsetDate, offsetWord, prevDay } from './plan/days'
 import { ActualLog, EditTaskSheet, EstimateBtn, EstimateChip, StepAdd, SubEdit, SubtaskRow } from './plan/taskrow'
 import { Spotlight } from './plan/spotlight'
-import { PhoneProjectFilter, ProjectFilter } from './plan/projectfilter'
 export { ActualLog } from './plan/taskrow'
 
 
@@ -59,12 +58,12 @@ export function PlanPage() {
      once with shift/cmd (or a plain tap on touch), and remembers the choice.
      openProjectId is still the door from elsewhere (search hits, the nav
      menu): when it is set, it becomes the selection. */
-  const PICK_KEY = 'mc:plan-projects'
-  const [picked, setPicked] = useState<string[]>(() => {
-    try { const v = JSON.parse(localStorage.getItem(PICK_KEY) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] }
-  })
-  useEffect(() => { if (openProjectId) setPicked([openProjectId]) }, [openProjectId])
-  useEffect(() => { try { localStorage.setItem(PICK_KEY, JSON.stringify(picked)) } catch { /* private mode */ } }, [picked])
+  /* FOLDERS REMOVED (his instruction, 2026-12-03): no folder button, no project picker, no
+     remembered selection. Tags stay: a task still carries its project as its #tag. The only
+     scoping left is openProjectId, which Business mode's Plan uses for Off-Plate; leaving
+     the page (setPage) clears it, so Life's Plan always shows everything. */
+  const [picked, setPicked] = useState<string[]>(() => (openProjectId ? [openProjectId] : []))
+  useEffect(() => { setPicked(openProjectId ? [openProjectId] : []) }, [openProjectId])
   /* Grouped by workspace in the switcher's order, whatever order they were
      created in, so each workspace's marker appears once. */
   const stripProjects = (view === 'all' ? projects : projects.filter((p) => p.space === view))
@@ -681,10 +680,6 @@ export function PlanPage() {
       </div>
     )
   }
-  const pickProject = (id: string, add: boolean) => setPicked(sel.includes(id)
-    ? (add ? sel.filter((x) => x !== id) : sel.length === 1 ? [] : [id])
-    : (add ? [...sel, id] : [id]))
-
   return (
     <div className="page plan-focus">
       <Band
@@ -692,12 +687,6 @@ export function PlanPage() {
         actions={(
           <span className="plan-actions">
             <button className="btn btn-ghost hide-phone" onClick={() => setPage('calendar')}><Icon.DockCalendar size={17} /> Calendar</button>
-            <ProjectFilter projects={stripProjects} tasks={tasks} sel={sel} inScope={(t) => inView(t.space)}
-              onAll={() => setPicked([])} onPick={pickProject} onManage={() => setPage('projects')} />
-            <PhoneProjectFilter
-              projects={stripProjects} tasks={tasks} sel={sel} inScope={(t) => inView(t.space)}
-              onAll={() => setPicked([])} onPick={pickProject} onManage={() => setPage('projects')}
-            />
             <button className="btn btn-ghost pf-icobtn" onClick={openDaily} aria-label="Yesterday" title="Yesterday"><Icon.Rewind size={17} /></button>
           </span>
         )}

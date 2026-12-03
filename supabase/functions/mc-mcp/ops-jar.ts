@@ -22,7 +22,7 @@ const brief = (d: DayScore) => ({
   ...(d.hard ? { hardThing: `${d.hard.title} (waited ${d.hard.waited} days)` } : {}),
 })
 
-export interface JarInput { zoom?: Zoom; rows?: number; days?: number; workoutDays?: string[] | null }
+export interface JarInput { zoom?: Zoom; rows?: number; days?: number; workoutDays?: string[] | null; body?: { day: string; steps: number | null; sleep_secs: number | null }[] }
 
 export function cookieJar(b: Blob, i: JarInput, now = new Date()): Row {
   // Prague's noon today: the engine steps back whole days from it, and noon never crosses midnight on a DST change.
@@ -32,6 +32,7 @@ export function cookieJar(b: Blob, i: JarInput, now = new Date()): Row {
     habits: arr(b, 'habits') as any, habitLog: arr(b, 'habitLog') as any, tasks: arr(b, 'tasks') as any, focusSessions: arr(b, 'focusSessions') as any,
     inView: () => true, workoutDays: i.workoutDays ?? [],
     outreach: prospects.flatMap((p) => (Array.isArray(p.touches) ? p.touches : [])),
+    body: i.body ?? [], reminders: arr(b, 'reminders') as any,
   }, WINDOW, today)
   const m = momentumNow(run)
   const chain = chainOf(run)
@@ -45,7 +46,7 @@ export function cookieJar(b: Blob, i: JarInput, now = new Date()): Row {
   const toFull = Math.max(0, t.baseline - t.earned)
   const missing: string[] = []
   if (t.counts.habits < t.counts.habitTarget) missing.push(`${t.counts.habitTarget - t.counts.habits} more habit(s) (${POINTS.habit} pts each)`)
-  if (t.counts.tasks < TASK_TARGET) missing.push(`${TASK_TARGET - t.counts.tasks} more task(s) (${POINTS.task} pts each)`)
+  if (t.counts.tasks + t.counts.reminders < TASK_TARGET) missing.push(`${TASK_TARGET - t.counts.tasks - t.counts.reminders} more task(s) or reminder(s) (${POINTS.task} pts each)`)
   if (t.counts.focusMin < FOCUS_TARGET_MIN) missing.push(`${FOCUS_TARGET_MIN - t.counts.focusMin} more focus minutes (${POINTS.focusPer10} pts per 10)`)
   if (!t.hard) missing.push(`a hard thing: finish a task that has waited ${HARD_MIN_DAYS}+ days (${POINTS.hard} pts)`)
   if (t.counts.outreachScored && t.counts.outreach < OUTREACH_TARGET) missing.push(`${OUTREACH_TARGET - t.counts.outreach} more outreach touch(es) (${POINTS.outreach} pts each)`)

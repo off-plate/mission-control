@@ -68,7 +68,7 @@ export function Promise({ now, chain, periods, zoom, sums }: { now: number; chai
 }
 
 /* ------------------------------------------------------------------ ladder */
-export const COLS = ['Finances', 'Health', 'Habits', 'Tasks', 'Focus', 'Outreach', 'Hard thing', 'Points']
+export const COLS = ['Finances', 'Body', 'Habits', 'Tasks', 'Focus', 'Outreach', 'Hard thing', 'Points']
 
 export function Ladder({ rows, zoom, money }: { rows: Period[]; zoom: Zoom; money: CompassMoney | null }) {
   return (
@@ -152,25 +152,19 @@ export function Rung({ p, zoom, money, today }: { p: Period; zoom: Zoom; money: 
             ? <Cell figure={kc(fin.saved)} unit="Kč set aside" pct={1} />
             : <Cell figure="—" unit="nothing moved" pct={0} muted />}
 
-      {/* HEALTH. A day counts when the Workout / Gym / Fitness habit was
-          ticked -- by Hevy or by hand, this cell does not know which -- or
-          when a real session was recorded. Not scored; see the note in
-          momentum.ts for why. Length rides along from whichever source has
-          it, and volume only from Hevy, which is the only one that sees the
-          weight. A day ticked purely by hand still has neither, which is
-          right: there is nothing to report for one. */}
+      {/* BODY (momentum v2, 2026-12-03): scored now. A workout or the day's steps, plus sleep,
+          from the watch and Hevy. A day with no watch data and no workout is left out of the bar. */}
       {(() => {
         const detail = hevyDetail(p.days.map((d) => d.day), sessionMins)
-        if (dayUnit) {
-          if (detail) return <Cell figure={wm(detail.minutes)} unit={detail.volumeKg > 0 ? `${kc(detail.volumeKg)}kg lifted` : 'worked out'} pct={1} />
-          return <Cell figure={p.counts.workoutDays ? '✓' : '—'} unit={p.counts.workoutDays ? 'worked out' : 'no workout'} pct={p.counts.workoutDays ? 1 : 0} muted={!p.counts.workoutDays} />
-        }
-        if (detail) return <Cell figure={wm(detail.minutes)} unit={detail.volumeKg > 0 ? `${kc(detail.volumeKg)}kg, ${p.counts.workoutDays} of ${p.totalDays}d` : `${p.counts.workoutDays} of ${p.totalDays} days`} pct={p.counts.workoutDays / p.totalDays} />
-        return <Cell figure={String(p.counts.workoutDays)} unit={`of ${p.totalDays} days`} pct={p.counts.workoutDays / p.totalDays} muted={p.counts.workoutDays === 0} />
+        if (!p.counts.bodyBar) return <Cell figure="—" unit="no watch data" pct={0} muted />
+        const unit = detail && dayUnit ? (detail.volumeKg > 0 ? `${kc(detail.volumeKg)}kg lifted` : `${wm(detail.minutes)} trained`)
+          : p.counts.workoutDays ? (dayUnit ? 'worked out' : `${p.counts.workoutDays} workouts`)
+            : p.counts.steps != null ? `${(p.counts.steps / 1000).toFixed(1)}k steps` : p.counts.sleepH != null ? `${p.counts.sleepH.toFixed(1)}h sleep` : 'of the bar'
+        return <Cell figure={`${p.counts.bodyPts}`} unit={unit} pct={p.counts.bodyPts / Math.max(1, p.counts.bodyBar)} />
       })()}
 
       <Cell figure={String(p.counts.habits)} unit={`of ${p.counts.habitTarget}`} pct={p.counts.habits / Math.max(1, p.counts.habitTarget)} />
-      <Cell figure={String(p.counts.tasks)} unit="done" pct={p.counts.tasks / (TASK_TARGET * p.totalDays)} />
+      <Cell figure={String(p.counts.tasks + p.counts.reminders)} unit="done" pct={(p.counts.tasks + p.counts.reminders) / (TASK_TARGET * p.totalDays)} />
       <Cell figure={hm(p.counts.focusMin)} unit="focused" pct={p.counts.focusMin / (FOCUS_TARGET_MIN * p.totalDays)} />
       {/* OUTREACH. Touches on People > Business. Scored only from
           OUTREACH_FROM; before that it shows what went out and says so. */}

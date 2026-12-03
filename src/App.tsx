@@ -1,4 +1,4 @@
-import { JarBar, JAR_PAGES } from './cookiejarnav'
+import { JarBar, JAR_PAGES, SECTION_OF } from './cookiejarnav'
 import { WorkspacePick, usePhone } from './ui'
 import { useReminderAlerts } from './reminderalerts'
 import { MiniTitle } from './minititle'
@@ -37,7 +37,7 @@ import { PageNav } from './appshell/nav'
 const SettingsPage = lazy(() => import('./pages2').then((m) => ({ default: m.SettingsPage })))
 const DayPage = lazy(() => import('./day').then((m) => ({ default: m.DayPage })))
 /* The Jar's four sections load together, so switching between them never waits on a chunk. */
-const warmJar = () => Promise.all([import('./board'), import('./healthpage'), import('./gympage')])
+const warmJar = () => Promise.all([import('./board'), import('./healthpage'), import('./gympage'), import('./longevity')])
 const BoardPage = lazy(() => import('./board').then((m) => ({ default: m.BoardPage })))
 const CalendarPage = lazy(() => import('./calendarpage').then((m) => ({ default: m.CalendarPage })))
 const BusinessPage = lazy(() => import('./business').then((m) => ({ default: m.BusinessPage })))
@@ -47,10 +47,6 @@ const PasteTranscript = lazy(() => import('./business').then((m) => ({ default: 
 const OutreachPage = lazy(() => import('./prospects').then((m) => ({ default: () => <m.BusinessView title="Outreach" /> })))
 const FocusPage = lazy(() => import('./focus').then((m) => ({ default: m.FocusPage })))
 const SkillsPage = lazy(() => import('./skillspage').then((m) => ({ default: m.SkillsPage })))
-const HealthPage = lazy(() => import('./healthpage').then((m) => ({ default: m.HealthPage })))
-const GymPage = lazy(() => import('./gympage').then((m) => ({ default: m.GymPage })))
-const LongevityPage = lazy(() => import('./longevity').then((m) => ({ default: m.LongevityPage })))
-const WatchlessPage = lazy(() => import('./watchlesspage').then((m) => ({ default: m.WatchlessPage })))
 const RevolutPage = lazy(() => import('./revolutpage').then((m) => ({ default: m.RevolutPage })))
 const InvoicesPage = lazy(() => import('./invoicespage').then((m) => ({ default: m.InvoicesPage })))
 const RemindersPage = lazy(() => import('./remindersPage').then((m) => ({ default: m.RemindersPage })))
@@ -58,7 +54,7 @@ const IdeasPage = lazy(() => import('./ideaboard').then((m) => ({ default: m.Ide
 /* The Nothing look on a phone is its own app (the approved prototype), not a restyle. */
 const NothingShell = lazy(() => import('./shells/nothing'))
 /* Classic page id -> the Nothing view that replaces it on a phone. Not here: Bills, Settings, a past Day,
-   Longevity, Watchless, Skills and the Jar page (its reel player), which stay the classic pages. */
+   Longevity, Skills and the Jar page (its reel player), which stay the classic pages. */
 const SHELL_VIEW: Partial<Record<PageId, string>> = {
   plan: 'plan', projects: 'projects', habits: 'habits', routines: 'habits', goals: 'habits', quitting: 'habits',
   notes: 'notes', calendar: 'calendar', ideas: 'ideas', invoices: 'invoices', people: 'people', focus: 'focus',
@@ -113,6 +109,10 @@ const NAV: { id: PageId; label: string }[] = [
      right is what you start or enter, and the companions open beside the page from the rail on the right edge. */
   { id: 'people', label: 'People' },
   { id: 'timeline', label: 'Jar' },
+  /* Money (the Revolut page, renamed) and MyMind moved into the row next to the Jar on his
+     instruction (2026-12-03). The address stays #/revolut so bookmarks still land. */
+  { id: 'revolut', label: 'Money' },
+  { id: 'mymind', label: 'MyMind' },
 ]
 
 /* Calendar used to be Big Time only, on the argument that it reads somebody
@@ -231,15 +231,13 @@ const MORE_PAGES: { id: PageId; label: string; icon: ReactNode }[] = [
   { id: 'notes', label: 'Notes', icon: <Icon.DockNote size={22} /> },
   { id: 'ideas', label: 'Ideas', icon: <Icon.DockBulb size={22} /> },
   { id: 'reminders', label: 'Reminders', icon: <Icon.DockChecklist size={22} /> },
-  { id: 'revolut', label: 'Revolut', icon: <Icon.DockHistory size={22} /> },
+  { id: 'revolut', label: 'Money', icon: <Icon.DockHistory size={22} /> },
   { id: 'business', label: 'Business', icon: <Icon.DockChartBar size={22} /> },
   { id: 'people', label: 'People', icon: <Icon.DockPeople size={22} /> },
   { id: 'timeline', label: 'Jar', icon: <Icon.DockHistory size={22} /> },
   { id: 'bills', label: 'Bills', icon: <Icon.DockWallet size={22} /> },
   { id: 'mymind', label: 'MyMind', icon: <Icon.DockBookmark size={22} /> },
-  { id: 'projects', label: 'Projects', icon: <Icon.Folder size={22} /> },
   { id: 'skills', label: 'Skills', icon: <Icon.DockBook size={22} /> },
-  { id: 'watchless', label: 'Watchless', icon: <Icon.DockTranscript size={22} /> },
   { id: 'focus', label: 'Focus', icon: <Icon.DockChartBar size={22} /> },
   { id: 'apps', label: 'Apps', icon: <Icon.AppsGrid size={22} /> },
   { id: 'settings', label: 'Settings', icon: <Icon.Settings size={22} /> },
@@ -345,7 +343,7 @@ function LifeTabBar({ page, setPage, nothing }: { page: PageId; setPage: (p: Pag
 
 /* Pages that are dark in both modes, so the header goes dark with them. */
 /* Pages the Nothing app opens full screen from Apps: they carry the standard back header, so no classic bottom bar, same as Notes or People. */
-const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'reminders', 'revolut', 'skills', 'longevity', 'watchless']
+const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'reminders', 'revolut', 'skills', 'longevity']
 const DARK_CHROME_PAGES: PageId[] = ['timeline', 'board', 'health', 'gym', 'longevity']
 
 export default function App() {
@@ -670,12 +668,9 @@ export default function App() {
         {(page === 'habits' || page === 'routines' || page === 'goals' || page === 'quitting') && (
           <HabitKitRoom start={page === 'goals' ? 'goal' : page === 'quitting' ? 'quit' : page === 'routines' ? 'routine' : 'all'} />
         )}
-        {page === 'timeline' && <TimelinePage />}
+        {/* The Jar is one page; Health, Gym and Longevity are its sections now (2026-12-03). */}
+        {(page === 'timeline' || page === 'health' || page === 'gym' || page === 'longevity') && <TimelinePage section={SECTION_OF[page]} />}
         {page === 'skills' && <SkillsPage />}
-        {page === 'health' && <HealthPage />}
-        {page === 'gym' && <GymPage />}
-        {page === 'longevity' && <LongevityPage />}
-        {page === 'watchless' && <WatchlessPage />}
         {page === 'ideas' && <IdeasPage />}
         {page === 'reminders' && <RemindersPage />}
         {page === 'revolut' && <RevolutPage />}

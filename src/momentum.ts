@@ -48,20 +48,38 @@ import { localDateKey } from './util'
 import { type HabitDef, type HabitTick, type FocusSession, type SpaceId, type Task } from './types'
 import { TARGET_HABIT_NAME } from './hevy'
 
-/** What one of each thing is worth, and the most any of them can be worth in a day. */
+/* MOMENTUM V2 (his ask, 2026-12-03: "tracks and calculates and sets up scores based on all the data").
+   A day is six sources, each filled 0..1 against a reachable target and weighted, so a full day is 100
+   points whatever is tracked:
+
+     habits 25   five daily habits kept
+     tasks 15    three things finished: Plan tasks and Reminders ticked off both count
+     focus 20    two hours in focus blocks
+     body 20     a workout (Hevy, the watch, or the Gym habit) or 8,000 steps, plus 7 hours of sleep
+     outreach 10 ten touches to Off-Plate prospects (from OUTREACH_FROM)
+     hard 10     one thing that had waited HARD_MIN_DAYS or more
+
+   Body is the watch's half of the day, so a day with no watch data and no workout leaves it out of
+   the bar rather than charging for a dead battery. Finances stay read, not scored (a monthly order
+   would spike the wheel on one day). The old version charged for any day under half the bar, so the
+   wheel sat at 0 on days with real work in them: a quarter of a day now holds the wheel, more pays. */
+export const WEIGHTS = { habits: 25, tasks: 15, focus: 20, body: 20, outreach: 10, hard: 10 } as const
+export const STEPS_TARGET = 8000
+export const SLEEP_TARGET_H = 7
+/** Kept for the readouts that still speak in "points each". */
 export const POINTS = {
-  habit: 10,        // one habit kept
-  task: 6,          // one task finished
-  focusPer10: 4,    // per ten minutes of focus
-  hard: 12,         // the thing that had been waiting: see HARD_MIN_DAYS
-  outreach: 4,      // one touch to an Off-Plate prospect: see OUTREACH_FROM
-  workout: 25,      // reserved: see the note above
+  habit: WEIGHTS.habits / 5,
+  task: WEIGHTS.tasks / 3,
+  focusPer10: WEIGHTS.focus / 12,
+  hard: WEIGHTS.hard,
+  outreach: WEIGHTS.outreach / 10,
+  workout: WEIGHTS.body,
 } as const
 export const CAPS = {
-  habit: 5,         // see HABIT_TARGET below
-  task: 5,          // five tasks is a full day of tasks; the sixth is free
-  focusMin: 240,    // four hours is a full day of focus
-  outreach: 10,     // the target; the eleventh email of a day is free
+  habit: 5,
+  task: 3,
+  focusMin: 120,
+  outreach: 10,
 } as const
 
 /* THE HARD THING IS NOT A FIELD HE HAS TO FILL IN, and it is not invented.
@@ -104,8 +122,8 @@ export const OUTREACH_FROM = '2026-10-15'
 
 /** How a day's ratio moves the wheel. His shape: reward the full day, pay a
  *  little for most of it, and charge for the rest. */
-export const GAIN = 4.2
-export const FRICTION = 0.985      // what the wheel loses to a day simply passing
+export const GAIN = 4.2            // a full day
+export const FRICTION = 0.96       // what the wheel loses to a day simply passing: a steady half day settles near 35, a steady full day at the top
 export const EMPTY_WIPE = 0.5      // a day with nothing logged halves it
 export const CEILING = 100
 
@@ -120,7 +138,7 @@ export type DayScore = {
   baseline: number
   ratio: number
   parts: { habits: number; tasks: number; focus: number; hard: number; outreach: number; workout: number }
-  counts: { habits: number; habitTarget: number; tasks: number; focusMin: number; outreach: number; outreachScored: boolean; workout: boolean }
+  counts: { habits: number; habitTarget: number; tasks: number; reminders: number; focusMin: number; outreach: number; outreachScored: boolean; workout: boolean; steps: number | null; sleepH: number | null; bodyScored: boolean }
   hard: HardThing | null
   /** What this day did to the wheel, in momentum points. Negative is a penalty. */
   delta: number
@@ -148,17 +166,18 @@ type Input = {
   workoutDays?: Iterable<string>
   /* One entry per outreach touch, its local day. See OUTREACH_FROM. */
   outreach?: { day: string }[]
+  /* The watch, one row per day (Intervals.icu wellness). */
+  body?: { day: string; steps: number | null; sleep_secs: number | null }[]
+  /* Reminders he ticked off: each counts as a finished task on its day. */
+  reminders?: { doneAt?: number }[]
 }
 
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 
-/** The curve. Full day pays, most of a day pays a little, half a day costs. */
+/** The curve, smooth now: under a quarter of a day costs a little, a quarter holds, a full day pays GAIN. */
 export function curveFor(ratio: number): number {
-  if (ratio >= 1) return 1
-  if (ratio >= 0.75) return 0.6
-  if (ratio >= 0.5) return 0.15
-  if (ratio >= 0.25) return -0.25
-  return -0.5                       // he did something, but barely
+  const r = Math.max(0, Math.min(1, ratio))
+  return r >= 0.25 ? (r - 0.25) / 0.75 : (r - 0.25) / 0.75 // -1/3 at nothing-but-something, 0 at a quarter, 1 at full
 }
 
 /**
@@ -218,52 +237,67 @@ export function momentumRun(input: Input, days = 60, today = new Date()): DaySco
   const outreachByDay = new Map<string, number>()
   for (const t of input.outreach ?? []) outreachByDay.set(t.day, (outreachByDay.get(t.day) ?? 0) + 1)
 
-  /* What a full day asks of him. Fixed across the window so a day is scored
-     against the same bar every time, and a day is never easier just because he
-     happened to finish fewer tasks that week. */
-  const baseline =
-    habitTarget * POINTS.habit +
-    TASK_TARGET * POINTS.task +
-    (FOCUS_TARGET_MIN / 10) * POINTS.focusPer10 +
-    HARD_TARGET * POINTS.hard
-  const outreachBar = OUTREACH_TARGET * POINTS.outreach
+  const remindersByDay = new Map<string, number>()
+  for (const r of input.reminders ?? []) {
+    if (!r.doneAt) continue
+    const k = localDateKey(new Date(r.doneAt))
+    remindersByDay.set(k, (remindersByDay.get(k) ?? 0) + 1)
+  }
+  const bodyByDay = new Map<string, { steps: number | null; sleepH: number | null }>()
+  for (const b of input.body ?? []) bodyByDay.set(b.day, { steps: b.steps ?? null, sleepH: b.sleep_secs != null ? b.sleep_secs / 3600 : null })
 
   const out: DayScore[] = []
   let m = 0
   for (let i = days; i >= 0; i--) {
     const day = localDateKey(addDays(today, -i))
     const hkRaw = keptByDay.get(day)?.size ?? 0
-    const hk = Math.min(CAPS.habit, hkRaw)
-    const tk = Math.min(CAPS.task, doneByDay.get(day) ?? 0)
-    const fm = Math.min(CAPS.focusMin, focusByDay.get(day) ?? 0)
+    const tasksDone = doneByDay.get(day) ?? 0
+    const remDone = remindersByDay.get(day) ?? 0
+    const fmRaw = focusByDay.get(day) ?? 0
     const hard = hardByDay.get(day) ?? null
     const sent = outreachByDay.get(day) ?? 0
     const outreachScored = day >= OUTREACH_FROM
-    const dayBaseline = baseline + (outreachScored ? outreachBar : 0)
+    const worked = workoutByDay.has(day)
+    const body = bodyByDay.get(day)
+    const steps = body?.steps ?? null
+    const sleepH = body?.sleepH ?? null
+    const bodyScored = worked || steps != null || sleepH != null
 
-    const parts = {
-      habits: hk * POINTS.habit,
-      tasks: tk * POINTS.task,
-      focus: Math.round((fm / 10) * POINTS.focusPer10),
-      hard: hard ? POINTS.hard : 0,
-      outreach: outreachScored ? Math.min(CAPS.outreach, sent) * POINTS.outreach : 0,
-      workout: 0,                            // see the note at the top
+    const fill = {
+      habits: habitTarget > 0 ? Math.min(1, hkRaw / habitTarget) : 0,
+      tasks: Math.min(1, (tasksDone + remDone) / TASK_TARGET),
+      focus: Math.min(1, fmRaw / FOCUS_TARGET_MIN),
+      hard: hard ? 1 : 0,
+      outreach: Math.min(1, sent / OUTREACH_TARGET),
+      body: (worked ? 1 : Math.min(1, (steps ?? 0) / STEPS_TARGET)) * 0.6 + (sleepH != null ? Math.min(1, sleepH / SLEEP_TARGET_H) : 0) * 0.4,
     }
+    const parts = {
+      habits: Math.round(fill.habits * WEIGHTS.habits),
+      tasks: Math.round(fill.tasks * WEIGHTS.tasks),
+      focus: Math.round(fill.focus * WEIGHTS.focus),
+      hard: fill.hard * WEIGHTS.hard,
+      outreach: outreachScored ? Math.round(fill.outreach * WEIGHTS.outreach) : 0,
+      workout: bodyScored ? Math.round(fill.body * WEIGHTS.body) : 0,
+    }
+    const dayBaseline = (habitTarget > 0 ? WEIGHTS.habits : 0) + WEIGHTS.tasks + WEIGHTS.focus + WEIGHTS.hard
+      + (outreachScored ? WEIGHTS.outreach : 0) + (bodyScored ? WEIGHTS.body : 0)
     const earned = parts.habits + parts.tasks + parts.focus + parts.hard + parts.outreach + parts.workout
-    const ratio = dayBaseline > 0 ? earned / dayBaseline : 0
+    const ratio = dayBaseline > 0 ? Math.min(1, earned / dayBaseline) : 0
+    /* Steps and sleep arrive on their own; only something he DID keeps a day from being empty. */
+    const active = hkRaw + tasksDone + remDone + fmRaw + sent + (hard ? 1 : 0) + (worked ? 1 : 0)
 
     const before = m
     m *= FRICTION
-    if (earned === 0) m *= EMPTY_WIPE
+    if (active === 0) m *= EMPTY_WIPE
     else m += GAIN * curveFor(ratio)
     m = Math.max(0, Math.min(CEILING, m))
 
     out.push({
       day, earned, baseline: dayBaseline, ratio, parts, hard,
-      counts: { habits: hkRaw, habitTarget, tasks: doneByDay.get(day) ?? 0, focusMin: focusByDay.get(day) ?? 0, outreach: sent, outreachScored, workout: workoutByDay.has(day) },
+      counts: { habits: hkRaw, habitTarget, tasks: tasksDone, reminders: remDone, focusMin: fmRaw, outreach: sent, outreachScored, workout: worked, steps, sleepH, bodyScored },
       delta: +(m - before).toFixed(2),
       momentum: +m.toFixed(2),
-      empty: earned === 0,
+      empty: active === 0,
       kept: ratio >= KEPT_AT,
     })
   }
@@ -324,7 +358,7 @@ export type Period = {
   earned: number
   baseline: number
   ratio: number
-  counts: { habits: number; habitTarget: number; tasks: number; focusMin: number; outreach: number; outreachDays: number; workoutDays: number }
+  counts: { habits: number; habitTarget: number; tasks: number; reminders: number; focusMin: number; outreach: number; outreachDays: number; workoutDays: number; bodyPts: number; bodyBar: number; steps: number | null; sleepH: number | null }
   /** How many hard things were done across the period, and the biggest one. */
   hardCount: number
   hard: HardThing | null
@@ -350,6 +384,11 @@ function isoWeek(d: Date): { year: number; week: number } {
   return { year: x.getFullYear(), week: Math.ceil(((x.getTime() - start.getTime()) / 86400000 + 1) / 7) }
 }
 
+const avgOf = (xs: (number | null)[]): number | null => {
+  const v = xs.filter((x): x is number => x != null)
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+}
+
 function dayToPeriod(r: DayScore): Period {
   const d = dateOf(r.day)
   return {
@@ -357,7 +396,7 @@ function dayToPeriod(r: DayScore): Period {
     label: String(d.getDate()),
     sub: WD[d.getDay()],
     earned: r.earned, baseline: r.baseline, ratio: r.ratio,
-    counts: { habits: r.counts.habits, habitTarget: r.counts.habitTarget, tasks: r.counts.tasks, focusMin: r.counts.focusMin, outreach: r.counts.outreach, outreachDays: r.counts.outreachScored ? 1 : 0, workoutDays: r.counts.workout ? 1 : 0 },
+    counts: { habits: r.counts.habits, habitTarget: r.counts.habitTarget, tasks: r.counts.tasks, reminders: r.counts.reminders, focusMin: r.counts.focusMin, outreach: r.counts.outreach, outreachDays: r.counts.outreachScored ? 1 : 0, workoutDays: r.counts.workout ? 1 : 0, bodyPts: r.parts.workout, bodyBar: r.counts.bodyScored ? WEIGHTS.body : 0, steps: r.counts.steps, sleepH: r.counts.sleepH },
     hardCount: r.hard ? 1 : 0, hard: r.hard,
     keptDays: r.kept ? 1 : 0, totalDays: 1,
     delta: r.delta, momentum: r.momentum,
@@ -409,6 +448,11 @@ export function rollUp(run: DayScore[], zoom: Zoom): Period[] {
         outreach: days.reduce((a, r) => a + r.counts.outreach, 0),
         outreachDays: days.filter((r) => r.counts.outreachScored).length,
         workoutDays: days.filter((r) => r.counts.workout).length,
+        reminders: days.reduce((a, r) => a + r.counts.reminders, 0),
+        bodyPts: days.reduce((a, r) => a + r.parts.workout, 0),
+        bodyBar: days.reduce((a, r) => a + (r.counts.bodyScored ? WEIGHTS.body : 0), 0),
+        steps: avgOf(days.map((r) => r.counts.steps)),
+        sleepH: avgOf(days.map((r) => r.counts.sleepH)),
       },
       hardCount: hardDays.length,
       hard: biggest,

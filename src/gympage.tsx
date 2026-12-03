@@ -135,7 +135,7 @@ function GymDayRow({ d, hardest }: { d: GymDay; hardest: number }) {
   )
 }
 
-export function GymPage() {
+export function GymPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { gymGoals, addGymGoal, updateGymGoal, habits, markHabitDaysOn } = useStore()
   /* The same Sync as Health's: Intervals and Hevy together. Hevy's answer is
      what this page shows, so the page re-reads it when that pull lands. */
@@ -171,8 +171,9 @@ export function GymPage() {
   const hardest = Math.max(0, ...sessionDays.map((d) => d.volumeKg))
 
   return (
-    <div className="page">
+    <div className={embedded ? 'jar-embed' : 'page'}>
       <div className="hp">
+        {!embedded && (
         <header className="hp-head">
           <div>
             <p className="hp-since">
@@ -180,6 +181,7 @@ export function GymPage() {
             </p>
           </div>
         </header>
+        )}
 
         <section className="gp-goals">
           {gymGoals.map((g, i) => (
@@ -193,6 +195,8 @@ export function GymPage() {
           ))}
         </section>
 
+        {/* On the Jar the Body section above holds the one Sessions list and the one Sync. */}
+        {!embedded && (
         <section className="hp-section">
           <h2 className="hp-h2">
             Sessions
@@ -211,6 +215,7 @@ export function GymPage() {
             </ul>
           )}
         </section>
+        )}
       </div>
     </div>
   )

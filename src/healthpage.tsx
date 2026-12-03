@@ -361,7 +361,7 @@ function DayRow({ d, hardest }: { d: SessionDay; hardest: number }) {
   )
 }
 
-export function HealthPage() {
+export function HealthPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { state, reload } = useHealth()
   const { sync, start, clear } = useHealthSync()
   const { habits, markHabitDaysOn } = useStore()
@@ -398,7 +398,7 @@ export function HealthPage() {
   const lastSession = view.nowDays[0] ?? rollUpByDay(sessions)[0] ?? null
 
   return (
-    <div className="page">
+    <div className={embedded ? 'jar-embed' : 'page'}>
       <div className="hp">
         <header className="hp-head">
           <div className="hp-head-lead">
@@ -500,6 +500,7 @@ export function HealthPage() {
                 days={days} metric="weight" accent="var(--hp-body)" label="Weight" span={span}
                 basis="latest" chart="line" fmt={(v) => v.toFixed(1)} unit="kg"
               />
+              {!embedded && (<>
               <MetricCard
                 accent="var(--hp-move)" label="Moving time" basis="total" span={span}
                 points={view.minutes} chart="bar" fmt={(v) => fmtHm(Math.round(v))}
@@ -508,6 +509,7 @@ export function HealthPage() {
                 accent="var(--hp-train)" label="Calories" basis="total" span={span}
                 points={view.calories} chart="bar" fmt={(v) => Math.round(v).toLocaleString('en-GB')} unit="kcal"
               />
+              </>)}
             </div>
 
             <section className="hp-section">

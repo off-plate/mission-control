@@ -92,8 +92,7 @@ const S = {
   dailyDone: true,
   plan: { returned: [], handoffShut: false },
   daily: { forgot: [], left: [], goals: [], quit: [] },
-  ui: {},
-  watchless: { state: 'idle', doc: null, recent: [] }
+  ui: {}
 };
 /* The real data, as the bridge (src/shells/bridge.ts) hands it over. Called on
    mount and again whenever the store changes; UI state above is kept. */
@@ -596,7 +595,7 @@ function setChrome() {
 
 /* open a view. from = a widget tile element for the morph; push = slide in from the right */
 /* Pages this look does not draw itself: they open the real page in the classic app. */
-const CLASSIC_V = { business: 'business', bills: 'bills', mymind: 'mymind', reminders: 'reminders', revolut: 'revolut', longevity: 'longevity', watchless: 'watchless', skills: 'skills' };
+const CLASSIC_V = { business: 'business', bills: 'bills', mymind: 'mymind', reminders: 'reminders', revolut: 'revolut', longevity: 'longevity', skills: 'skills' };
 /* ---- the stack follows the browser's history, so the iOS swipe-back and the on-screen Back are the same thing ----
    Every pushed view and every open sheet owns one history entry. Back (screen, edge swipe, pull-down) just calls history.back(); the popstate
    below does the real pop with the usual animation. Anything that unwinds on its own (a tab switch, a sheet closing after an action) removes
@@ -1089,7 +1088,6 @@ W.ideas = { name: 'Ideas', sizes: ['11'], tone: 'w', open: 'ideas', render() {
   return `<div class="wi c" style="gap:7px">${icoBig('ideas', 26)}<div class="lb fg" style="font-size:8.5px">${n} ${n === 1 ? 'IDEA' : 'IDEAS'}</div></div>`;
 } };
 W.skills = iconW('Skills', 'skills', 'skills', () => 'Skills');
-W.watchless = iconW('Watchless', 'eyeoff', 'watchless', () => 'Watchless');
 W.settings = iconW('Settings', 'gear', 'settings', () => 'Settings');
 W.search = iconW('Search', 'search', 'search', () => 'Search');
 W.zone = iconW('Zone', 'zone', 'zone', () => 'Zone');
@@ -2840,7 +2838,7 @@ V.weather = {
 /* ---- 55-more.js ---- */
 /* =====================================================================
    Jar world (Jar, Health, Gym, Longevity, Why), Apps drawer,
-   Settings, Skills, Watchless, embedded app host, Daily review
+   Settings, Skills, embedded app host, Daily review
    ===================================================================== */
 const jarNav = cur => cur === 'jar' ? `<div class="jarlinks">${[['health', 'Health'], ['gym', 'Gym'], ['longevity', 'Longevity'], ['why', 'The wall']].map(([id, l]) => `<button class="chip" data-a="jarGo" data-x="${id}">${l}</button>`).join('')}</div><button class="key t wide jarvid" data-a="jarVideos">${ico('play')} Videos</button>` : `<div class="chips" style="margin-bottom:12px">${[['jar', 'Jar'], ['health', 'Health'], ['gym', 'Gym'], ['longevity', 'Longevity'], ['why', 'The wall']].map(([id, l]) => `<button class="chip ${cur === id ? 'on' : ''}" data-a="jarGo" data-x="${id}">${l}</button>`).join('')}</div>`;
 /* The reel player lives on the classic Jar page (YouTube, Instagram, Vimeo and local files), so Videos opens it. */
@@ -2935,7 +2933,7 @@ V.why = {
 };
 
 /* ---------------- APPS DRAWER (root tab) ---------------- */
-const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Revolut'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['watchless', 'eyeoff', 'Watchless'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
+const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Money'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
 V.apps = {
   title: 'Apps', render() {
     const badge = { people: overdue().length, bills: billsOverdue().length };

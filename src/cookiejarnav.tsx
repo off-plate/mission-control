@@ -7,7 +7,7 @@
    else it takes you back to the Cookie Jar in whichever view you last had.
    "I want to give up" opens the give-up screen from anywhere: off the Cookie
    Jar it asks for it and goes there, since that screen lives on that page. */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useStore } from './store'
 
 export type JarView = 'ladder' | 'wheel'
@@ -49,51 +49,70 @@ export function useJarState() {
 
 export type JarHere = 'jar' | 'health' | 'gym' | 'longevity' | 'why'
 export const JAR_PAGES: Record<string, JarHere> = { timeline: 'jar', health: 'health', gym: 'gym', longevity: 'longevity', board: 'why' }
-const TITLE: Record<JarHere, string> = { jar: 'Jar', health: 'Health', gym: 'Gym', longevity: 'Longevity', why: 'The wall' }
 
-/** The one header for the Jar's four sections. Same place, same size, every time. */
+/* THE JAR IS ONE PAGE (his ask, 2026-12-03). Momentum (the wheel and the ladder, one section now),
+   Body, Gym and Longevity are sections of it; these four buttons jump to them and light up as he
+   scrolls. Why and "I want to give up" are their own places and sit apart, at the end. */
+export type JarSection = 'momentum' | 'body' | 'gym' | 'longevity'
+export const JAR_SECTIONS: { id: JarSection; label: string }[] = [
+  { id: 'momentum', label: 'Momentum' }, { id: 'body', label: 'Body' }, { id: 'gym', label: 'Gym' }, { id: 'longevity', label: 'Longevity' },
+]
+/** The old addresses, #/health and the rest, land on their section of the one page. */
+export const SECTION_OF: Record<string, JarSection> = { timeline: 'momentum', health: 'body', gym: 'gym', longevity: 'longevity' }
+
+function useSectionInView(on: boolean): JarSection {
+  const [cur, setCur] = useState<JarSection>('momentum')
+  useEffect(() => {
+    if (!on) return
+    const pick = () => {
+      /* The section whose top has passed a third of the way down the window. */
+      let best: JarSection = 'momentum'
+      for (const s of JAR_SECTIONS) {
+        const el = document.getElementById(`jar-${s.id}`)
+        if (el && el.getBoundingClientRect().top <= innerHeight / 3) best = s.id
+      }
+      setCur(best)
+    }
+    pick()
+    addEventListener('scroll', pick, { passive: true })
+    const t = window.setInterval(pick, 800) // lazy sections arrive after the first paint
+    return () => { removeEventListener('scroll', pick); window.clearInterval(t) }
+  }, [on])
+  return cur
+}
+
+/** The Jar's one header. Same place, same size, on the Jar and on Why. */
 export function JarBar({ here }: { here: JarHere }) {
   const { setPage } = useStore()
-  const { view, lives } = useJarState()
-  const onJar = here === 'jar'
-  const toggleLabel = onJar
-    ? (view === 'ladder' ? 'Momentum' : 'The ladder')
-    : (view === 'ladder' ? 'The ladder' : 'Momentum')
-  const toggle = () => { if (onJar) set({ view: view === 'ladder' ? 'wheel' : 'ladder', lives: false }); else setPage('timeline') }
+  const { lives } = useJarState()
+  const onJar = here !== 'why'
+  const inView = useSectionInView(onJar && !lives)
+  const go = (id: JarSection) => {
+    if (onJar && !lives) { void import('./timeline').then((m) => m.scrollToJarSection(id)); return }
+    if (lives) set({ lives: false })
+    setPage(id === 'momentum' ? 'timeline' : id === 'body' ? 'health' : id)
+  }
   const giveUp = () => set({ lives: !(onJar && lives) })
-  const go = (page: 'health' | 'gym' | 'longevity' | 'board') => () => setPage(page)
-  // The give-up screen covers the window; the bar under it would only make the page scroll.
-  if (onJar && lives) return null
 
   return (
     <header className="jar-bar">
-      <h1 className="jar-title">{TITLE[here]}</h1>
+      <h1 className="jar-title">{here === 'why' ? 'The wall' : 'Jar'}</h1>
       <div className="cj-nav is-away">
-        <button className="cj-btn tl-next jar-toggle" onClick={toggle}>{toggleLabel}</button>
-        <button
-          className={`cj-btn tl-health${here === 'health' ? ' is-here' : ''}`}
-          aria-current={here === 'health' ? 'page' : undefined}
-          onClick={go('health')}
-        >Health</button>
-        <button
-          className={`cj-btn tl-health${here === 'gym' ? ' is-here' : ''}`}
-          aria-current={here === 'gym' ? 'page' : undefined}
-          onClick={go('gym')}
-        >Gym</button>
-        <button
-          className={`cj-btn tl-health${here === 'longevity' ? ' is-here' : ''}`}
-          aria-current={here === 'longevity' ? 'page' : undefined}
-          onClick={go('longevity')}
-        >Longevity</button>
-        {/* Dropped below 639px, as it always was: the wall is a long read built
-            for a screen he sits back from, not a one-handed moment. */}
+        {JAR_SECTIONS.map((s) => {
+          const on = onJar && !lives && inView === s.id
+          return (
+            <button key={s.id} className={`cj-btn tl-health${on ? ' is-here' : ''}`} aria-current={on ? 'location' : undefined} onClick={() => go(s.id)}>{s.label}</button>
+          )
+        })}
+        <span className="jar-bar-gap" aria-hidden="true" />
+        {/* Dropped below 639px, as it always was: the wall is a long read. */}
         <button
           className={`cj-btn tl-why hide-phone${here === 'why' ? ' is-here' : ''}`}
           aria-current={here === 'why' ? 'page' : undefined}
-          onClick={go('board')}
+          onClick={() => setPage('board')}
         >Why</button>
         <button className={`tl-giveup${onJar && lives ? ' is-on' : ''}`} onClick={giveUp}>
-          {onJar && lives ? 'Back to the Cookie Jar' : 'I want to give up'}
+          {onJar && lives ? 'Back to the Jar' : 'I want to give up'}
         </button>
       </div>
     </header>

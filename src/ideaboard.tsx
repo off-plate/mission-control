@@ -174,26 +174,42 @@ export function IdeasPage() {
   }
   useEffect(() => () => { land(); window.clearTimeout(flashTimer.current) }, [])
 
-  /* First visit with ideas already on the board: show all of them rather than
-     whatever corner the origin happens to be. */
-  useLayoutEffect(() => {
-    if (!readView() && ideaBoard.length) fit()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  /* First time in the pane there is no saved view: fit the board once its ideas have loaded, so it opens legible rather
-     than on empty paper. (They arrive after the first render, so fitting on mount fitted an empty board.) */
+  /* OPEN ON THE NOTES (his report, 2026-12-03: "the ideas still don't focus on where the notes are").
+     The old rule fitted only when nothing was saved, so one bad saved view (taken while the pane was
+     still sliding in, or after panning off into empty paper) stuck forever. Now: wait until the board
+     has its real size, then the pane always fits, and the full page fits whenever its saved view
+     shows no sticky at all. */
   const fitted = useRef(false)
   useEffect(() => {
-    if (!inPane || fitted.current || !ideaBoard.length) return
-    fitted.current = true
-    if (readView(PANE_VIEW_KEY)) return
-    const t = window.setTimeout(fit, 80)
-    return () => window.clearTimeout(t)
+    if (fitted.current || !ideaBoard.length) return
+    const el = boardRef.current
+    if (!el) return
+    let t: number | undefined
+    const anyInView = (r: DOMRect) => {
+      const v = viewRef.current
+      return ideaBoard.some((c) => {
+        const x = c.x * v.z + v.x, y = c.y * v.z + v.y
+        return x + IDEA_W * v.z > 0 && x < r.width && y + IDEA_H * v.z > 0 && y < r.height
+      })
+    }
+    const settle = () => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => {
+        const r = el.getBoundingClientRect()
+        if (r.width < 160 || r.height < 160) return
+        fitted.current = true
+        ro.disconnect()
+        if (inPane || !anyInView(r)) fit()
+      }, 160)
+    }
+    const ro = new ResizeObserver(settle)
+    ro.observe(el)
+    settle()
+    return () => { ro.disconnect(); window.clearTimeout(t) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inPane, ideaBoard.length])
   useEffect(() => {
-    if (inPane && !fitted.current) return // never save the view of a board that has not loaded yet
+    if (!fitted.current) return // never save the view of a board that has not settled yet
     const t = window.setTimeout(() => { try { localStorage.setItem(inPane ? PANE_VIEW_KEY : VIEW_KEY, JSON.stringify(view)) } catch { /* private mode */ } }, 250)
     return () => window.clearTimeout(t)
   }, [view, inPane])

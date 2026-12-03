@@ -1,7 +1,7 @@
 import { DotField } from '../dotfield'
 import { useEffect, useRef } from 'react'
 import { type CompassMoney } from '../compass'
-import { stateFor, POINTS, CAPS, HABIT_TARGET, TASK_TARGET, FOCUS_TARGET_MIN, HARD_MIN_DAYS, OUTREACH_TARGET, EMPTY_WIPE, KEPT_AT, GAIN, FRICTION, CEILING, curveFor, type DayScore, type Period, type Zoom } from '../momentum'
+import { stateFor, WEIGHTS, STEPS_TARGET, SLEEP_TARGET_H, HABIT_TARGET, TASK_TARGET, FOCUS_TARGET_MIN, HARD_MIN_DAYS, OUTREACH_TARGET, EMPTY_WIPE, KEPT_AT, GAIN, FRICTION, CEILING, curveFor, type DayScore, type Period, type Zoom } from '../momentum'
 import { clamp01, hevyDetail, hm, kc, useSessionMinutes, wm } from './shared'
 
 /* ---------------------------------------------------------------- flywheel */
@@ -14,8 +14,10 @@ export function rgba(hex: string, a: number): string {
   return `rgba(${(v >> 16) & 255}, ${(v >> 8) & 255}, ${v & 255}, ${a})`
 }
 
-export function Flywheel({ rows, zoom, now, money, run }: {
+export function Flywheel({ rows, zoom, now, money, run, compact = false }: {
   rows: Period[]; zoom: Zoom; now: number; money: CompassMoney | null; run: DayScore[]
+  /** On the one-page Jar the wheel is a hero of fixed height, not the whole window. */
+  compact?: boolean
 }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
@@ -25,7 +27,7 @@ export function Flywheel({ rows, zoom, now, money, run }: {
      phone, so any constant here is wrong on one of them. */
   useEffect(() => {
     const el = wrap.current
-    if (!el) return
+    if (!el || compact) return
     const fit = () => el.style.setProperty('--tl-fill', `${Math.max(460, innerHeight - (el.getBoundingClientRect().top + scrollY) - 26)}px`)
     fit()
     addEventListener('resize', fit)
@@ -168,7 +170,7 @@ export function Flywheel({ rows, zoom, now, money, run }: {
   }, [now])
 
   return (
-    <div className="tl-wheelwrap" ref={wrap}>
+    <div className={`tl-wheelwrap${compact ? ' is-compact' : ''}`} ref={wrap}>
       <div className="tl-wheel has-field">
         <DotField kind="tide" value={now} hot="var(--tl-hot)" className="tl-tide" />
         <canvas ref={cv} />
@@ -195,13 +197,14 @@ export function Flywheel({ rows, zoom, now, money, run }: {
    is worth in MOMENTUM -- and then says which of the sources he is not feeding,
    because a wheel reading zero is otherwise a mystery. */
 export function Maths({ run, now }: { run: DayScore[]; now: number }) {
-  const full = HABIT_TARGET * POINTS.habit + TASK_TARGET * POINTS.task + (FOCUS_TARGET_MIN / 10) * POINTS.focusPer10 + POINTS.hard + OUTREACH_TARGET * POINTS.outreach
+  const full = 100
   const share = [
-    { name: 'Habits', pts: HABIT_TARGET * POINTS.habit, each: `${POINTS.habit} each, ${HABIT_TARGET} counts`, fed: run.some((r) => r.counts.habits > 0) },
-    { name: 'Tasks', pts: TASK_TARGET * POINTS.task, each: `${POINTS.task} each, ${CAPS.task} max`, fed: run.some((r) => r.counts.tasks > 0) },
-    { name: 'Focus', pts: (FOCUS_TARGET_MIN / 10) * POINTS.focusPer10, each: `${POINTS.focusPer10} per 10 min`, fed: run.some((r) => r.counts.focusMin > 0) },
-    { name: 'The hard thing', pts: POINTS.hard, each: `waited ${HARD_MIN_DAYS} days`, fed: run.some((r) => !!r.hard) },
-    { name: 'Outreach', pts: OUTREACH_TARGET * POINTS.outreach, each: `${POINTS.outreach} each, ${OUTREACH_TARGET} counts`, fed: run.some((r) => r.counts.outreach > 0) },
+    { name: 'Habits', pts: WEIGHTS.habits, each: `${HABIT_TARGET} daily habits kept`, fed: run.some((r) => r.counts.habits > 0) },
+    { name: 'Tasks', pts: WEIGHTS.tasks, each: `${TASK_TARGET} done, reminders count`, fed: run.some((r) => r.counts.tasks + r.counts.reminders > 0) },
+    { name: 'Focus', pts: WEIGHTS.focus, each: `${FOCUS_TARGET_MIN / 60} hours of blocks`, fed: run.some((r) => r.counts.focusMin > 0) },
+    { name: 'Body', pts: WEIGHTS.body, each: `a workout or ${(STEPS_TARGET / 1000).toFixed(0)}k steps, ${SLEEP_TARGET_H}h sleep`, fed: run.some((r) => r.counts.bodyScored) },
+    { name: 'Outreach', pts: WEIGHTS.outreach, each: `${OUTREACH_TARGET} touches`, fed: run.some((r) => r.counts.outreach > 0) },
+    { name: 'The hard thing', pts: WEIGHTS.hard, each: `waited ${HARD_MIN_DAYS} days`, fed: run.some((r) => !!r.hard) },
   ]
   const bands = [
     { at: 'All of it', pts: `${full}`, gain: GAIN * curveFor(1) },
@@ -217,7 +220,7 @@ export function Maths({ run, now }: { run: DayScore[]; now: number }) {
     <div className="tl-maths">
       <button type="button" aria-label="How the momentum is worked out">i</button>
       <div className="tl-mathsbox" role="note">
-        <p className="tl-l">A full day is {full} points</p>
+        <p className="tl-l">A full day is {full} points. Body joins the bar only on days the watch or a workout reports.</p>
         <dl>
           {share.map((s) => (
             <div key={s.name} className={s.fed ? '' : 'off'}>
@@ -225,7 +228,6 @@ export function Maths({ run, now }: { run: DayScore[]; now: number }) {
               <dd>{s.pts}<small>{s.each}</small></dd>
             </div>
           ))}
-          <div className="off"><dt>A workout</dt><dd>{POINTS.workout}<small>read, not scored</small></dd></div>
           <div className="off"><dt>Finances</dt><dd>{'—'}<small>read, not scored</small></dd></div>
         </dl>
 
@@ -279,25 +281,21 @@ export function DayCard({ p, zoom, money }: {
           squeezed a task title into 140px, where it wrapped mid-sentence. */}
       <dl className="tl-bd">
         <div><dt>Habits</dt><dd>{p.counts.habits}<small>of {p.counts.habitTarget}</small></dd></div>
-        <div><dt>Tasks</dt><dd>{p.counts.tasks}<small>done</small></dd></div>
+        <div><dt>Tasks</dt><dd>{p.counts.tasks + p.counts.reminders}<small>{p.counts.reminders ? `done, ${p.counts.reminders} reminders` : 'done'}</small></dd></div>
         <div><dt>Focus</dt><dd>{hm(p.counts.focusMin)}<small>{zoom === 'd' ? 'today' : 'in total'}</small></dd></div>
         <div className={p.counts.outreach ? '' : 'off'}><dt>Outreach</dt><dd>{p.counts.outreach}<small>{p.counts.outreachDays ? `of ${OUTREACH_TARGET * p.counts.outreachDays}` : 'sent'}</small></dd></div>
         <div className={fin ? '' : 'off'}><dt>Finances</dt><dd>{fin ? kc(fin) : '—'}<small>{fin ? 'Kč moved' : money ? 'nothing moved' : 'no Compass'}</small></dd></div>
         {(() => {
           const detail = hevyDetail(p.days.map((d) => d.day), sessionMins)
-          const dayFigure = zoom === 'd' ? (p.counts.workoutDays ? '✓' : '—') : p.counts.workoutDays
-          const dayUnitText = zoom === 'd' ? (p.counts.workoutDays ? 'worked out' : 'no workout') : `of ${p.totalDays} days`
+          const bits = [
+            detail ? (detail.volumeKg > 0 ? `${kc(detail.volumeKg)}kg lifted` : `${wm(detail.minutes)} trained`) : p.counts.workoutDays ? (zoom === 'd' ? 'worked out' : `${p.counts.workoutDays} workouts`) : null,
+            p.counts.steps != null ? `${(p.counts.steps / 1000).toFixed(1)}k steps` : null,
+            p.counts.sleepH != null ? `${p.counts.sleepH.toFixed(1)}h sleep` : null,
+          ].filter(Boolean)
           return (
-            <div className={p.counts.workoutDays ? '' : 'off'}>
-              <dt>Health</dt>
-              <dd>
-                {detail ? wm(detail.minutes) : dayFigure}
-                <small>
-                  {detail
-                    ? (detail.volumeKg > 0 ? `${kc(detail.volumeKg)}kg lifted` : 'worked out')
-                    : dayUnitText}
-                </small>
-              </dd>
+            <div className={p.counts.bodyBar ? '' : 'off'}>
+              <dt>Body</dt>
+              <dd>{p.counts.bodyBar ? p.counts.bodyPts : '—'}<small>{bits.length ? bits.join(', ') : 'no watch data'}</small></dd>
             </div>
           )
         })()}

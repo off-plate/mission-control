@@ -4,7 +4,6 @@ import { useMundiOpus } from './mundiplayer'
 import { SUPABASE_ENABLED, currentAccount, onAccountChange } from './supabase'
 import { MediaBadge, MediaChip, PomodoroBadge, PomodoroInline, usePomodoro } from './pomodoro'
 import { SkillsChip, SkillsPanel } from './skillsdock'
-import { WatchlessChip, WatchlessPanel } from './watchlessdock'
 import { bumpDockRank, rankDockItems } from './dockrank'
 import { APPS } from './apps'
 import * as Icon from './icons'
@@ -228,7 +227,7 @@ function useHideOnScroll(active: boolean) {
    puts it inside both the Pomodoro context and the Store context it needs. */
 /* Note and Ideas left the dock for the top right on his instruction
    (2026-09-15): one door each, not two. */
-type PanelFace = 'media' | 'skills' | 'watchless'
+type PanelFace = 'media' | 'skills'
 type Mode = 'closed' | 'menu' | PanelFace
 
 /* The player is deliberately never in this contest -- his artifact review
@@ -239,7 +238,7 @@ type Mode = 'closed' | 'menu' | PanelFace
    else here is a plain shortcut, so everything else competes. */
 /* Health left the dock for a button on the Cookie Jar page (2026-09-15). */
 /* Bills and the Jar left the dock for the header (2026-09-27). */
-const RANKABLE_FACES = ['skills', 'watchless'] as const
+const RANKABLE_FACES = ['skills'] as const
 type RankableFace = typeof RANKABLE_FACES[number]
 function isRankable(id: PanelFace): id is RankableFace {
   return (RANKABLE_FACES as readonly string[]).includes(id)
@@ -257,8 +256,7 @@ export function Dock() {
   // for -- the player has none (see PanelFace/Mode above), so it never
   // gets one.
   const skillsHold = useHoldForFull(() => { bumpDockRank('skills'); setPage('skills'); go('closed') })
-  const watchlessHold = useHoldForFull(() => { bumpDockRank('watchless'); setPage('watchless'); go('closed') })
-  const holdFor: Partial<Record<PanelFace, ReturnType<typeof useHoldForFull>>> = { skills: skillsHold, watchless: watchlessHold }
+  const holdFor: Partial<Record<PanelFace, ReturnType<typeof useHoldForFull>>> = { skills: skillsHold }
   const scrollHidden = useHideOnScroll(mode === 'closed')
   const pomo = usePomodoro()
   // A plain click opens the quick popup below, same as it always has -- the
@@ -311,7 +309,6 @@ export function Dock() {
   const panels: { id: PanelFace; label: string; chip: React.ReactNode; switchIcon: React.ReactNode }[] = [
     ...(mo.started ? [{ id: 'media' as const, label: 'Player', chip: <MediaChip />, switchIcon: <Icon.Waveform size={17} /> }] : []),
     { id: 'skills' as const, label: 'Skills', chip: <SkillsChip />, switchIcon: <Icon.DockBook size={17} /> },
-    { id: 'watchless' as const, label: 'Watchless', chip: <WatchlessChip />, switchIcon: <Icon.DockTranscript size={17} /> },
   ]
   // Ranked fresh every render off whatever dockrank.ts currently has on
   // disk -- cheap (seven localStorage rows, decayed with one Math.pow each)
@@ -422,7 +419,7 @@ export function Dock() {
               <button className="dock-mini-btn" aria-label={needsSignIn ? 'Settings, sync is off' : 'Settings'} title="Settings" onClick={() => { setPage('settings'); go('closed') }}>
                 <Icon.Settings size={18} /><i className={`dock-alert-dot${needsSignIn ? ' is-on' : ''}`} aria-hidden="true" />
               </button>
-              {APPS.filter((a) => a.id !== 'watchless').map((a) => (
+              {APPS.map((a) => (
                 a.external ? (
                   <a key={a.id} className="dock-mini-btn" href={a.url} target="_blank" rel="noreferrer" aria-label={a.name} title={a.name} onClick={() => go('closed')}>{a.icon}</a>
                 ) : (
@@ -511,16 +508,6 @@ export function Dock() {
       <div className="dock">
         <div className="dock-face">
           <SkillsPanel dockControls={switchButtons} onOpenFull={() => go('closed')} />
-        </div>
-      </div>
-    )
-  }
-
-  if (mode === 'watchless') {
-    return (
-      <div className="dock">
-        <div className="dock-face">
-          <WatchlessPanel dockControls={switchButtons} onOpenFull={() => go('closed')} />
         </div>
       </div>
     )

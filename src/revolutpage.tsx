@@ -34,13 +34,13 @@ export function RevolutPage() {
   const days = Number(period)
   const a = useMemo(() => (d.rows ? analyse(d.rows, d.asOf, days) : null), [d.rows, d.asOf, days])
 
-  if (d.me === false) return <div className="fh"><Empty>Sign in to see Revolut.</Empty></div>
+  if (d.me === false) return <div className="fh"><Empty>Sign in to see Money.</Empty></div>
 
   const usesPeriod = tab === 'health' || tab === 'costs' || tab === 'cuts'
   return (
     <div className="fh">
       <div className="fh-top">
-        <h1 className="fh-title">Revolut</h1>
+        <h1 className="fh-title">Money</h1>
         <span className={`fh-sync${d.stale ? ' is-stale' : ''}`}>
           {d.sync ? `Synced ${when(d.sync.synced_at)}, data to ${d.sync.range_to ? new Date(d.sync.range_to + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'n/a'}` : d.rows ? 'Demo data' : 'Not synced yet. Run /revolut-sync.'}
         </span>

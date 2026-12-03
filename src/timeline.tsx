@@ -25,7 +25,7 @@
                manual click. Not scored: see the note in momentum.ts for why
                a 25-point bonus landing on the wheel the day he connects a
                tracker is not a call this column gets to make alone. */
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useStore } from './store'
 import { jarState, useJarState } from './cookiejarnav'
 import { dayOf, useHealth } from './health'
@@ -37,6 +37,25 @@ import { Ladder, Promise, Sums } from './timeline/ladder'
 import { Flywheel } from './timeline/flywheel'
 import { TwoLives } from './timeline/twolives'
 export { chainPromiseLine } from './timeline/ladder'
+import { JAR_SECTIONS, type JarSection } from './cookiejarnav'
+
+/* ONE PAGE (his ask, 2026-12-03): the ladder and the wheel, Health, Gym and Longevity were five doors
+   into one picture of his life. They are sections of one page now, top to bottom, and each drops what
+   another section already shows (the second Sessions list, the second Sync, the Gym PRs and Focus
+   stats, the goals that live on Habits & Goals, the day-chain chip the promise line already says).
+   Why and the give-up screen stay their own places. The old addresses land on their section. */
+const HealthPage = lazy(() => import('./healthpage').then((m) => ({ default: m.HealthPage })))
+const GymPage = lazy(() => import('./gympage').then((m) => ({ default: m.GymPage })))
+const LongevityPage = lazy(() => import('./longevity').then((m) => ({ default: m.LongevityPage })))
+
+export function scrollToJarSection(id: JarSection, smooth = true): void {
+  const go = (tries: number) => {
+    const el = document.getElementById(`jar-${id}`)
+    if (el && (id === 'momentum' || el.offsetHeight > 40)) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    else if (tries > 0) window.setTimeout(() => go(tries - 1), 120)
+  }
+  go(15)
+}
 
 type View = 'ladder' | 'wheel'
 
@@ -46,7 +65,7 @@ const ZOOMS: { id: Zoom; label: string }[] = [
   { id: 'w', label: 'Weeks' },
   { id: 'm', label: 'Months' },
 ]
-const ROWS: Record<Zoom, number> = { d: 21, w: 12, m: 6 }
+const ROWS: Record<Zoom, number> = { d: 14, w: 10, m: 6 }
 /* His instruction (2026-09-03), after the space switcher made the same real
    chain and momentum score read as "not one real thing" depending which
    tab happened to be active: Timeline is one page and one dataset, full
@@ -57,8 +76,8 @@ const ROWS: Record<Zoom, number> = { d: 21, w: 12, m: 6 }
    deliberate opt-out of the concept entirely for this one page. */
 export const inAllSpaces = () => true
 
-export function TimelinePage() {
-  const { habits, habitLog, tasks, focusSessions, prospects } = useStore()
+export function TimelinePage({ section = 'momentum' }: { section?: JarSection } = {}) {
+  const { habits, habitLog, tasks, focusSessions, prospects, reminders } = useStore()
   /* Remembered, so the nav on Health and Why can bring him back to the view
      he left rather than always to the ladder. */
   const { view: jarView, lives } = useJarState()
@@ -78,8 +97,8 @@ export function TimelinePage() {
   )
 
   const run = useMemo(
-    () => momentumRun({ habits, habitLog, tasks, focusSessions, inView: inAllSpaces, workoutDays: trainedDays, outreach: prospects.flatMap((p) => p.touches) }, WINDOW),
-    [habits, habitLog, tasks, focusSessions, trainedDays, prospects],
+    () => momentumRun({ habits, habitLog, tasks, focusSessions, inView: inAllSpaces, workoutDays: trainedDays, outreach: prospects.flatMap((p) => p.touches), body: health.status === 'ok' ? health.days : [], reminders }, WINDOW),
+    [habits, habitLog, tasks, focusSessions, trainedDays, prospects, health, reminders],
   )
   const now = momentumNow(run)
   const chain = chainOf(run)
@@ -88,45 +107,41 @@ export function TimelinePage() {
   /* Newest first, because the rung he is standing on is today's. */
   const periods = useMemo(() => rollUp(run, zoom).reverse(), [run, zoom])
   const shown = periods.slice(0, ROWS[zoom])
+  const todayRow = useMemo(() => rollUp(run, 'd').slice(-1), [run])
+  useEffect(() => { if (section !== 'momentum') scrollToJarSection(section, false) }, [section])
+  void view
+
+  if (lives) {
+    /* Inline, under the Jar's own bar, rather than a sheet over the whole window: the bar's buttons
+       still work and the one he came in through says the way out. */
+    return <div className="page tline"><TwoLives onBack={() => setLives(false)} money={money} /></div>
+  }
 
   return (
-    <div className="page tline">
-      <header className="tl-bar">
-        {/* The Cookie Jar, his name for it (2026-09-15), after Goggins: the jar
-            of hard things already survived that he reaches into when he wants
-            to quit. It stopped being a timeline a while ago, and the one idea
-            that holds the record, the body, the reasons and the give-up
-            screen together is that one. The address stays #/timeline so
-            nothing that links here breaks. */}
-        <div className="tl-seg" role="group" aria-label="Zoom">
-          {ZOOMS.map((z) => (
-            <button key={z.id} className={zoom === z.id ? 'on' : ''} aria-pressed={zoom === z.id} onClick={() => setZoom(z.id)}>{z.label}</button>
-          ))}
+    <div className="page tline jar-one">
+      <section id="jar-momentum" className="jar-sec" aria-label="Momentum">
+        <Promise now={now} chain={chain} periods={periods} zoom={zoom} sums={<Sums run={run} chain={chain} now={now} money={money} />} />
+        <Flywheel rows={todayRow} zoom="d" now={now} money={money} run={run} compact />
+        <div className="jar-sec-head">
+          <h2 className="jar-h2">The ladder</h2>
+          <div className="tl-seg" role="group" aria-label="Zoom">
+            {ZOOMS.map((z) => (
+              <button key={z.id} className={zoom === z.id ? 'on' : ''} aria-pressed={zoom === z.id} onClick={() => setZoom(z.id)}>{z.label}</button>
+            ))}
+          </div>
         </div>
-        {/* Everything he steers with sits on the right, on his instruction. */}
-        <div className="tl-right">
-          <span className="tl-chain">
-            <b>{chain.current}</b>
-            <span className="tl-l">day chain</span>
-          </span>
-        </div>
-      </header>
-
-      {lives ? (
-        /* Inline, under the page's own header, rather than a sheet over the
-           whole window. His report (2026-09-12): the overlay took the
-           timeline's menu with it, so the only way back was hunting for a
-           close button. The header stays, every tab on it still works, and
-           the button he came in through now says the way out. */
-        <TwoLives onBack={() => setLives(false)} money={money} />
-      ) : (
-        <>
-          <Promise now={now} chain={chain} periods={periods} zoom={zoom} sums={<Sums run={run} chain={chain} now={now} money={money} />} />
-          {view === 'ladder' && <Ladder rows={shown} zoom={zoom} money={money} />}
-          {view === 'wheel' && <Flywheel rows={shown} zoom={zoom} now={now} money={money} run={run} />}
-        </>
-      )}
+        <Ladder rows={shown} zoom={zoom} money={money} />
+      </section>
+      <Suspense fallback={null}>
+        {JAR_SECTIONS.filter((x) => x.id !== 'momentum').map((x) => (
+          <section key={x.id} id={`jar-${x.id}`} className="jar-sec" aria-label={x.label}>
+            <h2 className="jar-h2">{x.label}</h2>
+            {x.id === 'body' && <HealthPage embedded />}
+            {x.id === 'gym' && <GymPage embedded />}
+            {x.id === 'longevity' && <LongevityPage embedded />}
+          </section>
+        ))}
+      </Suspense>
     </div>
   )
 }
-

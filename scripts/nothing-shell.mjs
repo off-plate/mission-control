@@ -919,7 +919,7 @@ await step('routine runner: a step tick persists', async () => {
 
 await step('Apps drawer keeps its tiles in a tidy grid; Jar carries Health, Gym, Longevity and The wall; Settings has Embedded apps', async () => {
   await click('#dock [data-x="apps"]'); await wait(500)
-  const want = ['calendar', 'notes', 'ideas', 'people', 'bills', 'mymind', 'jar', 'zone', 'focus', 'skills', 'watchless', 'weather', 'settings']
+  const want = ['calendar', 'notes', 'ideas', 'people', 'bills', 'mymind', 'jar', 'zone', 'focus', 'skills', 'weather', 'settings']
   const tiles = await page.locator('section.view.on .dapp').evaluateAll((ts) => ts.map((t) => t.dataset.x))
   if (tiles.join() !== want.join()) throw new Error(`tiles ${tiles.join()}`)
   if (await page.locator('section.view.on [data-a="openClassic"]').count()) throw new Error('a wide bar is still under the drawer')

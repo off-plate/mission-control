@@ -254,7 +254,7 @@ export function toMC(inp: ShellInput) {
     cycles: inp.pomo.cyclesDone, focusMin: inp.pomo.focusMin, breakMin: inp.pomo.breakMin,
   }
   const trained = new Set(health.status === 'ok' ? health.sessions.map(dayOf).filter(Boolean) : [])
-  const run = momentumRun({ habits: s.habits, habitLog: s.habitLog, tasks: s.tasks, focusSessions: s.focusSessions, inView: inAllSpaces, workoutDays: trained, outreach: s.prospects.flatMap((p) => p.touches) }, WINDOW)
+  const run = momentumRun({ habits: s.habits, habitLog: s.habitLog, tasks: s.tasks, focusSessions: s.focusSessions, inView: inAllSpaces, workoutDays: trained, outreach: s.prospects.flatMap((p) => p.touches), body: health.status === 'ok' ? health.days : [], reminders: s.reminders ?? [] }, WINDOW)
   const chain = chainOf(run)
   const mNow = run.length ? Math.round(run[run.length - 1].momentum) : 0
   const momentum = {

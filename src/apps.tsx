@@ -40,11 +40,6 @@ export interface EmbeddedApp {
 
 export const APPS: EmbeddedApp[] = [
   {
-    id: 'watchless', name: 'Watchless',
-    url: 'https://watchless.netlify.app',
-    icon: <Icon.Video size={20} />,
-  },
-  {
     id: 'nexus', name: 'Nexus',
     url: 'https://nexus-offplate.netlify.app/',
     icon: <Icon.BarChart size={20} />,

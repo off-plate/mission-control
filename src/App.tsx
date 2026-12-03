@@ -40,6 +40,7 @@ const DayPage = lazy(() => import('./day').then((m) => ({ default: m.DayPage }))
 const warmJar = () => Promise.all([import('./board'), import('./healthpage'), import('./gympage'), import('./longevity')])
 const BoardPage = lazy(() => import('./board').then((m) => ({ default: m.BoardPage })))
 const CalendarPage = lazy(() => import('./calendarpage').then((m) => ({ default: m.CalendarPage })))
+const OverviewPage = lazy(() => import('./overview').then((m) => ({ default: m.OverviewPage })))
 const BusinessPage = lazy(() => import('./business').then((m) => ({ default: m.BusinessPage })))
 const ClientsPage = lazy(() => import('./business').then((m) => ({ default: m.ClientsPage })))
 const MeetingsPage = lazy(() => import('./business').then((m) => ({ default: m.MeetingsPage })))
@@ -129,11 +130,12 @@ const NAV: { id: PageId; label: string }[] = [
 /* Business mode's menu (2026-11-07, his ask: "everything in the menu will be directed to the
    business"). Plan is the Off-Plate project's Plan, Money is the Invoices page. */
 const BIZ_NAV: { id: PageId; label: string }[] = [
-  { id: 'business', label: 'Today' }, { id: 'clients', label: 'Clients' }, { id: 'meetings', label: 'Meetings' },
+  { id: 'overview', label: 'Overview' }, { id: 'business', label: 'Today' }, { id: 'clients', label: 'Clients' }, { id: 'meetings', label: 'Meetings' },
   { id: 'outreach', label: 'Outreach' }, { id: 'plan', label: 'Plan' }, { id: 'invoices', label: 'Invoices' },
 ]
-const BIZ_PAGES: PageId[] = ['business', 'clients', 'meetings', 'outreach']
+const BIZ_PAGES: PageId[] = ['overview', 'business', 'clients', 'meetings', 'outreach']
 const BIZ_TABS: { id: PageId; label: string; icon: ReactNode }[] = [
+  { id: 'overview', label: 'Overview', icon: <Icon.BarChart size={22} /> },
   { id: 'business', label: 'Today', icon: <Icon.TabToday size={23} /> },
   { id: 'clients', label: 'Clients', icon: <Icon.DockPeople size={22} /> },
   { id: 'meetings', label: 'Meetings', icon: <Icon.DockCalendar size={22} /> },
@@ -680,6 +682,7 @@ export default function App() {
         {page === 'board' && <BoardPage />}
         {page === 'apps' && <AppsPage />}
         {page === 'calendar' && <CalendarPage />}
+        {page === 'overview' && <OverviewPage />}
         {page === 'business' && <BusinessPage />}
         {page === 'clients' && <ClientsPage />}
         {page === 'meetings' && <MeetingsPage />}

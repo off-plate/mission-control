@@ -13,7 +13,7 @@ import { useStore } from './store'
 import { Band } from './ui'
 import * as Icon from './icons'
 import type { Note, Prospect } from './types'
-import { MEETING, ON_HOLD, STEPS, TALKING, WON, isDead, label, stageRank, isReady, inSequence } from './prospectcalc'
+import { MEETING, OFFER, ON_HOLD, STEPS, TALKING, WON, isDead, label, stageRank, isReady, inSequence } from './prospectcalc'
 import { useCalendar, isMeeting } from './calendar'
 import type { CalEvent } from './ical'
 import { localDateKey } from './util'
@@ -30,7 +30,7 @@ export const COLS: { id: Col; name: string }[] = [
 export function colOf(p: Prospect): Col | null {
   if (isDead(p.stage)) return null
   if (p.stage === WON) return p.closed ? 'done' : 'active'
-  if (p.stage === TALKING || p.stage === MEETING || p.stage === ON_HOLD) return 'conversation'
+  if (p.stage === TALKING || p.stage === MEETING || p.stage === OFFER || p.stage === ON_HOLD) return 'conversation'
   return stageRank(p.stage) >= stageRank('Contacted') ? 'contacted' : 'outreach'
 }
 /** What a drop on a column writes. The Sheet stays the master for statuses: /offplate-sync overwrites these on its next run. */
@@ -40,17 +40,31 @@ const DROP: Record<Col, { stage: string; closed?: number }> = {
 }
 const isLive = (p: Prospect) => { const c = colOf(p); return c === 'conversation' || c === 'active' }
 
-/** Days since anything happened: a touch, a reply, the next step being set. */
+const ISO = /^\d{4}-\d{2}-\d{2}/
+/** A Sheet field as a day, or null when it is empty or only says `yes`. */
+export const sheetDay = (v?: string): string | null => (v && ISO.test(v) ? v.slice(0, 10) : null)
+/** Days since anything happened: a touch, a reply, the next step being set, or the last email
+ *  either way that /offplate-sync saw (conversation emails included). */
 export function quietDays(p: Prospect, now = Date.now()): number {
-  const stamps = [p.next?.at ?? 0, ...p.touches.map((t) => Date.parse(`${t.day}T12:00:00`) || 0)]
-  if (p.replied?.day) stamps.push(Date.parse(`${p.replied.day}T12:00:00`) || 0)
+  const days = [...p.touches.map((t) => t.day), p.replied?.day, sheetDay(p.sheet?.lastTouchAt), sheetDay(p.sheet?.lastReplyAt), sheetDay(p.sheet?.lastSentAt)]
+  const stamps = [p.next?.at ?? 0, ...days.map((d) => (d ? Date.parse(`${d}T12:00:00`) || 0 : 0))]
   return Math.max(0, Math.floor((now - Math.max(...stamps, p.createdAt)) / DAY))
 }
-const onMe = (p: Prospect) => !p.next || p.next.on === 'me'
+/** A postponed client ("ozvěte se v lednu"): the day to come back, while it is still ahead. */
+export function laterOn(p: Prospect, today = localDateKey()): string | null {
+  const d = sheetDay(p.sheet?.followUpOn)
+  return d && d > today ? d : null
+}
+/** His own next step wins; the one /offplate-sync worked out stands in until he writes one. */
+export const nextText = (p: Prospect): string => p.next?.text || p.sheet?.nextStep || ''
+const whoseTurn = (p: Prospect): 'me' | 'client' => (p.next ? p.next.on : p.sheet?.nextOn === 'them' ? 'client' : 'me')
+const onMe = (p: Prospect) => whoseTurn(p) === 'me'
 export function byUrgency(a: Prospect, b: Prospect, now = Date.now()): number {
   return Number(!onMe(a)) - Number(!onMe(b)) || quietDays(b, now) - quietDays(a, now) || a.name.localeCompare(b.name)
 }
 function Quiet({ p }: { p: Prospect }) {
+  const later = laterOn(p)
+  if (later) return <span className="biz-quiet">back on {fmtDay(later)}</span>
   const d = quietDays(p)
   return <span className={`biz-quiet${d >= 7 ? ' is-old' : ''}`}>{d === 0 ? 'active today' : d === 1 ? 'quiet 1 day' : `quiet ${d} days`}</span>
 }
@@ -68,7 +82,7 @@ export function clientFor(e: CalEvent, list: Prospect[]): Prospect | undefined {
     return keys.some((k) => hay.includes(k))
   })
 }
-const fmtDay = (d: string) => { const t = Date.parse(`${d}T12:00:00`); return Number.isNaN(t) ? d : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
+export const fmtDay = (d: string) => { const t = Date.parse(`${d}T12:00:00`); return Number.isNaN(t) ? d : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
 const hhmm = (m: number | null) => (m == null ? 'All day' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
 function useClientMeetings(list: Prospect[]) {
   const { state } = useCalendar()
@@ -80,7 +94,7 @@ function useClientMeetings(list: Prospect[]) {
 function WhoSwitch({ p, dark }: { p: Prospect; dark?: boolean }) {
   const { updateProspect } = useStore()
   const set = (on: 'me' | 'client') => updateProspect(p.id, { next: { text: p.next?.text ?? '', on, at: Date.now() } })
-  const cur = p.next?.on ?? 'me'
+  const cur = whoseTurn(p)
   return (
     <span className={`biz-switch${dark ? ' is-dark' : ''}`} role="group" aria-label="Waiting on">
       <button aria-pressed={cur === 'me'} onClick={() => set('me')}>Me</button>
@@ -88,7 +102,7 @@ function WhoSwitch({ p, dark }: { p: Prospect; dark?: boolean }) {
     </span>
   )
 }
-const openClient = (id: string) => { sessionStorage.setItem('mc:biz-client', id); location.hash = '/clients'; window.dispatchEvent(new Event('mc:biz-client')) }
+export const openClient = (id: string) => { sessionStorage.setItem('mc:biz-client', id); location.hash = '/clients'; window.dispatchEvent(new Event('mc:biz-client')) }
 function ClientLink({ p }: { p: Prospect }) {
   return <button className="biz-clink" onClick={() => openClient(p.id)}>{p.name}</button>
 }
@@ -144,10 +158,10 @@ export function BusinessPage() {
   const live = useMemo(() => prospects.filter(isLive), [prospects])
   const { state, meetings } = useClientMeetings(prospects.filter((p) => colOf(p)))
   const todays = meetings.filter((m) => m.e.day === today).sort((a, b) => (a.e.start ?? 0) - (b.e.start ?? 0))
-  const mine = live.filter(onMe).sort(byUrgency)
+  const mine = live.filter((p) => onMe(p) && !laterOn(p, today)).sort(byUrgency)
   const replies = prospects.filter((p) => p.replied && colOf(p))
   const open = notes.filter((n) => isTranscript(n) && !n.done)
-  const quiet = live.filter((p) => quietDays(p) >= 7).length
+  const quiet = live.filter((p) => !laterOn(p, today) && quietDays(p) >= 7).length
   return (
     <div className="page biz">
       <Band title="Today" metrics={[
@@ -171,7 +185,7 @@ export function BusinessPage() {
             <ul className="biz-list">
               {mine.map((p) => (
                 <li key={p.id} className="biz-row is-mine">
-                  <div className="biz-main"><ClientLink p={p} /><span className="biz-sub">{p.next?.text || 'No next step yet'}</span></div>
+                  <div className="biz-main"><ClientLink p={p} /><span className="biz-sub">{nextText(p) || 'No next step yet'}</span></div>
                   <Quiet p={p} /><WhoSwitch p={p} />
                 </li>
               ))}
@@ -268,7 +282,7 @@ function Board({ onOpen }: { onOpen: (id: string) => void }) {
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', p.id)} onClick={() => onOpen(p.id)}>
                   <span className="biz-name">{p.name}</span>
                   {p.sheet?.niche && <span className="biz-sub">{[p.sheet.niche, p.sheet.location].filter(Boolean).join(', ')}</span>}
-                  {p.next?.text && <span className="biz-cnext">{p.next.text}</span>}
+                  {nextText(p) && <span className="biz-cnext">{nextText(p)}</span>}
                   <span className="biz-cfoot">
                     {c.id !== 'outreach' && <span className={`biz-chip ${onMe(p) ? 'is-warn' : 'is-info'}`}>{onMe(p) ? 'On you' : 'On client'}</span>}
                     {c.id !== 'outreach' && <Quiet p={p} />}
@@ -315,7 +329,7 @@ function ClientSpace({ p, back }: { p: Prospect; back: () => void }) {
         <div className="biz-stack">
           <div className="biz-nextcard">
             <label className="biz-nextlbl" htmlFor={`next-${p.id}`}>Next step</label>
-            <input id={`next-${p.id}`} className="biz-nextin" value={draft} maxLength={200} placeholder="What happens next"
+            <input id={`next-${p.id}`} className="biz-nextin" value={draft} maxLength={200} placeholder={p.sheet?.nextStep || 'What happens next'}
               onChange={(e) => setDraft(e.target.value)} onBlur={saveNext} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
             <div className="biz-nextbar"><WhoSwitch p={p} dark /><Quiet p={p} /></div>
           </div>

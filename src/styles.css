@@ -12278,7 +12278,7 @@ button.pf-phase-head:focus-visible { outline: 2px solid var(--accent); outline-o
 .biz-text { width: 100%; font: 400 15px/1.5 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--hairline-strong); border-radius: 8px; padding: 12px; resize: vertical; }
 .biz-modal-acts { display: flex; justify-content: flex-end; gap: 8px; }
 
-.tabbar.is-biz { grid-template-columns: repeat(6, 1fr); }
+.tabbar.is-biz { grid-template-columns: repeat(7, 1fr); }
 /* In Business the header carries only what serves it: sync, Jarvis, Notes and the transcript button.
    The Life shortcuts (Zone, Jar, Bills, MyMind...) step out, and the six tabs sit a little tighter. */
 [data-mode="business"] .topbar-right > .btn-sq:not(.biz-keep) { display: none; }

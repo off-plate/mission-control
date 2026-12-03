@@ -26,6 +26,8 @@ export type PageId =
   | 'today'
   /** The Business room: Off-Plate clients and their next steps. A room like the Zone, not a space. */
   | 'business'
+  /** Business mode's first tab: the whole pipeline at a glance. */
+  | 'overview'
   /** Business mode pages. */
   | 'clients'
   | 'meetings'

@@ -69,7 +69,7 @@ async function run(label, viewport) {
   const menu = phone
     ? (await page.locator('.tabbar.is-biz .tabbar-tab span').allInnerTexts()).join('|')
     : (await page.locator('nav.nav').first().locator('button, a').allInnerTexts()).map((s) => s.trim()).filter(Boolean).join('|')
-  check(phone ? menu.toLowerCase() === 'today|clients|meetings|outreach|invoices|life' : /Today.*Clients.*Meetings.*Outreach.*Plan.*Invoices/i.test(menu), `${label}: the menu is the business menu (${menu})`)
+  check(phone ? menu.toLowerCase() === 'overview|today|clients|meetings|outreach|invoices|life' : /Overview.*Today.*Clients.*Meetings.*Outreach.*Plan.*Invoices/i.test(menu), `${label}: the menu is the business menu (${menu})`)
   check(await page.locator('.biz').count() === 1, `${label}: Business Today opens`)
   const mine = await page.locator('.biz-sec[aria-label="Waiting on you"] .biz-clink').allInnerTexts()
   check(mine.length === 3 && mine.some((m) => m.startsWith('Fake Studio')) && mine.includes('Fake Replied') && !mine.includes('Fake Cafe Alpha'), `${label}: waiting on you holds the clients with no step or a step on me, not the one on the client (${mine.join(' / ')})`)

@@ -108,6 +108,31 @@ export interface ProspectSheetRow {
   num?: string
   /** Its position across all tabs, so the table can keep the Sheet's order. */
   row: number
+  /* Sent by /offplate-sync since 2026-12-03, all optional text. Dates are YYYY-MM-DD;
+     `yes` where only the fact is known. The Business Overview counts from these. */
+  /** The status the evidence supports (same as `status` after a run). */
+  stage?: string
+  auditMade?: string
+  /** Day email 1, with the audit PDF, went out. */
+  auditSent?: string
+  demoBuilt?: string
+  demoUrl?: string
+  /** Sequence emails sent (email 1 and reminders), an integer as text. */
+  emailsSent?: string
+  remindersSent?: string
+  lastSentAt?: string
+  lastReplyAt?: string
+  /** The last email either way, conversation included. */
+  lastTouchAt?: string
+  /** A postponed client: the day to come back to them. */
+  followUpOn?: string
+  /** Day an invoice went to them, or `yes` when the status is Acquired. */
+  won?: string
+  /** `yes` for Lost, Rejected and Dropped. */
+  dropped?: string
+  nextStep?: string
+  /** Who owes the next move. */
+  nextOn?: 'me' | 'them' | string
 }
 
 export interface ProspectTouch {

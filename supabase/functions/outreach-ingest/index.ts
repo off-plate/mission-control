@@ -84,7 +84,11 @@ Deno.serve(async (req) => {
      app turns it into cards (prospectcalc applySheet) and stamps it. */
   if (body.action === 'sheet') {
     const t = (v: unknown, max: number) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, max) : '')
-    const KEYS: [string, number][] = [['country', 60], ['num', 10], ['niche', 200], ['location', 200], ['rating', 10], ['reviews', 12], ['domain', 200], ['webProblem', 2000], ['socialProblem', 2000], ['date', 40], ['status', 80], ['notes', 2000], ['finance', 2000], ['financePriority', 80]]
+    const KEYS: [string, number][] = [['country', 60], ['num', 10], ['niche', 200], ['location', 200], ['rating', 10], ['reviews', 12], ['domain', 200], ['webProblem', 2000], ['socialProblem', 2000], ['date', 40], ['status', 80], ['notes', 2000], ['finance', 2000], ['financePriority', 80],
+      /* /offplate-sync's evidence fields (2026-12-03), all text, empty ones absent. */
+      ['stage', 80], ['auditMade', 20], ['auditSent', 20], ['demoBuilt', 20], ['demoUrl', 300],
+      ['emailsSent', 4], ['remindersSent', 4], ['lastSentAt', 20], ['lastReplyAt', 20], ['lastTouchAt', 20],
+      ['followUpOn', 20], ['won', 20], ['dropped', 4], ['nextStep', 200], ['nextOn', 8]]
     const rows = ((Array.isArray(body.rows) ? body.rows : []) as Record<string, unknown>[])
       .filter((r) => r && t(r.name, 200))
       .slice(0, 5000)

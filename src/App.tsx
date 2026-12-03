@@ -459,6 +459,8 @@ export default function App() {
   const backFromZone = useRef<PageId>(homePage())
   useEffect(() => { if (page !== 'zone') backFromZone.current = page }, [page])
   useEffect(() => { if (JAR_PAGES[page]) void warmJar() }, [page])
+  /* Money opens with its data already in: chunk and bills are fetched a moment after launch. */
+  useEffect(() => { const t = window.setTimeout(() => { void import('./moneypage'); void import('./billspage').then((m) => m.warmBills()) }, 800); return () => window.clearTimeout(t) }, [])
 
   /* His catch (2026-09-04): the drawer hangs at a flat `left: var(--gutter)`
      (styles.css, .topstick > .nav), the same edge .topbar itself starts

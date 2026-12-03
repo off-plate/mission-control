@@ -121,6 +121,9 @@ export function useBillsData(signedIn: boolean | null) {
 }
 
 
+/* Called at app start so the Money page opens with its data already there. */
+export async function warmBills() { try { const acc = await currentAccount(); if (acc) await refreshBills(true) } catch { /* the page shows its own state */ } }
+
 export function BillsSignIn() {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')

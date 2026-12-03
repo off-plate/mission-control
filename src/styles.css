@@ -12702,3 +12702,22 @@ main > :is(.pp-page, .fh, .ib-page, .nt-app, .iv-page) > *:nth-child(3) { animat
 main > :is(.pp-page, .fh, .ib-page, .nt-app, .iv-page) > *:nth-child(4) { animation-delay: 135ms; }
 main > :is(.pp-page, .fh, .ib-page, .nt-app, .iv-page) > *:nth-child(n+5) { animation-delay: 180ms; }
 @media (prefers-reduced-motion: reduce) { main > :is(.pp-page, .fh, .ib-page, .nt-app, .iv-page) > * { animation: none !important; } }
+
+/* more sections and items (Money cards, MyMind folders and cards, Plan columns and their blocks) */
+.mn-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.mn-bar:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.folder:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.mm-grid > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-col:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-rail > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-main > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-pool > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]) { animation: mc-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(2) { animation-delay: 60ms; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(3) { animation-delay: 120ms; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(4) { animation-delay: 180ms; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(5) { animation-delay: 240ms; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(6) { animation-delay: 300ms; }
+:is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *):nth-child(n+7) { animation-delay: 360ms; }
+.pf-col:nth-child(2) { animation-delay: 110ms; } .pf-col:nth-child(3) { animation-delay: 220ms; }
+.jar-one.is-wait > .jar-sec { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { :is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *) { animation: none !important; } }

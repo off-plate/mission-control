@@ -118,7 +118,7 @@ export function TimelinePage({ section = 'momentum' }: { section?: JarSection } 
   }
 
   return (
-    <div className="page tline jar-one">
+    <div key={health.status === 'loading' ? 'wait' : 'ready'} className={`page tline jar-one${health.status === 'loading' ? ' is-wait' : ''}`}>
       <section id="jar-momentum" className="jar-sec" aria-label="Momentum">
         <Promise now={now} chain={chain} periods={periods} zoom={zoom} sums={<Sums run={run} chain={chain} now={now} money={money} />} />
         <Flywheel rows={todayRow} zoom="d" now={now} money={money} run={run} compact />

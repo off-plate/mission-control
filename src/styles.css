@@ -12721,3 +12721,23 @@ main > :is(.pp-page, .fh, .ib-page, .nt-app, .iv-page) > *:nth-child(n+5) { anim
 .pf-col:nth-child(2) { animation-delay: 110ms; } .pf-col:nth-child(3) { animation-delay: 220ms; }
 .jar-one.is-wait > .jar-sec { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { :is(.mn-card, .mn-bar, .folder, .mm-grid > *, .pf-col, .pf-rail > *, .pf-main > *, .pf-pool > *) { animation: none !important; } }
+main > .page > *:nth-child(2), .hp-cards > *:nth-child(2), .tl-rungs > .tl-rung:nth-child(2), .biz-row:nth-child(2), .jar-embed .hp > *:nth-child(2) { animation-delay: 45ms; }
+main > .page > *:nth-child(3), .hp-cards > *:nth-child(3), .tl-rungs > .tl-rung:nth-child(3), .biz-row:nth-child(3), .jar-embed .hp > *:nth-child(3) { animation-delay: 90ms; }
+main > .page > *:nth-child(4), .hp-cards > *:nth-child(4), .tl-rungs > .tl-rung:nth-child(4), .biz-row:nth-child(4), .jar-embed .hp > *:nth-child(4) { animation-delay: 135ms; }
+main > .page > *:nth-child(5), .hp-cards > *:nth-child(5), .tl-rungs > .tl-rung:nth-child(5), .biz-row:nth-child(5), .jar-embed .hp > *:nth-child(5) { animation-delay: 180ms; }
+main > .page > *:nth-child(6), .hp-cards > *:nth-child(6), .tl-rungs > .tl-rung:nth-child(6), .biz-row:nth-child(6), .jar-embed .hp > *:nth-child(6) { animation-delay: 225ms; }
+main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-rung:nth-child(n+7), .biz-row:nth-child(n+7), .jar-embed .hp > *:nth-child(n+7) { animation-delay: 270ms; }
+@media (prefers-reduced-motion: reduce) {
+  main > .page:not(:has(.hk-anim)) > *, main > .page > .hp > *, .jar-embed .hp > *, .hp-cards > *, .tl-rungs > .tl-rung, .biz-row, .fh-card, .bills-section { animation: none !important; }
+}
+
+/* PLAN PANEL TINTS (2026-12-03, his request): the three Plan columns get their own panel tint so he can tell
+   what to focus on. Page paper is untouched. Left = cool overview, middle = white (do now), right = warm sand (backlog).
+   Not in the HUD theme, which has its own surfaces. */
+.shell:not(.is-hud) .plan-focus .pf-rail { background: #ECEFF3; border-radius: 14px; padding: 18px; margin: 0; }
+.shell:not(.is-hud) .plan-focus .pf-rail .pf-card { background: transparent; padding: 0; }
+.shell:not(.is-hud) .plan-focus .pf-rail .pf-tile, .shell:not(.is-hud) .plan-focus .pf-rail .wg-row { background-color: color-mix(in srgb, #FFFFFF 70%, transparent); }
+.shell:not(.is-hud) .plan-focus .pf-main { background: #FFFFFF; box-shadow: 0 0 0 1px rgba(18, 16, 12, 0.05); }
+.shell:not(.is-hud) .plan-focus .pf-pool { background: #F3EDE3; }
+@media (min-width: 1181px) { .shell:not(.is-hud) .plan-focus .pf-grid > .pf-pool { padding: 16px; border-radius: 14px; } }
+@media (max-width: 1180px) { .shell:not(.is-hud) .plan-focus .pf-pool { padding: 14px; border-radius: 14px; } }

@@ -28,6 +28,11 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'web', label: 'Web' }, { id: 'photos', label: 'Photos' }, { id: 'text', label: 'Text' }, { id: 'done', label: 'Done' }, { id: 'trash', label: 'Trash' },
 ]
 
+/** Folders from the December cleanup. A row with no folder counts as Unsorted. */
+const FOLDERS = ['Claude & AI', 'Design & websites', 'Content & video', 'Business & money', 'Mindset & habits',
+  'Health & fitness', 'Travel & places', 'Gifts & shopping', 'Dev & tools', 'Unsorted']
+const folderOf = (r: MyMindRow) => (r.folder && FOLDERS.includes(r.folder) ? r.folder : 'Unsorted')
+
 const isInstagram = (r: MyMindRow) => /(^|\.)instagram\.com$/.test(r.site)
 const isYouTube = (r: MyMindRow) => /youtube\.com$|^youtu\.be$/.test(r.site)
 
@@ -74,11 +79,34 @@ async function saveToMyMind(body: Record<string, unknown>): Promise<{ ok: boolea
   return { ok: false, error: r.reason === 'signed-out' ? 'Sign in first' : r.message || 'Could not reach MyMind' }
 }
 
+/** How many columns fit. Cards are dealt out row by row (1st left, 2nd next to it...), so the newest
+    sit across the top and the order reads left to right, then down, not down each column first. */
+function useColumns(): [React.RefObject<HTMLDivElement>, number] {
+  const ref = useRef<HTMLDivElement>(null)
+  const [n, setN] = useState(2)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      const w = el.clientWidth
+      const wide = window.matchMedia('(min-width: 640px)').matches
+      const min = wide ? 210 : 150, gap = wide ? 14 : 10
+      setN(Math.max(1, Math.floor((w + gap) / (min + gap))))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, n]
+}
+
 export function MyMindPage() {
   const signedIn = useCompassAccount()
   const [rows, setRows] = useState<MyMindRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [folder, setFolder] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('newest')
   const [shown, setShown] = useState(PAGE)
@@ -88,6 +116,7 @@ export function MyMindPage() {
   const [status, setStatus] = useState<string | null>(null)
   const [drag, setDrag] = useState(false)
   const asked = useRef<Set<string>>(new Set())
+  const [gridRef, cols] = useColumns()
 
   const load = useCallback(async () => {
     try {
@@ -119,7 +148,7 @@ export function MyMindPage() {
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    const out = (rows ?? []).filter((r) => matches(r, filter) && (!needle ||
+    const out = (rows ?? []).filter((r) => matches(r, filter) && (!folder || folderOf(r) === folder) && (!needle ||
       `${r.title} ${r.site} ${r.description} ${r.body}`.toLowerCase().includes(needle)))
     const byDate = (a: MyMindRow, b: MyMindRow) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0)
     const text = (r: MyMindRow, k: 'site' | 'title') => (r[k] || r.title || r.site).toLowerCase()
@@ -128,8 +157,14 @@ export function MyMindPage() {
     else if (sort === 'title') out.sort((a, b) => text(a, 'title').localeCompare(text(b, 'title')))
     else out.sort((a, b) => byDate(b, a))
     return out
-  }, [rows, filter, q, sort])
-  useEffect(() => { setShown(PAGE) }, [filter, q, sort])
+  }, [rows, filter, folder, q, sort])
+  useEffect(() => { setShown(PAGE) }, [filter, folder, q, sort])
+  /* Folder counts follow the type chip, so "Instagram" + a folder reads as that slice. */
+  const folderCounts = useMemo(() => {
+    const m: Record<string, number> = {}
+    for (const r of rows ?? []) if (matches(r, filter)) m[folderOf(r)] = (m[folderOf(r)] ?? 0) + 1
+    return m
+  }, [rows, filter])
   const visible = list.slice(0, shown)
 
   /* Signed preview links for just the cards on screen. */
@@ -209,6 +244,14 @@ export function MyMindPage() {
           <button key={f.id} className={`mm-chip${filter === f.id ? ' is-on' : ''}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
         ))}
       </div>
+      <div className="mm-chips mm-folders" role="group" aria-label="Folder">
+        <button className={`mm-chip${folder === null ? ' is-on' : ''}`} aria-pressed={folder === null} onClick={() => setFolder(null)}>All folders</button>
+        {FOLDERS.filter((f) => folderCounts[f]).map((f) => (
+          <button key={f} className={`mm-chip${folder === f ? ' is-on' : ''}`} aria-pressed={folder === f} onClick={() => setFolder(f)}>
+            {f} <span className="mm-n">{folderCounts[f]}</span>
+          </button>
+        ))}
+      </div>
       {status && <div className="mm-status" role="status">{status}</div>}
 
       {error && <div className="mm-empty">Could not load MyMind: {error}</div>}
@@ -217,17 +260,21 @@ export function MyMindPage() {
         <div className="mm-empty">{q ? 'Nothing matches. Try fewer words.' : filter === 'trash' ? 'Trash is empty.' : filter === 'done' ? 'Nothing marked done yet.' : 'Nothing here yet. Share a link from your phone, or paste one on this page.'}</div>
       )}
 
-      <div className="mm-grid">
-        {visible.map((r) => (
-          <button key={r.id} className="mm-card" onClick={() => setOpen(r.id)}>
-            {r.image_path && urls[r.image_path]
-              ? <img className="mm-img" src={urls[r.image_path]} alt="" loading="lazy" />
-              : <div className={`mm-img mm-ph${r.kind === 'text' ? ' is-text' : ''}`}>{r.kind === 'text' ? r.body.slice(0, 120) : r.site || 'Photo'}</div>}
-            <div className="mm-tx">
-              <div className="mm-tt">{r.title || r.site}</div>
-              <div className="mm-mt">{r.kind === 'link' ? r.site : r.kind === 'image' ? 'Photo' : 'Text'} / {ago(r.created_at)}</div>
-            </div>
-          </button>
+      <div className="mm-grid" ref={gridRef}>
+        {Array.from({ length: cols }, (_, c) => (
+          <div className="mm-col" key={c}>
+            {visible.filter((_, i) => i % cols === c).map((r) => (
+              <button key={r.id} className="mm-card" onClick={() => setOpen(r.id)}>
+                {r.image_path && urls[r.image_path]
+                  ? <img className="mm-img" src={urls[r.image_path]} alt="" loading="lazy" />
+                  : <div className={`mm-img mm-ph${r.kind === 'text' ? ' is-text' : ''}`}>{r.kind === 'text' ? r.body.slice(0, 120) : r.site || 'Photo'}</div>}
+                <div className="mm-tx">
+                  <div className="mm-tt">{r.title || r.site}</div>
+                  <div className="mm-mt">{r.kind === 'link' ? r.site : r.kind === 'image' ? 'Photo' : 'Text'} / {ago(r.created_at)}</div>
+                </div>
+              </button>
+            ))}
+          </div>
         ))}
       </div>
       {list.length > shown && <button className="btn mm-more" onClick={() => setShown((n) => n + PAGE)}>Show more ({list.length - shown})</button>}
@@ -250,7 +297,7 @@ function Detail({ row, url, onChange, onClose, onGone, onError }: {
 }) {
   const [sure, setSure] = useState(false)
   const run = async (fn: () => Promise<void>) => { try { await fn() } catch (e) { onError(e instanceof Error ? e.message : 'Something went wrong') } }
-  const patch = (p: Partial<Pick<MyMindRow, 'trashed_at' | 'done_at'>>) => run(async () => { await updateMyMind(row.id, p); onChange(p); onClose() })
+  const patch = (p: Partial<Pick<MyMindRow, 'trashed_at' | 'done_at' | 'folder'>>) => run(async () => { await updateMyMind(row.id, p); onChange(p); onClose() })
   return (
     <div className="mm-detail">
       <div className="mm-actions">
@@ -263,6 +310,11 @@ function Detail({ row, url, onChange, onClose, onGone, onError }: {
         {row.trashed_at && !sure && <button className="btn mm-danger" onClick={() => setSure(true)}>Delete forever</button>}
         {row.trashed_at && sure && <button className="btn mm-danger is-sure" onClick={() => void run(async () => { await deleteMyMind(row); onGone() })}>Yes, delete forever</button>}
       </div>
+      {!row.trashed_at && (
+        <Select className="mm-folder" ariaLabel="Move to folder" value={folderOf(row)}
+          onChange={(f: string) => void run(async () => { await updateMyMind(row.id, { folder: f }); onChange({ folder: f }) })}
+          options={FOLDERS.map((f) => ({ value: f, label: f }))} />
+      )}
       {url && (row.url
         ? <a className="mm-biglink" href={row.url} target="_blank" rel="noreferrer" aria-label="Open original"><img className="mm-big" src={url} alt="" /></a>
         : <img className="mm-big" src={url} alt="" />)}

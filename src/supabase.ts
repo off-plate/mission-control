@@ -460,8 +460,10 @@ export interface MyMindRow {
   trashed_at: string | null
   /** Went through it and acted on it: leaves every list and lives under Done. */
   done_at: string | null
+  /** Cleanup folder (2026-12-03). Null = not sorted yet, shown as Unsorted. */
+  folder: string | null
 }
-const MYMIND_COLS = 'id,kind,url,title,site,description,body,note,image_path,via,created_at,trashed_at,done_at'
+const MYMIND_COLS = 'id,kind,url,title,site,description,body,note,image_path,via,created_at,trashed_at,done_at,folder'
 
 export async function readMyMind(): Promise<MyMindRow[] | null> {
   const c = db()
@@ -482,7 +484,7 @@ export function onMyMindChange(fn: () => void): () => void {
   return () => { void c.removeChannel(ch) }
 }
 
-export async function updateMyMind(id: string, patch: Partial<Pick<MyMindRow, 'note' | 'title' | 'trashed_at' | 'done_at'>>): Promise<void> {
+export async function updateMyMind(id: string, patch: Partial<Pick<MyMindRow, 'note' | 'title' | 'trashed_at' | 'done_at' | 'folder'>>): Promise<void> {
   const c = db()
   if (!c) throw new Error('Not signed in')
   const { error } = await c.from('mc_mymind').update(patch).eq('id', id)

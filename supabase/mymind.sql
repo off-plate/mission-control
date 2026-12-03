@@ -40,3 +40,7 @@ alter publication supabase_realtime add table mc_mymind;
 
 -- Done (2026-10-28): gone through and acted on. Leaves every list, lives under Done.
 alter table mc_mymind add column if not exists done_at timestamptz;
+
+-- Folders (2026-12-03): one folder per item, set by Claude's cleanup sort or by hand. Null = not sorted yet.
+alter table mc_mymind add column if not exists folder text;
+create index if not exists mc_mymind_owner_folder on mc_mymind (owner, folder);

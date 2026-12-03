@@ -11347,12 +11347,18 @@ html { background: var(--bg); }
 .mm-chip { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border: 0; border-radius: 10px; background: var(--surface); color: var(--muted); cursor: pointer; }
 .mm-chip.is-on { background: var(--ink); color: var(--bg, #fff); }
 .mm-chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.mm-folders { margin-top: -6px; }
+.mm-folders .mm-chip { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+.mm-folders .mm-chip.is-on { background: var(--ink); box-shadow: none; }
+.mm-n { font-weight: 500; opacity: .6; margin-left: 3px; font-variant-numeric: tabular-nums; }
+.mm-folder { margin-bottom: 14px; max-width: 260px; }
 .mm-status { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
 .mm-empty { padding: 36px 4px; color: var(--muted); }
-.mm-grid { column-width: 150px; column-gap: 10px; }
-@media (min-width: 640px) { .mm-grid { column-width: 210px; column-gap: 14px; } }
+.mm-grid { display: flex; align-items: flex-start; gap: 10px; }
+.mm-col { flex: 1 1 0; min-width: 0; }
+@media (min-width: 640px) { .mm-grid { gap: 14px; } }
 .mm-card {
-  break-inside: avoid; display: block; width: 100%; margin: 0 0 10px; padding: 0; text-align: left; cursor: pointer;
+  display: block; width: 100%; margin: 0 0 10px; padding: 0; text-align: left; cursor: pointer;
   background: var(--surface); border: 0; border-radius: 14px; overflow: hidden; color: inherit; font: inherit;
   box-shadow: inset 0 0 0 1px var(--hairline);
 }

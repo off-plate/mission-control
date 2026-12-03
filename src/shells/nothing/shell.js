@@ -2933,11 +2933,11 @@ V.why = {
 };
 
 /* ---------------- APPS DRAWER (root tab) ---------------- */
-const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Money'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['bills', 'bills', 'Bills'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
+const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Money'], ['people', 'people', 'People'], ['business', 'invoices', 'Business'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
 V.apps = {
   title: 'Apps', render() {
-    const badge = { people: overdue().length, bills: billsOverdue().length };
-    return `<div class="drawer">${DRAWER.map(([id, ic, l], i) => `<button class="dapp ${i % 2 === 1 ? 'k' : ''} ${id === 'bills' && badge.bills ? 'r' : ''}" data-a="drawerOpen" data-x="${id}">${icoBig(ic, 30)}<span class="dl">${l}</span>${badge[id] ? `<i class="bd">${badge[id]}</i>` : ''}</button>`).join('')}</div>`;
+    const badge = { people: overdue().length, revolut: billsOverdue().length };
+    return `<div class="drawer">${DRAWER.map(([id, ic, l], i) => `<button class="dapp ${i % 2 === 1 ? 'k' : ''} ${id === 'revolut' && badge.revolut ? 'r' : ''}" data-a="drawerOpen" data-x="${id}">${icoBig(ic, 30)}<span class="dl">${l}</span>${badge[id] ? `<i class="bd">${badge[id]}</i>` : ''}</button>`).join('')}</div>`;
   }
 };
 A.drawerOpen = (el, id) => { if (id === 'plan' || id === 'habits') tab(id); else open(id); };

@@ -8,7 +8,6 @@ import { PlanPage } from './plan'
 import { ProjectsPage } from './projects'
 import { HabitKitRoom } from './hkroom'
 import { NotesPage } from './notes'
-import { BillsPage } from './billspage'
 import { MyMindPage } from './mymindpage'
 import { DailyReview } from './daily'
 import { AppsPage } from './apps'
@@ -48,7 +47,7 @@ const PasteTranscript = lazy(() => import('./business').then((m) => ({ default: 
 const OutreachPage = lazy(() => import('./prospects').then((m) => ({ default: () => <m.BusinessView title="Outreach" /> })))
 const FocusPage = lazy(() => import('./focus').then((m) => ({ default: m.FocusPage })))
 const SkillsPage = lazy(() => import('./skillspage').then((m) => ({ default: m.SkillsPage })))
-const RevolutPage = lazy(() => import('./revolutpage').then((m) => ({ default: m.RevolutPage })))
+const MoneyPage = lazy(() => import('./moneypage').then((m) => ({ default: m.MoneyPage })))
 const InvoicesPage = lazy(() => import('./invoicespage').then((m) => ({ default: m.InvoicesPage })))
 const RemindersPage = lazy(() => import('./remindersPage').then((m) => ({ default: m.RemindersPage })))
 const IdeasPage = lazy(() => import('./ideaboard').then((m) => ({ default: m.IdeasPage })))
@@ -237,7 +236,6 @@ const MORE_PAGES: { id: PageId; label: string; icon: ReactNode }[] = [
   { id: 'business', label: 'Business', icon: <Icon.DockChartBar size={22} /> },
   { id: 'people', label: 'People', icon: <Icon.DockPeople size={22} /> },
   { id: 'timeline', label: 'Jar', icon: <Icon.DockHistory size={22} /> },
-  { id: 'bills', label: 'Bills', icon: <Icon.DockWallet size={22} /> },
   { id: 'mymind', label: 'MyMind', icon: <Icon.DockBookmark size={22} /> },
   { id: 'skills', label: 'Skills', icon: <Icon.DockBook size={22} /> },
   { id: 'focus', label: 'Focus', icon: <Icon.DockChartBar size={22} /> },
@@ -357,6 +355,7 @@ export default function App() {
   const navPage: PageId = page === 'projects' ? 'plan'
     : JAR_PAGES[page] ? 'timeline'
     : page === 'routines' || page === 'goals' || page === 'quitting' ? 'habits'
+    : page === 'bills' ? 'revolut'
     : page
   // The dot follows the alerts: money and admin count from any profile.
   const wide = useWide()
@@ -675,7 +674,8 @@ export default function App() {
         {page === 'skills' && <SkillsPage />}
         {page === 'ideas' && <IdeasPage />}
         {page === 'reminders' && <RemindersPage />}
-        {page === 'revolut' && <RevolutPage />}
+        {/* Money merged Bills on 2026-12-03: #/bills still lands, on the same page. */}
+        {(page === 'revolut' || page === 'bills') && <MoneyPage />}
         {page === 'invoices' && <InvoicesPage />}
         {page === 'people' && <PeoplePage />}
         {page === 'focus' && <FocusPage />}
@@ -688,7 +688,6 @@ export default function App() {
         {page === 'meetings' && <MeetingsPage />}
         {page === 'outreach' && <OutreachPage />}
         {page === 'notes' && <NotesPage />}
-        {page === 'bills' && <BillsPage />}
         {page === 'mymind' && <MyMindPage />}
         {page === 'settings' && <SettingsPage />}
         {page === 'day' && <DayPage />}

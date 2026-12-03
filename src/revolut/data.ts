@@ -10,6 +10,7 @@ import { debtFreeView, debtView, type CompassDebt, type CompassTransaction, type
 import { addDays, type Row } from '../revolutinsights'
 import { demoDebts, demoRows } from './demo'
 
+let moneyCache: Row[] | null = null
 export interface Sync { synced_at: string; rows_total: number; range_to: string | null; current_displayed: number | null; pockets?: { name: string; balance: number }[] | null }
 export interface Pocket { name: string; balance: number }
 export interface DebtLine extends DebtView { base: number; name: string; dueDay: number | null; sort: number }
@@ -92,23 +93,31 @@ export function useRevolutData(): RevolutData {
     ;(async () => {
       const c = dbClient()
       if (!c) return
-      const from = addDays(asOf, -730)
+      const from = addDays(today, -730)
+      const toRow = (r: Record<string, unknown>): Row => ({ day: String(r.day), started: String(r.started), product: String(r.product), amount: Number(r.amount), balance: r.balance === null ? null : Number(r.balance),
+        category: String(r.category), internal: !!r.internal, state: String(r.state), description: String(r.description) })
+      /* Pages ran one after another (up to 20 round trips, 5 to 10 s). Now 5 at a time, and the last
+         result is kept so coming back to Money is instant while it refreshes. */
+      const page = (i: number) => c.from('mc_revolut_tx')
+        .select('day, started, product, amount, balance, category, internal, state, description')
+        .gte('day', from).order('started', { ascending: true }).order('seq', { ascending: true }).order('id', { ascending: true }).range(i, i + 999)
+      if (moneyCache && live) setRows(moneyCache)
       const out: Row[] = []
-      for (let i = 0; i < 20000; i += 1000) {
-        const { data, error } = await c.from('mc_revolut_tx')
-          .select('day, started, product, amount, balance, category, internal, state, description')
-          .gte('day', from).order('started', { ascending: true }).order('seq', { ascending: true }).order('id', { ascending: true }).range(i, i + 999)
-        if (error) { if (live) setErr(error.message); return }
-        for (const r of (data ?? []) as Record<string, unknown>[]) {
-          out.push({ day: String(r.day), started: String(r.started), product: String(r.product), amount: Number(r.amount), balance: r.balance === null ? null : Number(r.balance),
-            category: String(r.category), internal: !!r.internal, state: String(r.state), description: String(r.description) })
+      for (let i = 0; i < 20000; i += 5000) {
+        const res = await Promise.all([0, 1, 2, 3, 4].map((k) => page(i + k * 1000)))
+        let full = true
+        for (const { data, error } of res) {
+          if (error) { if (live) setErr(error.message); return }
+          for (const r of (data ?? []) as Record<string, unknown>[]) out.push(toRow(r))
+          if (!data || data.length < 1000) full = false
         }
-        if (!data || data.length < 1000) break
+        if (!full) break
       }
+      moneyCache = out
       if (live) setRows(out)
     })()
     return () => { live = false }
-  }, [me, asOf, demo, today])
+  }, [me, demo, today])
 
   useEffect(() => {
     if (demo) { const d = demoDebts(); setDebts(board(d.debts, d.tx)); return }

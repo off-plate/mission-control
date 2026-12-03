@@ -1328,7 +1328,7 @@ button.chip:hover { color: var(--accent-text); background: var(--accent-wash); }
 .stack .widget { min-height: 88px; max-height: 68vh; }
 
 /* ---------- pages ---------- */
-.page { animation: pagein var(--t-med); }
+.page { animation: none; } /* no whole-page fade: sections and items rise one by one instead */
 /* Content-light pages sit in one centered column so the band metric tracks
    the content, never floats to the far screen edge on ultrawide. */
 .page.narrow { max-width: 1180px; margin-inline: auto; }
@@ -12650,32 +12650,40 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 }
 @media (prefers-reduced-motion: reduce) { .jar-bar .cj-nav .cj-btn.tl-health { transition: none; } }
 
-/* ---- ONE ENTRANCE FOR EVERY PAGE (his ask, 2026-12-03: "all pages with such nice, seamless
-   animations like Habits & Goals") ----------------------------------------------------------
-   The same rise Habits & Goals uses (hk-rise: 16px up, a hair of scale, ease-out, 45ms stagger),
-   applied to each page's top-level blocks and to the card grids and rows inside them. `backwards`
-   fill only: once played nothing keeps a transform, so sticky bars and fixed sheets inside a page
-   are never re-parented by it. Overlays, sheets and menus are left alone: they have their own. */
-@keyframes mc-rise { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: none; } }
-main > .page:not(:has(.hk-anim)) > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-main > .page > .hp > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.jar-embed .hp > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.hp-cards > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.tl-rungs > .tl-rung:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.biz-row:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.fh-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]),
-.bills-section:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]) {
+/* ---- SECTIONS AND ITEMS RISE IN, NO PAGE FADE (his ask, 2026-12-03: "every section of the Jar, Plan, Money,
+   MyMind, like the Habits cards") ------------------------------------------------------------------
+   Same rise as Habits & Goals (hk-rise: 16px up, ease-out, 45ms stagger, capped). `backwards` fill only so
+   nothing keeps a transform once played. Overlays, sheets and menus are left alone. */
+@keyframes mc-rise { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
+.hp-cards > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.hp-section:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.jar-sec:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.tl-rungs > .tl-rung:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.lv-rung:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.gp-goal:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-day:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pf-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pp-section:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pp-row:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.pp-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.mm-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.mm-folder:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.fh-card:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.fh-grid > *:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.fh-stat:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.biz-row:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.bills-section:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.rem-page .rem-row:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]),
+.focus-page > section:not([role="dialog"]):not([class*="sheet"]):not([class*="scrim"]):not([class*="veil"]):not([class*="menu"]):not([class*="toast"]):not([class*="modal"]):not([class*="popover"]) {
   animation: mc-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-main > .page > *:nth-child(2), .hp-cards > *:nth-child(2), .tl-rungs > .tl-rung:nth-child(2), .biz-row:nth-child(2), .jar-embed .hp > *:nth-child(2) { animation-delay: 45ms; }
-main > .page > *:nth-child(3), .hp-cards > *:nth-child(3), .tl-rungs > .tl-rung:nth-child(3), .biz-row:nth-child(3), .jar-embed .hp > *:nth-child(3) { animation-delay: 90ms; }
-main > .page > *:nth-child(4), .hp-cards > *:nth-child(4), .tl-rungs > .tl-rung:nth-child(4), .biz-row:nth-child(4), .jar-embed .hp > *:nth-child(4) { animation-delay: 135ms; }
-main > .page > *:nth-child(5), .hp-cards > *:nth-child(5), .tl-rungs > .tl-rung:nth-child(5), .biz-row:nth-child(5), .jar-embed .hp > *:nth-child(5) { animation-delay: 180ms; }
-main > .page > *:nth-child(6), .hp-cards > *:nth-child(6), .tl-rungs > .tl-rung:nth-child(6), .biz-row:nth-child(6), .jar-embed .hp > *:nth-child(6) { animation-delay: 225ms; }
-main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-rung:nth-child(n+7), .biz-row:nth-child(n+7), .jar-embed .hp > *:nth-child(n+7) { animation-delay: 270ms; }
-@media (prefers-reduced-motion: reduce) {
-  main > .page:not(:has(.hk-anim)) > *, main > .page > .hp > *, .jar-embed .hp > *, .hp-cards > *, .tl-rungs > .tl-rung, .biz-row, .fh-card, .bills-section { animation: none !important; }
-}
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(2) { animation-delay: 45ms; }
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(3) { animation-delay: 90ms; }
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(4) { animation-delay: 135ms; }
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(5) { animation-delay: 180ms; }
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(6) { animation-delay: 225ms; }
+:is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section):nth-child(n+7) { animation-delay: 270ms; }
+@media (prefers-reduced-motion: reduce) { :is(.hp-cards > *, .hp-section, .jar-sec, .tl-rungs > .tl-rung, .lv-rung, .gp-goal, .pf-day, .pf-card, .pp-section, .pp-row, .pp-card, .mm-card, .mm-folder, .fh-card, .fh-grid > *, .fh-stat, .biz-row, .bills-section, .rem-page .rem-row, .focus-page > section) { animation: none !important; } }
 
 /* THE RAIL TAKES THE PAGE'S GROUND (his report, 2026-12-03): on the dark Jar pages a light rail sat beside a black
    page. On .is-dark-page (Jar, Why) the rail and the pane's edge go to the Jar's own tokens. */

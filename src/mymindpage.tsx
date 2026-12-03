@@ -31,6 +31,10 @@ const FILTERS: { id: Filter; label: string }[] = [
 /** Folders from the December cleanup. A row with no folder counts as Unsorted. */
 const FOLDERS = ['Claude & AI', 'Design & websites', 'Content & video', 'Business & money', 'Mindset & habits',
   'Health & fitness', 'Travel & places', 'Gifts & shopping', 'Dev & tools', 'Unsorted']
+const FOLDER_COLOR: Record<string, string> = {
+  'Claude & AI': '#F0956F', 'Design & websites': '#B79CF2', 'Content & video': '#F29CB7', 'Business & money': '#7DD6A0',
+  'Mindset & habits': '#FFC94A', 'Health & fitness': '#9BD95B', 'Travel & places': '#7FD8F5', 'Gifts & shopping': '#FF9F7A', 'Dev & tools': '#9DB4C7',
+}
 const folderOf = (r: MyMindRow) => (r.folder && FOLDERS.includes(r.folder) ? r.folder : 'Unsorted')
 
 const isInstagram = (r: MyMindRow) => /(^|\.)instagram\.com$/.test(r.site)
@@ -81,24 +85,24 @@ async function saveToMyMind(body: Record<string, unknown>): Promise<{ ok: boolea
 
 /** How many columns fit. Cards are dealt out row by row (1st left, 2nd next to it...), so the newest
     sit across the top and the order reads left to right, then down, not down each column first. */
-function useColumns(): [React.RefObject<HTMLDivElement>, number] {
-  const ref = useRef<HTMLDivElement>(null)
+function useColumns(): [(el: HTMLDivElement | null) => void, number] {
+  /* A state-held element, not a ref: the grid only exists once the page has signed in and loaded, and again after
+     every switch between Folders and All items, so the observer has to start whenever the element appears. */
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
   const [n, setN] = useState(2)
   useEffect(() => {
-    const el = ref.current
     if (!el) return
     const fit = () => {
-      const w = el.clientWidth
       const wide = window.matchMedia('(min-width: 640px)').matches
       const min = wide ? 210 : 150, gap = wide ? 14 : 10
-      setN(Math.max(1, Math.floor((w + gap) / (min + gap))))
+      setN(Math.max(1, Math.floor((el.clientWidth + gap) / (min + gap))))
     }
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
-  return [ref, n]
+  }, [el])
+  return [setEl, n]
 }
 
 export function MyMindPage() {
@@ -106,7 +110,9 @@ export function MyMindPage() {
   const [rows, setRows] = useState<MyMindRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
-  const [folder, setFolder] = useState<string | null>(null)
+  const [view, setViewState] = useState<'folders' | 'all'>(() => (localStorage.getItem('mm-view') === 'all' ? 'all' : 'folders'))
+  const setView = (v: 'folders' | 'all') => { setViewState(v); setFolder(null); try { localStorage.setItem('mm-view', v) } catch { /* private mode */ } }
+  const [folder, setFolder] = useState<string | null>(null)   // the folder that is open (Folders view only)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('newest')
   const [shown, setShown] = useState(PAGE)
@@ -148,7 +154,7 @@ export function MyMindPage() {
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    const out = (rows ?? []).filter((r) => matches(r, filter) && (!folder || folderOf(r) === folder) && (!needle ||
+    const out = (rows ?? []).filter((r) => matches(r, filter) && (view !== 'folders' || !folder || folderOf(r) === folder) && (!needle ||
       `${r.title} ${r.site} ${r.description} ${r.body}`.toLowerCase().includes(needle)))
     const byDate = (a: MyMindRow, b: MyMindRow) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0)
     const text = (r: MyMindRow, k: 'site' | 'title') => (r[k] || r.title || r.site).toLowerCase()
@@ -159,12 +165,14 @@ export function MyMindPage() {
     return out
   }, [rows, filter, folder, q, sort])
   useEffect(() => { setShown(PAGE) }, [filter, folder, q, sort])
-  /* Folder counts follow the type chip, so "Instagram" + a folder reads as that slice. */
-  const folderCounts = useMemo(() => {
-    const m: Record<string, number> = {}
-    for (const r of rows ?? []) if (matches(r, filter)) m[folderOf(r)] = (m[folderOf(r)] ?? 0) + 1
-    return m
-  }, [rows, filter])
+  /* Folder tiles: how many live items each holds, and its three newest titles as the sheets peeking out. */
+  const tiles = useMemo(() => {
+    const m: Record<string, MyMindRow[]> = {}
+    for (const r of rows ?? []) if (matches(r, 'all')) (m[folderOf(r)] ||= []).push(r)
+    for (const k of Object.keys(m)) m[k].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    return FOLDERS.filter((f) => m[f]?.length).map((f) => ({ name: f, items: m[f] }))
+  }, [rows])
+  const showTiles = view === 'folders' && !folder && !q.trim()
   const visible = list.slice(0, shown)
 
   /* Signed preview links for just the cards on screen. */
@@ -239,19 +247,20 @@ export function MyMindPage() {
           onKeyDown={(e) => { if (e.key === 'Enter') { void addLink(adding); setAdding('') } }} />
         <Select className="mm-sort" ariaLabel="Sort by" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
       </div>
+      <div className="mm-chips mm-views" role="group" aria-label="View">
+        <button className={`mm-chip${view === 'folders' ? ' is-on' : ''}`} aria-pressed={view === 'folders'} onClick={() => setView('folders')}>Folders</button>
+        <button className={`mm-chip${view === 'all' ? ' is-on' : ''}`} aria-pressed={view === 'all'} onClick={() => setView('all')}>All items</button>
+      </div>
+      {!showTiles && (
       <div className="mm-chips" role="group" aria-label="Show">
         {FILTERS.map((f) => (
           <button key={f.id} className={`mm-chip${filter === f.id ? ' is-on' : ''}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
         ))}
       </div>
-      <div className="mm-chips mm-folders" role="group" aria-label="Folder">
-        <button className={`mm-chip${folder === null ? ' is-on' : ''}`} aria-pressed={folder === null} onClick={() => setFolder(null)}>All folders</button>
-        {FOLDERS.filter((f) => folderCounts[f]).map((f) => (
-          <button key={f} className={`mm-chip${folder === f ? ' is-on' : ''}`} aria-pressed={folder === f} onClick={() => setFolder(f)}>
-            {f} <span className="mm-n">{folderCounts[f]}</span>
-          </button>
-        ))}
-      </div>
+      )}
+      {view === 'folders' && folder && !q.trim() && (
+        <div className="mm-crumb"><button className="mm-chip" onClick={() => setFolder(null)}>All folders</button><h2>{folder}</h2><span className="mm-n">{list.length}</span></div>
+      )}
       {status && <div className="mm-status" role="status">{status}</div>}
 
       {error && <div className="mm-empty">Could not load MyMind: {error}</div>}
@@ -260,7 +269,27 @@ export function MyMindPage() {
         <div className="mm-empty">{q ? 'Nothing matches. Try fewer words.' : filter === 'trash' ? 'Trash is empty.' : filter === 'done' ? 'Nothing marked done yet.' : 'Nothing here yet. Share a link from your phone, or paste one on this page.'}</div>
       )}
 
-      <div className="mm-grid" ref={gridRef}>
+      {showTiles && rows && (
+        <div className="mm-folderwall">
+          {tiles.map((t) => {
+            const top = t.items.slice(0, 3)
+            return (
+              <div key={t.name} className={`folder${t.name === 'Unsorted' ? ' f-unsorted' : ''}`}
+                style={t.name === 'Unsorted' ? undefined : { ['--mark' as string]: FOLDER_COLOR[t.name], ['--back' as string]: `color-mix(in oklab, ${FOLDER_COLOR[t.name]} 76%, #3a3a3a)` }}>
+                <button className="folder-open" onClick={() => setFolder(t.name)} aria-label={`Open ${t.name}`} />
+                <div className="f-back" aria-hidden="true" />
+                {top.map((r, i) => <div key={r.id} className={`f-paper p${i + 1 + 3 - top.length}`} aria-hidden="true">{r.title || r.site}</div>)}
+                <div className="f-front" aria-hidden="true">
+                  <h3>{t.name}</h3>
+                  <div className="proj-stats"><span><b>{t.items.length}</b> items</span></div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {!showTiles && <div className="mm-grid" ref={gridRef}>
         {Array.from({ length: cols }, (_, c) => (
           <div className="mm-col" key={c}>
             {visible.filter((_, i) => i % cols === c).map((r) => (
@@ -276,8 +305,8 @@ export function MyMindPage() {
             ))}
           </div>
         ))}
-      </div>
-      {list.length > shown && <button className="btn mm-more" onClick={() => setShown((n) => n + PAGE)}>Show more ({list.length - shown})</button>}
+      </div>}
+      {!showTiles && list.length > shown && <button className="btn mm-more" onClick={() => setShown((n) => n + PAGE)}>Show more ({list.length - shown})</button>}
 
       {current && (
         <Sheet title="MyMind" onClose={() => setOpen(null)}>

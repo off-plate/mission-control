@@ -1,0 +1,296 @@
+/* Jar components: plan. Scoped under .shell:not(.is-hud):not(.in-zone). */
+.shell:not(.is-hud):not(.in-zone) {
+
+  /* ---- shared: one focus ring, one hover timing ---- */
+  & .plan-focus :is(button, input, a):focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: 2px; }
+
+  /* ---- surfaces: three flat rungs on the paper, no border, no shadow ---- */
+  & .plan-focus .pf-rail { gap: 14px; background: none; padding: 0; margin: 0; border-radius: 0; }
+  & .plan-focus .pf-card,
+  & .plan-focus .pf-main,
+  & .plan-focus .pf-grid > .pf-pool {
+    background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
+  }
+  & .plan-focus .pf-card { padding: 18px; }
+  & .plan-focus .pf-grid > .pf-pool { padding: 18px 14px 10px; }
+  & .plan-focus .pf-h2 {
+    font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--a-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  & .plan-focus .pf-h2 em {
+    font-style: normal; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0; color: var(--a-muted);
+    background: var(--a-sunk); border-radius: 999px; padding: 2px 10px; align-self: center;
+  }
+
+  /* ---- Today: a hero figure and two tiles, solid bar above ---- */
+  & .pf-segs { height: 10px; gap: 3px; border-radius: 999px; background: none; overflow: visible; margin-bottom: 14px; }
+  & .pf-segs i { border-radius: 999px; min-width: 6px; background: color-mix(in srgb, var(--a-info) 32%, var(--a-card)); }
+  & .pf-segs i.is-done { background: var(--a-progress-solid); }
+  & .pf-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  & .plan-focus .pf-tile {
+    padding: 12px 14px; border-radius: var(--a-r-sm); background: var(--a-sunk); gap: 3px;
+  }
+  & .plan-focus .pf-tile b {
+    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.035em; color: var(--a-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  & .plan-focus .pf-tile span { font-size: 0.8125rem; font-weight: 700; color: var(--a-muted); }
+  & .plan-focus .pf-tile:first-child { grid-column: 1 / -1; padding: 16px 18px; }
+  & .plan-focus .pf-tile:first-child b { font-size: 2.5rem; line-height: 1; letter-spacing: -0.04em; }
+  & .pf-tile.is-info { background: var(--a-info-wash); }
+  & .pf-tile.is-info b, & .pf-tile.is-info span { color: var(--a-info); }
+  & .pf-tile.is-good { background: var(--a-progress-wash); }
+  & .pf-tile.is-good b, & .pf-tile.is-good span { color: var(--a-progress); }
+  & .pf-tile.is-warn { background: var(--a-warn-wash); }
+  & .pf-tile.is-warn b, & .pf-tile.is-warn span { color: var(--a-warn); }
+  & .pf-tile.is-bad { background: var(--a-alert-wash); }
+  & .pf-tile.is-bad b, & .pf-tile.is-bad span { color: var(--a-alert); }
+
+  /* ---- This week: goal cards as flat rungs with a solid, segmented bar ---- */
+  & .weekgoals.hk { gap: 10px; }
+  & .weekgoals .pf-head { margin: 4px 2px 2px; }
+  & .weekgoals .wg-act {
+    height: 36px; padding: 0 14px; border-radius: 999px; background: var(--a-sunk); color: var(--a-ink);
+    font-weight: 800; border: 0;
+  }
+  & .weekgoals .wg-act:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .weekgoals .wg-card {
+    background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
+    padding: 16px; gap: 14px; transition: background-color 120ms ease-out;
+  }
+  & .weekgoals .wg-card:hover { background: var(--a-sunk); }
+  & .weekgoals .wg-card.is-done { background: var(--a-progress-wash); }
+  & .weekgoals .wg-card .hk-ico { width: 36px; height: 36px; border-radius: 999px; }
+  & .weekgoals .wg-title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.02em; color: var(--a-ink); }
+  & .weekgoals .wg-count b {
+    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.035em; color: var(--a-ink);
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  & .weekgoals .wg-count span { font-weight: 700; color: var(--a-muted); }
+  & .weekgoals .wg-count:not(:disabled):hover b { color: var(--a-accent-text); }
+  & .weekgoals .wg-share { font-weight: 700; color: var(--a-muted); }
+  & .weekgoals .wg-share b { color: var(--a-accent-text); font-weight: 800; }
+  & .weekgoals .wg-card.is-done .wg-share b { color: var(--a-progress); }
+  & .weekgoals .hk-tiles.is-goal { display: flex; gap: 3px; flex: 1; min-width: 0; align-items: center; }
+  & .weekgoals .hk-tiles.is-goal i {
+    flex: 1 1 0; min-width: 4px; height: 10px; border-radius: 999px; border: 0; box-shadow: none;
+    background: var(--a-sunk); background-image: none; outline: 0;
+  }
+  & .weekgoals .wg-card:hover .hk-tiles.is-goal i { background: var(--a-card); }
+  & .weekgoals .hk-tiles.is-goal i.pace { background: var(--a-progress-wash); background-image: none; border: 0; box-shadow: none; }
+  & .weekgoals .hk-tiles.is-goal i.f { background: var(--a-progress-solid); background-image: none; }
+  & .weekgoals .wg-card.is-done .hk-tiles.is-goal i.f { background: var(--a-progress); }
+  & .weekgoals .wg-card .wg-step {
+    height: 32px; min-width: 40px; padding: 0 12px; border-radius: 999px; background: var(--a-sunk);
+    color: var(--a-ink); font-weight: 800; border: 0; transition: background-color 120ms ease-out;
+  }
+  & .weekgoals .wg-card:hover .wg-step { background: var(--a-card); }
+  & .weekgoals .wg-card .wg-step:hover { background: var(--a-accent); color: var(--a-on-accent); }
+  & .weekgoals .hk-act.is-ring { border-radius: 999px; }
+
+  /* ---- the day chips: one pill track, the picked day is lime ---- */
+  & .plan-focus .pf-days {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 4px; margin-bottom: 14px;
+    background: var(--a-sunk); border-radius: 999px; width: fit-content; max-width: 100%;
+  }
+  & .plan-focus .pf-days::-webkit-scrollbar { display: none; }
+  & .plan-focus .pf-days .pf-day {
+    flex: none; height: 36px; padding: 0 14px; border-radius: 999px; background: transparent; box-shadow: none;
+    color: var(--a-ink); font-weight: 800; letter-spacing: -0.01em;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  & .plan-focus .pf-days .pf-day i { font-weight: 700; color: var(--a-muted); font-variant-numeric: tabular-nums; }
+  & .plan-focus .pf-days .pf-day:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .plan-focus .pf-days .pf-day[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); box-shadow: none; }
+  & .plan-focus .pf-days .pf-day[aria-pressed="true"] i { color: var(--a-on-accent); opacity: 0.7; }
+  & .plan-focus .pf-days .pf-day.is-arming { box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+
+  /* ---- Next up: the live hero, a lime wash with a lime Focus pill ---- */
+  & .plan-focus .pf-next {
+    background: var(--a-accent-wash); color: var(--a-ink); border-radius: var(--a-r-md);
+    padding: 16px 16px 16px 18px; margin-bottom: 18px; gap: 16px;
+  }
+  & .plan-focus .pf-next.is-empty { background: var(--a-sunk); }
+  & .plan-focus .pf-next-k {
+    background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; padding: 5px 12px;
+    font-weight: 800; font-size: 0.75rem;
+  }
+  & .plan-focus .pf-next-t b { font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.02em; color: var(--a-ink); line-height: 1.25; }
+  & .plan-focus .pf-next-t span { color: var(--a-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+  & .plan-focus .pf-next .btn-primary { background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; font-weight: 800; }
+  & .plan-focus .pf-next .pf-next-done { background: var(--a-card); color: var(--a-ink); border-radius: 999px; font-weight: 800; }
+  & .plan-focus .pf-next .pf-next-done:hover { background: var(--a-sunk); }
+  & .plan-focus .pf-next .kebab { color: var(--a-ink); border-radius: 999px; }
+  & .plan-focus .pf-next .kebab:hover { background: var(--a-card); color: var(--a-ink); }
+  & .plan-focus .pf-next .pf-timer { color: var(--a-ink); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  & .plan-focus .pf-next-log { background: var(--a-card); border-radius: var(--a-r-sm); }
+
+  /* ---- the day as a ladder: part-of-day heads and Line rows ---- */
+  & .pl-slot { padding: 22px 0 8px; align-items: center; }
+  & .pl-slot b { font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.03em; }
+  & .pl-slot span { font-weight: 700; color: var(--a-muted); }
+  & .pl-slot i { height: 1px; background: var(--a-line); }
+  & .pl-tc { font-weight: 700; color: var(--a-muted); }
+  & .pl-bar { width: 6px; border-radius: 999px; background: var(--h, var(--a-info)); }
+  & .pl-task.is-flex .pl-bar { background: color-mix(in srgb, var(--h, var(--a-info)) 45%, var(--a-card)); }
+  & .pl-task.is-live .pl-bar {
+    background: linear-gradient(var(--h, var(--a-info)) var(--p), color-mix(in srgb, var(--h, var(--a-info)) 26%, var(--a-card)) var(--p));
+  }
+  & .pl-join .pl-rail::before, & .pl-gap .pl-rail::before { border-left: 2px solid var(--a-line); }
+  & .pl-gap .pl-rail::before { border-left-style: solid; opacity: 0.6; }
+  & .pl-card {
+    margin: 3px 0; padding: 10px 10px 10px 14px; border-radius: var(--a-r-sm);
+    background: color-mix(in srgb, var(--h, var(--a-info)) 12%, var(--a-card));
+    transition: background-color 120ms ease-out;
+  }
+  & .pl-card:hover { background: color-mix(in srgb, var(--h, var(--a-info)) 22%, var(--a-card)); }
+  & .pl-txt b { font-weight: 800; letter-spacing: -0.015em; }
+  & .pl-meta { font-weight: 700; color: var(--a-muted); }
+  & .pl-flex { color: var(--a-info); font-weight: 700; }
+  & .pl-left { color: var(--a-accent-text); font-weight: 800; }
+  & .pl-focus {
+    height: 34px; padding: 0 14px; border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent);
+    font-weight: 800; transition: background-color 120ms ease-out, transform 120ms ease-out;
+  }
+  & .pl-focus:hover:not(:disabled) { background: var(--a-accent-2); color: var(--a-on-accent); }
+  & .pl-focus:active:not(:disabled) { transform: scale(0.96); }
+  & .pl-est, & .pl-card .task-act, & .pl-card .kebab {
+    width: 36px; height: 36px; border-radius: 999px; background: var(--a-sunk); color: var(--a-muted);
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  & .pl-est:hover:not(:disabled), & .pl-card .task-act:hover, & .pl-card .kebab:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .pl-card button[class*="pl-"][aria-label*="Edit"], & .pl-card button[aria-label^="Edit"], & .pl-card button[aria-label^="Back"] {
+    width: 36px; height: 36px; border-radius: 999px; background: var(--a-sunk); color: var(--a-muted); border: 0;
+    display: inline-grid; place-items: center;
+  }
+  & .pl-card button[aria-label^="Edit"]:hover, & .pl-card button[aria-label^="Back"]:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .pl-gapc { color: var(--a-muted); font-weight: 700; }
+  & .pl-gapc b { font-weight: 800; color: var(--a-ink); background: var(--a-sunk); border-radius: 999px; padding: 3px 10px; }
+  & .pl-addb { height: 34px; padding: 0 14px; font-weight: 800; }
+  & .pl-addb:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .pl-add input { background: var(--a-sunk); border: 0; border-radius: 999px; padding: 0 14px; height: 36px; }
+  & .pl-add input:focus { outline: 2px solid var(--a-accent-text); outline-offset: 1px; }
+  & .pl-now { border-top-color: var(--a-accent-text); }
+  & .pl-now::before { background: var(--a-accent-text); }
+  & .pl-now span { color: var(--a-accent-text); font-weight: 800; background: var(--a-card); }
+
+  /* ---- the List view's phase rows, same ladder ---- */
+  & .plan-focus .pf-phase-name { font-weight: 800; letter-spacing: -0.03em; }
+  & .pf-phase-bar { height: 10px; gap: 3px; border-radius: 999px; background: none; overflow: visible; }
+  & .pf-phase-bar i { border-radius: 999px; background: color-mix(in srgb, var(--a-info) 32%, var(--a-card)); }
+  & .plan-focus .pf-phase-tot { font-weight: 800; color: var(--a-muted); }
+  & .plan-focus .pf-phase-tot.is-over { color: var(--a-warn); }
+  & .plan-focus .pf-phase-tot.is-free { color: var(--a-progress); }
+  & .plan-focus .pf-phase-rows { gap: 0; padding-bottom: 8px; }
+  & .plan-focus .pf-phase-rows .today-item { border-bottom: 1px solid var(--a-line); }
+  & .plan-focus .pf-phase-rows .today-item:last-child { border-bottom: 0; }
+  & .plan-focus .pf-phase-rows .today-task,
+  & .plan-focus .pf-phase-rows .today-task.has-hue {
+    background: transparent; border-radius: var(--a-r-sm); padding: 12px 8px; transition: background-color 120ms ease-out;
+  }
+  & .plan-focus .pf-phase-rows .today-task:hover { background: var(--a-accent-wash); filter: none; }
+
+  /* ---- the To-do pool: a ladder. Divider between rows, hover tint, pill chips, lime send ---- */
+  & .plan-focus .pf-head { margin: 0 4px 12px; }
+  & .pf-pool .fold-all { height: 34px; padding: 0 12px; border-radius: 999px; background: var(--a-sunk); font-weight: 800; }
+  & .pf-pool .tagfield .textinput {
+    height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--a-sunk); color: var(--a-ink);
+    font-weight: 600; box-shadow: none;
+  }
+  & .pf-pool .tagfield .textinput::placeholder { color: var(--a-muted); font-weight: 600; }
+  & .pf-pool .tagfield .textinput:focus { outline: 2px solid var(--a-accent-text); outline-offset: 1px; background: var(--a-card); }
+  & .plan-focus .pf-pool-list { display: block; margin-top: 8px; }
+  & .plan-focus .pf-pool .todo-item { border: 0; border-bottom: 1px solid var(--a-line); }
+  & .plan-focus .pf-pool .todo-item:last-child { border-bottom: 0; }
+  & .plan-focus .pf-pool .todo-row,
+  & .plan-focus .pf-pool .todo-row.has-hue {
+    background: transparent; border-radius: var(--a-r-sm); padding: 14px 10px; row-gap: 8px;
+    transition: background-color 120ms ease-out;
+  }
+  & .plan-focus .pf-pool .todo-row:hover,
+  & .plan-focus .pf-pool .todo-row.has-hue:hover { background: var(--a-accent-wash); }
+  & .plan-focus .pf-pool .todo-row > .grow {
+    font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.015em; color: var(--a-ink); line-height: 1.3;
+  }
+  & .plan-focus .pf-rowline { padding-left: 0; gap: 8px; }
+  & .pf-rowline .tagmark { font-weight: 700; }
+  & .pf-pool .todo-row .chip,
+  & .pf-pool .todo-row .est-edit {
+    height: 26px; padding: 0 11px; border-radius: 999px; border: 0; background: var(--a-sunk); color: var(--a-ink);
+    font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center;
+    transition: background-color 120ms ease-out;
+  }
+  & .pf-pool .todo-row .est-edit:hover { background: var(--a-card); box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .pf-pool .todo-row .est-edit.is-none { background: var(--a-warn-wash); color: var(--a-warn); }
+  & .pf-pool .todo-row:hover .chip:not(.est-edit.is-none) { background: var(--a-card); }
+  & .pf-age {
+    height: 26px; padding: 0 11px; border-radius: 999px; background: transparent; color: var(--a-muted);
+    font-weight: 700; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums;
+  }
+  & .pf-age.is-stale { background: var(--a-warn-wash); color: var(--a-warn); }
+  & .pf-pool .expand-btn { height: 26px; padding: 0 10px; border-radius: 999px; background: var(--a-sunk); font-weight: 700; color: var(--a-ink); }
+  & .pf-steps { height: 26px; padding: 0 10px; border-radius: 999px; font-weight: 700; color: var(--a-muted); }
+  & .pf-steps:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .pf-rowacts { gap: 6px; }
+  & .plan-focus .pf-send {
+    width: 34px; height: 34px; min-height: 0; border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent);
+    display: inline-grid; place-items: center; border: 0; transition: background-color 120ms ease-out, transform 120ms ease-out;
+  }
+  & .plan-focus .pf-send:hover { background: var(--a-accent-2); transform: scale(1.06); }
+  & .plan-focus .pf-send:active { transform: scale(0.94); }
+  & .pf-edit {
+    width: 34px; height: 34px; border-radius: 999px; background: var(--a-sunk); color: var(--a-muted); border: 0;
+    display: inline-grid; place-items: center; transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  & .pf-edit:hover { background: var(--a-card); color: var(--a-accent-text); }
+  & .pf-pool .empty { color: var(--a-muted); font-weight: 600; padding: 18px 6px; }
+
+  /* steps under a row: a nested ladder */
+  & .subtask-list { margin: 0 0 8px 12px; padding-left: 12px; border-left: 2px solid var(--a-line); }
+  & .subtask-row { border-bottom: 1px solid var(--a-line); border-radius: var(--a-r-xs); transition: background-color 120ms ease-out; }
+  & .subtask-row:last-child { border-bottom: 0; }
+  & .subtask-row:hover { background: var(--a-sunk); }
+  & .subtask-row .chip.tone-info { border-radius: 999px; background: var(--a-sunk); color: var(--a-ink); font-weight: 700; border: 0; }
+
+  /* ---- the task sheet (phone) ---- */
+  & .ts-sheet { background: var(--a-paper); color: var(--a-ink); border-radius: var(--a-r-lg) var(--a-r-lg) 0 0; }
+  & .ts-title { font-weight: 800; letter-spacing: -0.03em; color: var(--a-ink); }
+  & .ts-chip { border-radius: 999px; background: var(--a-sunk); color: var(--a-ink); font-weight: 700; }
+  & .ts-done { background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; font-weight: 800; border: 0; }
+  & .ts-done.is-undo { background: var(--a-sunk); color: var(--a-ink); }
+  & .ts-tiles button, & .ts-days button, & .ts-slots button, & .ts-chips button {
+    background: var(--a-card); color: var(--a-ink); font-weight: 800; border-radius: var(--a-r-sm);
+    transition: background-color 120ms ease-out;
+  }
+  & .ts-tiles button:hover, & .ts-days button:hover, & .ts-slots button:hover, & .ts-chips button:hover { background: var(--a-accent-wash); }
+  & .ts-tiles button svg, & .ts-days small, & .ts-slots small { color: var(--a-muted); }
+  & .ts-chips button { border-radius: 999px; }
+  & .ts-days button[aria-pressed="true"], & .ts-slots button[aria-pressed="true"], & .ts-chips button[aria-pressed="true"] {
+    background: var(--a-accent); color: var(--a-on-accent);
+  }
+  & .ts-days button[aria-pressed="true"] small, & .ts-slots button[aria-pressed="true"] small { color: var(--a-on-accent); }
+  & .ts-foot { border-top: 1px solid var(--a-line); }
+  & .ts-link { color: var(--a-ink); font-weight: 800; }
+  & .ts-link.is-danger { color: var(--a-alert); }
+
+  /* ---- the edit panel (desktop sheet that opens from the pencil) ---- */
+  & .sheet:has(#et-title) { background: var(--a-card); border: 0; box-shadow: var(--a-lift-2); border-radius: var(--a-r-lg); }
+  & .sheet:has(#et-title) .field-label { font-weight: 700; color: var(--a-muted); text-transform: none; letter-spacing: 0; }
+  & .sheet:has(#et-title) .tagfield .textinput {
+    height: 46px; border: 0; border-radius: var(--a-r-sm); background: var(--a-sunk); font-weight: 600;
+  }
+  & .sheet:has(#et-title) .tagfield .textinput:focus { outline: 2px solid var(--a-accent-text); outline-offset: 1px; background: var(--a-card); }
+  & .sheet:has(#et-title) .sheet-actions { gap: 8px; padding-top: 14px; border-top: 1px solid var(--a-line); margin-top: 16px; }
+  & .sheet:has(#et-title) .btn { height: 42px; border-radius: 999px; font-weight: 800; border: 0; }
+  & .sheet:has(#et-title) .btn-primary { background: var(--a-accent); color: var(--a-on-accent); }
+  & .sheet:has(#et-title) .btn-quiet { background: var(--a-sunk); color: var(--a-ink); }
+  & .sheet:has(#et-title) .btn-danger { background: var(--a-alert-wash); color: var(--a-alert); }
+}
+
+@media (max-width: 700px) {
+  .shell:not(.is-hud):not(.in-zone) .plan-focus .pf-tile:first-child b { font-size: 2rem; }
+  .shell:not(.is-hud):not(.in-zone) .plan-focus .pf-pool .todo-row { padding: 14px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell:not(.is-hud):not(.in-zone) :is(.pf-send, .pl-focus, .pf-day, .todo-row, .wg-card, .pl-card, .subtask-row) { transition: none; }
+}

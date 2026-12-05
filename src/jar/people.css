@@ -1,0 +1,154 @@
+/* Jar components: people. Scoped under .shell:not(.is-hud):not(.in-zone). */
+.shell:not(.is-hud):not(.in-zone) {
+  /* Remap the page's private palette onto Jar tokens, so every rule that
+     reads --pp-* (canvas, rings, text, washes, alert) turns into Jar. */
+  & .pp-page.pp-page {
+    --pp-canvas: var(--a-paper); --pp-glow: var(--a-paper); --pp-dot: var(--a-line);
+    --pp-ring: var(--a-line-2); --pp-track: var(--a-sunk);
+    --pp-ink: var(--a-ink); --pp-card: var(--a-card); --pp-olive: var(--a-accent-text);
+    --pp-alert: var(--a-alert); --pp-alert-wash: var(--a-alert-wash);
+    --pp-warn: var(--a-warn); --pp-warn-wash: var(--a-warn-wash);
+    --pp-muted: var(--a-muted); --pp-faint: var(--a-faint);
+    --pp-sunk: var(--a-sunk); --pp-wash: var(--a-accent-wash); --pp-paper: var(--a-paper);
+    --pp-ink-rgb: 28, 26, 23;
+  }
+  & .pp-stage { background-image: radial-gradient(var(--a-line) 1.2px, transparent 1.3px); background-size: 22px 22px; border-top: 0; }
+
+  /* Toolbar: flat card, no border or shadow. */
+  & .pp-bar { background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md); padding: 8px 8px 8px 14px; }
+  & .pp-h1 { font-weight: 800; letter-spacing: -0.03em; color: var(--a-head); }
+  & .pp-count { background: var(--a-sunk); color: var(--a-muted); border-radius: 999px; padding: 5px 11px; font-weight: 700; }
+  & .pp-count b { color: var(--a-ink); font-weight: 800; }
+  & .pp-count.is-alert { background: var(--a-alert-wash); color: var(--a-alert); }
+  & .pp-count.is-alert b { color: var(--a-alert); }
+  & .pp-count.is-warn { background: var(--a-warn-wash); color: var(--a-warn); }
+  & .pp-count.is-warn b { color: var(--a-warn); }
+  & .pp-search { background: var(--a-sunk); border-radius: 999px; height: 36px; padding: 0 12px; color: var(--a-muted); }
+  & .pp-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .pp-search-input { color: var(--a-ink); }
+  & .pp-kbd { border: 0; background: var(--a-card); color: var(--a-muted); border-radius: var(--a-r-xs); }
+  & .pp-search-results { background: var(--a-card); border: 0; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); border-radius: var(--a-r-md); padding: 6px; }
+  & .pp-search-hit { border-radius: var(--a-r-sm); transition: background-color 120ms ease-out; }
+  & .pp-search-hit:hover, & .pp-search-hit.is-on { background: var(--a-sunk); }
+  & .pp-circle-pick .dd-trigger { background: var(--a-sunk); border: 0; border-radius: 999px; font-weight: 700; color: var(--a-ink); }
+  & .pp-add.btn-primary { background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; font-weight: 800; border: 0; box-shadow: none; }
+  & .pp-add.btn-primary:hover { background: var(--a-accent-2); }
+
+  /* Rings and bonds. */
+  & .pp-tier-ring { stroke: var(--a-line-2); stroke-width: 1.2; }
+  & .pp-tier-label { fill: var(--a-muted); font-weight: 700; letter-spacing: 0.04em; text-transform: none; font-size: 11px; }
+  & .pp-tier.is-focus .pp-tier-ring { stroke: var(--a-accent-text); stroke-width: 2.5; }
+  & .pp-tier.is-focus .pp-tier-label { fill: var(--a-accent-text); }
+  & .pp-bond { stroke: var(--a-faint); }
+  & .pp-bond.is-lit { stroke: var(--a-accent-text); }
+  & .pp-bond-word { fill: var(--a-muted); }
+  & .pp-bond-word.is-lit { fill: var(--a-accent-text); }
+
+  /* Person nodes: solid scale-hue discs, dark initials, no outline. */
+  & .pp-atom-body { stroke: none; filter: none; }
+  & .pp-atom:hover .pp-atom-body { stroke: var(--a-ink); stroke-width: 2; }
+  & .pp-atom-halo { stroke: var(--a-accent-text); stroke-width: 3; }
+  & .pp-atom-initials { fill: var(--a-on-accent); font-weight: 800; letter-spacing: -0.02em; }
+  & .pp-atom-name { fill: var(--a-ink); font-weight: 800; stroke: var(--a-paper); }
+  & .pp-atom-track { fill: var(--a-sunk); }
+  & .pp-atom-late { fill: var(--a-alert); font-weight: 800; stroke: var(--a-paper); }
+  & .pp-atom-warn circle { fill: var(--a-alert-solid); stroke: var(--a-paper); }
+  & .pp-atom-warn text { fill: var(--a-on-accent); }
+  /* "You" is a lime node with dark text. */
+  & .pp-me .pp-atom-body { fill: var(--a-accent); stroke: none; }
+  & .pp-me:hover .pp-atom-body { stroke: none; }
+  & .pp-me .pp-atom-initials { fill: var(--a-on-accent); }
+
+  /* Who to reach: a ladder. */
+  & .pp-due { background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md); width: 280px; }
+  & .pp-due-head { padding: 14px 16px 8px; }
+  & .pp-due-head h2 { font-weight: 800; letter-spacing: -0.02em; color: var(--a-head); font-size: 1rem; }
+  & .pp-link { color: var(--a-accent-text); font-weight: 700; border-radius: 999px; padding: 4px 10px; transition: background-color 120ms ease-out; }
+  & .pp-link:hover { background: var(--a-accent-wash); }
+  & .pp-due-list { padding: 0 8px 8px; }
+  & .pp-due-list > li { border-bottom: 1px solid var(--a-line); }
+  & .pp-due-list > li:last-child { border-bottom: 0; }
+  & .pp-due-item {
+    padding: 11px 8px; border-radius: var(--a-r-sm); gap: 11px; grid-template-columns: 32px 1fr auto;
+    transition: background-color 120ms ease-out;
+  }
+  & .pp-due-item:hover { background: var(--a-sunk); }
+  & .pp-due-item.is-selected { background: var(--a-accent-wash); }
+  & .pp-due-item:focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: -2px; }
+  & .pp-mini-av { width: 32px; height: 32px; background: var(--a-sunk); color: var(--a-ink); font-weight: 800; }
+  & .pp-due-name { font-weight: 800; letter-spacing: -0.01em; color: var(--a-ink); }
+  & .pp-due-occ { color: var(--a-accent-text); font-weight: 700; }
+  & .pp-minibar { height: 8px; border-radius: 999px; background: var(--a-sunk); margin-top: 6px; overflow: hidden; }
+  & .pp-minibar i { border-radius: 999px; }
+  & .pp-due-item:hover .pp-minibar { background: var(--a-card); }
+  & .pp-due-when {
+    font-weight: 700; font-size: 0.72rem; padding: 4px 9px; border-radius: 999px;
+    background: var(--a-sunk); color: var(--a-muted); font-variant-numeric: tabular-nums;
+  }
+  & .pp-due-when.is-alert { background: var(--a-alert-wash); color: var(--a-alert); }
+  & .pp-due-when.is-warn { background: var(--a-warn-wash); color: var(--a-warn); }
+
+  /* Zoom controls. */
+  & .pp-icon-btn { background: var(--a-sunk); border: 0; box-shadow: none; border-radius: 999px; width: 38px; height: 38px; color: var(--a-ink); transition: background-color 120ms ease-out, transform 120ms ease-out; }
+  & .pp-icon-btn:hover { background: var(--a-accent-wash); }
+  & .pp-zoom-read { font-weight: 800; color: var(--a-muted); font-variant-numeric: tabular-nums; }
+
+  /* Detail panel / sheet. */
+  & .pp-card { background: var(--a-card); border: 0; box-shadow: -12px 0 40px rgb(0 0 0 / 0.12); border-radius: var(--a-r-lg) 0 0 var(--a-r-lg); }
+  & .pp-card-av { color: var(--a-on-accent); font-weight: 800; letter-spacing: -0.02em; }
+  & .pp-in-name { font-weight: 800; letter-spacing: -0.03em; color: var(--a-head); }
+  & .pp-in-rel { color: var(--a-muted); font-weight: 700; }
+  & .pp-inline { border-radius: var(--a-r-sm); }
+  & .pp-inline:hover { background: var(--a-sunk); border-color: transparent; }
+  & .pp-inline:focus { background: var(--a-sunk); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .pp-close { background: var(--a-sunk); border-radius: 999px; width: 36px; height: 36px; transition: background-color 120ms ease-out; }
+  & .pp-close:hover { background: var(--a-accent-wash); color: var(--a-ink); }
+  & .pp-health { background: var(--a-sunk); border-radius: var(--a-r-md); padding: 14px; }
+  & .pp-health-big { height: 10px; border-radius: 999px; background: var(--a-card); }
+  & .pp-health-big i { border-radius: 999px; }
+  & .pp-when { font-weight: 800; color: var(--a-ink); }
+  & .pp-due-txt { font-weight: 800; font-variant-numeric: tabular-nums; }
+  & .pp-due-txt.is-alert { color: var(--a-alert); }
+  & .pp-due-txt.is-warn { color: var(--a-warn); }
+  & .pp-due-txt.is-good { color: var(--a-progress); }
+  & .pp-section h3 { font-weight: 800; letter-spacing: -0.02em; color: var(--a-head); }
+  & .pp-field > span, & .pp-about .pp-field > span:first-child { color: var(--a-muted); font-weight: 700; }
+  & .pp-select, & .pp-text { background: var(--a-sunk); border: 0; border-radius: var(--a-r-sm); color: var(--a-ink); font-weight: 700; }
+  & .pp-text:focus, & .pp-select:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .pp-card .dd-trigger, & .pp-dialog .dd-trigger { background: var(--a-sunk); border: 0; border-radius: var(--a-r-sm); font-weight: 700; }
+  & .pp-ch { background: var(--a-sunk); border: 0; border-radius: var(--a-r-sm); color: var(--a-muted); transition: background-color 120ms ease-out, transform 120ms ease-out; }
+  & .pp-ch svg { color: var(--a-ink); }
+  & .pp-ch:hover { background: var(--a-accent-wash); color: var(--a-ink); }
+  & .pp-flash, & .pp-about-line.is-soon { color: var(--a-progress); }
+  & .pp-about-line { color: var(--a-muted); }
+  & .pp-about-line.is-strong { color: var(--a-ink); }
+  & .pp-history li, & .pp-links li { border-top: 0; border-bottom: 1px solid var(--a-line); padding: 10px 4px; border-radius: 0; transition: background-color 120ms ease-out; }
+  & .pp-history li:last-child, & .pp-links li:last-child { border-bottom: 0; }
+  & .pp-history li:hover, & .pp-links li:hover { background: var(--a-sunk); }
+  & .pp-h-date { color: var(--a-muted); }
+  & .pp-x { border-radius: 999px; }
+  & .pp-x:hover { background: var(--a-alert-wash); color: var(--a-alert); }
+  & .pp-danger { border: 0; background: var(--a-alert-wash); color: var(--a-alert); border-radius: 999px; font-weight: 800; padding: 9px 16px; }
+  & .pp-danger.is-armed { background: var(--a-alert-solid); color: var(--a-on-accent); }
+  & .pp-remind-switch { background: var(--a-line-2); }
+  & .pp-remind-toggle input:checked + .pp-remind-switch { background: var(--a-accent); }
+  & .pp-remind-switch::after { background: var(--a-card); }
+  & .pp-remind-toggle input:checked + .pp-remind-switch::after { background: var(--a-on-accent); }
+  & .pp-remind-toggle { color: var(--a-ink); font-weight: 700; }
+
+  /* Add dialog. */
+  & .pp-scrim { background: rgb(14 14 16 / 0.45); }
+  & .pp-dialog { background: var(--a-card); border-radius: var(--a-r-lg); box-shadow: 0 24px 60px rgb(0 0 0 / 0.28); }
+  & .pp-dialog h2 { font-weight: 800; letter-spacing: -0.03em; color: var(--a-head); }
+  & .pp-dialog .btn-primary { background: var(--a-accent); color: var(--a-on-accent); border: 0; border-radius: 999px; font-weight: 800; box-shadow: none; }
+  & .pp-dialog .btn-quiet { background: var(--a-sunk); color: var(--a-ink); border: 0; border-radius: 999px; font-weight: 700; }
+  & .pp-empty p { color: var(--a-muted); font-weight: 700; }
+  & .pp-empty .btn-primary { background: var(--a-accent); color: var(--a-on-accent); border: 0; border-radius: 999px; font-weight: 800; }
+}
+@media (max-width: 760px) {
+  .shell:not(.is-hud):not(.in-zone) .pp-due { width: auto; }
+  .shell:not(.is-hud):not(.in-zone) .pp-card { border-radius: var(--a-r-lg) var(--a-r-lg) 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell:not(.is-hud):not(.in-zone) :is(.pp-due-item, .pp-icon-btn, .pp-ch, .pp-close, .pp-link) { transition: none; }
+}

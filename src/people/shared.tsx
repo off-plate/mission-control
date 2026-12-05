@@ -37,23 +37,16 @@ export const overdue = (hh: Health) => hh.days === null || hh.left < 0
    health colour would otherwise show, so "off" reads as one clear state
    rather than as whatever colour their last contact happened to leave
    them at. */
-export const OFF_COLOUR = '#8C877A'
+export const OFF_COLOUR = 'var(--a-faint)'
 
-/* Green when he has just spoken to them, orange halfway to the deadline, red as
-   it arrives. Overdue is red outright. */
-export const RAMP: [number, number[]][] = [[0, [210, 69, 42]], [0.5, [224, 138, 30]], [1, [62, 155, 79]]]
-
+/* Jar scale hues instead of a red-to-green ramp: ember when overdue, train
+   orange when it is getting close, teal in the middle, lime when he has just
+   spoken to them. */
 export function colourOf(hh: Health): string {
-  if (overdue(hh)) return 'rgb(210, 69, 42)'
-  for (let i = 1; i < RAMP.length; i++) {
-    const [h0, c0] = RAMP[i - 1]
-    const [h1, c1] = RAMP[i]
-    if (hh.h <= h1) {
-      const k = (hh.h - h0) / (h1 - h0)
-      return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(', ')})`
-    }
-  }
-  return 'rgb(62, 155, 79)'
+  if (overdue(hh)) return 'var(--a-alert-solid)'
+  if (hh.h <= 0.4) return 'var(--j-train)'
+  if (hh.h <= 0.75) return 'color-mix(in srgb, var(--a-info) 60%, white)'
+  return 'var(--a-accent)'
 }
 
 export function sinceLabel(hh: Health): string {

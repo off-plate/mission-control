@@ -1,0 +1,261 @@
+/* Jar components: Habits & Goals (hkroom). Scoped under .shell:not(.is-hud):not(.in-zone).
+   Habit colour (--c, set inline per habit) is the only hue here: heat cells, icon tile, rings.
+   Everything else is Jar: lime = live, flat rungs, ladder rows, pills. */
+
+/* Dark text-safe hue: on paper the habit colour is darkened for text, in dark it is used as is. */
+html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) :is(.hk, .hk-sheet, .hk-toast, .hk-pill) { --hk-cpct: 100%; }
+
+.shell:not(.is-hud):not(.in-zone) {
+  /* The room's own tokens, pointed at the Jar's. Every legacy rule that reads --hk-* now wears Jar. */
+  & :is(.hk, .hk-sheet, .hk-toast, .hk-pill) {
+    --hk-bg: var(--a-paper); --hk-card: var(--a-card); --hk-card-2: var(--a-sunk);
+    --hk-line: var(--a-line); --hk-line-2: var(--a-line-2);
+    --hk-ink: var(--a-ink); --hk-muted: var(--a-muted); --hk-faint: var(--a-soft);
+    --hk-accent: var(--a-accent); --hk-accent-ink: var(--a-on-accent);
+    --hk-dot: var(--a-sunk); --hk-sheet: var(--a-card); --hk-sel: var(--a-accent-wash);
+    --hk-pillbg: var(--a-card);
+    --hk-toast-bg: var(--a-feature); --hk-toast-ink: var(--a-on-ink); --hk-toast-act: var(--a-accent);
+  }
+  & .hk { font-family: inherit; }
+
+  /* ---------- title bar ---------- */
+  & .hk-h1 { font-family: inherit; font-weight: 800; letter-spacing: -0.035em; color: var(--a-head); }
+  & .hk-newbtn, & .hk-round.is-plus {
+    border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent); font-weight: 800; font-size: 13px;
+    transition: background-color 140ms ease-out, transform 140ms ease-out;
+  }
+  & .hk-newbtn { height: 40px; padding: 0 18px 0 14px; }
+  & .hk-newbtn:hover { background: var(--a-accent-2); }
+  & .hk-round { border-radius: 999px; background: var(--a-sunk); color: var(--a-muted); transition: background-color 140ms ease-out, color 140ms ease-out, transform 140ms ease-out; }
+  & .hk-round:hover:not(:disabled) { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-round.is-plus:hover { background: var(--a-accent-2); color: var(--a-on-accent); }
+  & .hk-round.is-sm { width: 36px; height: 36px; }
+
+  /* View switch: a tinted track with a lime active pill, like the Jar's own segments. */
+  & .hk-views { background: var(--a-sunk); border-radius: 999px; padding: 4px; gap: 2px; }
+  & .hk-views button {
+    height: 36px; padding: 0 16px; border-radius: 999px; font-weight: 800; font-size: 13px; color: var(--a-muted);
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+  }
+  & .hk-views button:hover:not([aria-pressed="true"]) { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-views button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); box-shadow: none; }
+
+  /* ---------- filter chips ---------- */
+  & .hk-chips { gap: 8px; padding: 2px 0 16px; }
+  & .hk-chips button {
+    height: 36px; padding: 0 16px; border-radius: 999px; background: var(--a-sunk); color: var(--a-muted);
+    font-weight: 700; font-size: 13px; letter-spacing: 0;
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+  }
+  & .hk-chips button:hover:not([aria-pressed="true"]) { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-chips button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); font-weight: 800; }
+  & :is(.hk-chips button, .hk-views button, .hk-jump button, .hk-pill button, .hk-name, .hk-act, .hk-wname, .hk-sq):focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: 2px; }
+
+  /* ---------- section headers ---------- */
+  & .hk-sech { font-family: inherit; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; color: var(--a-head); gap: 10px; align-items: center; background: var(--a-paper); }
+  & .hk-sech::after { background: linear-gradient(var(--a-paper), transparent); }
+  & .hk-secn { padding: 2px 10px; border-radius: 999px; background: var(--a-sunk); color: var(--a-muted); font-weight: 800; font-size: 12px; }
+  & .hk-sect {
+    font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0; word-spacing: 0.12em; padding: 4px 11px; border-radius: 999px;
+    background: var(--a-progress-wash); color: var(--a-progress); font-variant-numeric: tabular-nums;
+  }
+  & .hk-sect:empty { display: none; }
+  & .hk-sech.is-now::before { background: var(--a-accent); box-shadow: 0 0 0 3px var(--a-accent-wash); }
+  & .hk-partplay {
+    height: 32px; padding: 0 14px 0 11px; border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent);
+    font-family: inherit; font-weight: 800; font-size: 12.5px; margin-left: 6px;
+    transition: background-color 140ms ease-out;
+  }
+  & .hk-partplay:hover { background: var(--a-accent-2); }
+  & .hk-head, & .hk-wcat {
+    letter-spacing: 0; text-transform: none; font-size: 14px; font-weight: 800; color: var(--a-head); border-top: 0;
+  }
+  & .hk-head { padding: 18px 4px 4px; letter-spacing: -0.02em; }
+  & .hk-wcat { background: var(--a-card); }
+
+  /* ---------- habit cards: flat rung, icon tile, check button, heat cells ---------- */
+  & .hk-cards { gap: 12px; }
+  & .hk-card {
+    --hk-track: color-mix(in oklab, var(--c) 15%, var(--a-sunk));
+    background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
+    padding: 16px 16px 16px; gap: 14px;
+    transition: background-color 120ms ease-out;
+  }
+  & .hk-card.is-next { background: var(--a-accent-wash); box-shadow: none; --hk-track: color-mix(in oklab, var(--c) 18%, var(--a-card)); }
+  @media (hover: hover) {
+    & .hk-card:hover { background: var(--a-sunk); --hk-track: color-mix(in oklab, var(--c) 16%, var(--a-card)); }
+    & .hk-card.is-next:hover { background: var(--a-accent-wash); }
+  }
+  & .hk-top, & .hk-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; }
+  & .hk-ico {
+    width: 44px; height: 44px; border-radius: var(--a-r-sm); background: var(--c); color: var(--a-on-accent);
+  }
+  & .hk-ico.is-small { width: 30px; height: 30px; border-radius: 9px; }
+  & .hk-title { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; color: var(--a-ink); }
+  & .hk-sub { font-size: 12.5px; font-weight: 600; color: var(--a-muted); }
+  & .hk-sub b { color: var(--a-ink); font-weight: 800; }
+  & .hk-next {
+    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--a-on-accent);
+    background: var(--a-accent); padding: 2px 9px; border-radius: 999px; margin-bottom: 4px;
+  }
+  & .hk-off { color: var(--a-muted); font-weight: 700; font-size: 12px; padding: 5px 11px; border-radius: 999px; background: var(--a-sunk); }
+  & .hk-chev { color: var(--a-muted); }
+
+  /* check: a round button, sunk until done, then the lime */
+  & .hk-act { border-radius: 999px; width: 44px; height: 44px; transition: background-color 140ms ease-out, color 140ms ease-out, transform 140ms ease-out; }
+  & .hk-act.is-check { background: var(--a-sunk); color: var(--a-muted); }
+  & .hk-act.is-check:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-act.is-check.is-on { background: var(--a-accent); color: var(--a-on-accent); }
+  & .hk-act.is-check.is-on:hover { background: var(--a-accent-2); color: var(--a-on-accent); }
+  /* Start: the lime pill */
+  & .hk-act.is-play {
+    width: auto; height: 40px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent);
+    font-weight: 800; font-size: 13.5px;
+  }
+  & .hk-act.is-play:hover { background: var(--a-accent-2); }
+  & .hk-act.is-play.is-big { height: 44px; padding: 0 22px 0 17px; font-size: 14.5px; }
+  & .hk-act.is-ring { border-radius: 999px; }
+  & .hk-act.is-ring:hover { background: var(--a-sunk); }
+  & .hk-act.is-slip {
+    width: auto; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--a-alert-wash); color: var(--a-alert);
+    font-weight: 800; font-size: 12.5px;
+  }
+  & .hk-act.is-slip:hover:not(:disabled) { background: var(--a-sunk); }
+  & .hk-act.is-slip:disabled { background: var(--a-sunk); color: var(--a-muted); opacity: 1; }
+  & .hk-ring circle:first-child { stroke: var(--hk-track, var(--a-sunk)); }
+  & .hk-ringnum { font-weight: 800; letter-spacing: -0.02em; }
+
+  /* amounts: big tabular figures */
+  & .hk-amt b { font-size: 24px; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  & .hk-amt span { font-weight: 700; color: var(--a-muted); }
+  & .hk-amt em { font-weight: 700; color: var(--a-muted); }
+  & .hk-amt em.ok { color: var(--a-progress); font-weight: 800; }
+
+  /* heat cells: solid habit hue, tint track, small radius. No dots. */
+  & .hk-tiles { gap: 3px; }
+  & .hk-tiles i { border-radius: 3px; background: var(--hk-track, var(--a-sunk)); }
+  & .hk-tiles i.f { background: var(--c); }
+  & .hk-tiles i.p { background: color-mix(in oklab, var(--c) 50%, var(--hk-track, var(--a-sunk))); }
+  & .hk-tiles i.x { background: transparent; }
+  & .hk-tiles i.t, & .hk-tiles i.pace { box-shadow: 0 0 0 1.5px var(--a-accent-text); z-index: 1; position: relative; }
+  & .hk-tiles.is-goal i { border-radius: 3px; }
+  & .hk-dgrid { background: var(--a-sunk); border-radius: var(--a-r-md); padding: 14px; --hk-track: color-mix(in oklab, var(--c) 15%, var(--a-card)); }
+
+  /* ---------- checklist: a ladder, one row per habit ---------- */
+  & .hk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); column-gap: 40px; row-gap: 0; align-items: start; }
+  & .hk-row {
+    background: transparent; border-radius: 0; padding: 12px 8px; border-bottom: 1px solid var(--a-line);
+    transition: background-color 120ms ease-out, border-radius 120ms ease-out;
+  }
+  & .hk-row.is-dim { opacity: .55; }
+  @media (hover: hover) {
+    & .hk-row:hover { background: var(--a-sunk); border-radius: var(--a-r-sm); border-bottom-color: transparent; }
+  }
+  & .hk-row .hk-ico { width: 40px; height: 40px; border-radius: var(--a-r-sm); }
+  & .hk-row .hk-title { font-size: 15.5px; }
+  & .hk-row .hk-act { width: 40px; height: 40px; }
+  & .hk-row .hk-act.is-play { width: auto; }
+  & .hk-row .hk-act.is-slip { width: auto; height: 34px; }
+  & .hk-row .hk-act.is-play.is-big { height: 40px; }
+  & .hk-row .hk-folder { padding: 4px 0 6px 52px; }
+  & .hk-list > .hk-head + .hk-row { margin-top: 0; }
+
+  /* ---------- routine folder steps (ladder) ---------- */
+  & .hk-steps li { border-top: 0; border-bottom: 1px solid var(--a-line); padding: 11px 6px; font-weight: 600; border-radius: 0; transition: background-color 120ms ease-out; }
+  & .hk-steps li:last-child { border-bottom: 0; }
+  @media (hover: hover) {
+    & .hk-steps li:hover { background: var(--a-sunk); border-radius: var(--a-r-sm); border-bottom-color: transparent; }
+  }
+  & .hk-steps li i, & .hk-mstick i { width: 22px; height: 22px; border-radius: 999px; background: var(--a-sunk); box-shadow: inset 0 0 0 1.5px var(--a-line-2); }
+  & .hk-steps li.is-d .hk-mstick i, & .hk-steps li.is-d i { background: var(--a-accent); box-shadow: none; }
+  & .hk-mstick:focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: 2px; border-radius: 999px; }
+  & .hk .hk-folderlink { color: var(--a-accent-text); font-family: inherit; font-weight: 800; }
+  & .hk-steps li.is-d span { color: var(--a-muted); }
+
+  /* ---------- week: a ladder of rows, solid cells ---------- */
+  & .hk-week { background: var(--a-card); border-radius: var(--a-r-md); padding: 8px 16px 14px; }
+  & .hk-wrow { padding: 6px 4px; border-top: 0; border-bottom: 1px solid var(--a-line); --hk-track: color-mix(in oklab, var(--c, var(--a-ink)) 14%, var(--a-sunk)); transition: background-color 120ms ease-out; }
+  & .hk-wrow + .hk-wrow { border-top: 0; }
+  & .hk-wgroup > .hk-wrow:last-child { border-bottom: 0; }
+  & .hk-wrow.is-head { border-bottom: 1px solid var(--a-line-2); background: var(--a-card); }
+  @media (hover: hover) {
+    & .hk-wrow:not(.is-head):hover { background: var(--a-sunk); border-radius: var(--a-r-sm); border-bottom-color: transparent; --hk-track: color-mix(in oklab, var(--c, var(--a-ink)) 14%, var(--a-card)); }
+  }
+  & .hk-wname { font-weight: 700; }
+  & .hk-wday { color: var(--a-muted); font-weight: 700; }
+  & .hk-wday b { color: var(--a-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+  & .hk-wday.is-today { color: var(--a-accent-text); }
+  & .hk-wday.is-today b { color: var(--a-accent-text); }
+  & .hk-sq { border-radius: 8px; background: var(--hk-track, var(--a-sunk)); }
+  & .hk-sq.is-f { background: var(--c); }
+  & .hk-sq.is-p { background: conic-gradient(var(--c) 0 var(--pct), var(--hk-track, var(--a-sunk)) var(--pct) 100%); }
+  & .hk-sq.is-p::after { background: var(--a-card); }
+  & .hk-sq.is-t { box-shadow: 0 0 0 1.5px var(--a-card), 0 0 0 3px var(--a-accent-text); }
+  & .hk-sq.is-x { background: transparent; box-shadow: none; }
+  & button.hk-sq { transition: transform 120ms ease-out; }
+  @media (hover: hover) { & button.hk-sq:hover { transform: scale(1.08); } }
+
+  /* ---------- Promised card in Goals ---------- */
+  & .hk-promised { --hk-track: var(--a-sunk); }
+  & .hk-promised .hk-act.is-ring { background: var(--a-sunk); color: var(--a-muted); }
+  & .hk-promised .hk-act.is-ring:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-seg { background: var(--a-sunk); border-radius: 999px; padding: 4px; gap: 2px; }
+  & .hk-seg button { border-radius: 999px; font-weight: 800; height: 36px; transition: background-color 140ms ease-out, color 140ms ease-out; }
+  & .hk-seg button:hover:not([aria-pressed="true"]) { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-seg button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); box-shadow: none; }
+  & .hk-seg.is-wrap { border-radius: var(--a-r-md); }
+  & .hk-seg.is-wrap button { border-radius: var(--a-r-sm); }
+  & .hk-offer button { background: var(--a-sunk); border-radius: var(--a-r-sm); font-weight: 700; transition: background-color 120ms ease-out; }
+  & .hk-offer button:hover { background: var(--a-accent-wash); color: var(--a-ink); }
+
+  /* ---------- sheet ---------- */
+  & .hk-scrim { background: color-mix(in oklab, var(--a-ink) 38%, transparent); }
+  & .hk-sheet { background: var(--a-card); border-radius: var(--a-r-lg) var(--a-r-lg) 0 0; box-shadow: var(--a-lift-2); }
+  & .hk-grab { background: var(--a-line-2); }
+  & .hk-stop h3 { font-weight: 800; letter-spacing: -0.03em; font-size: 19px; color: var(--a-head); }
+  & .hk-field label { letter-spacing: 0; text-transform: none; font-size: 12.5px; font-weight: 800; color: var(--a-muted); }
+  & .hk-field :is(input, select, textarea), & .hk-note, & .hk-typed input {
+    background: var(--a-sunk); border-radius: var(--a-r-sm); font-weight: 600; transition: box-shadow 120ms ease-out;
+  }
+  & .hk-field :is(select) { border-radius: 999px; padding: 0 16px; }
+  & .hk-field :is(input, select, textarea):focus-visible, & .hk-note:focus-visible, & .hk-typed input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--a-accent-text); outline: 0; }
+  & .hk-hint { color: var(--a-muted); font-weight: 600; }
+  & .hk-swatches button { border-radius: 999px; }
+  & .hk-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--a-card), 0 0 0 4px var(--a-accent-text); }
+  & .hk-icons button { background: var(--a-sunk); color: var(--a-muted); border-radius: var(--a-r-sm); transition: background-color 120ms ease-out, color 120ms ease-out; }
+  & .hk-icons button:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-icons button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); }
+  & .hk-bigbtn, & .hk-bigbtn.is-c {
+    height: 52px; border-radius: 999px; background: var(--a-accent); color: var(--a-on-accent); font-weight: 800; font-size: 15.5px;
+    transition: background-color 140ms ease-out, transform 140ms ease-out;
+  }
+  & .hk-bigbtn:hover:not(:disabled) { background: var(--a-accent-2); }
+  & .hk-bigamt b { font-weight: 800; letter-spacing: -0.035em; }
+  & .hk-presets button { background: var(--a-sunk); color: var(--a-ink); border-radius: var(--a-r-md); font-weight: 800; transition: background-color 120ms ease-out; }
+  & .hk-presets button:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & .hk-typed button { background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; }
+  & .hk-entries li { border-top: 0; border-bottom: 1px solid var(--a-line); }
+  & .hk-entries li:last-child { border-bottom: 0; }
+  & .hk-entries .v { font-weight: 800; }
+  & .hk-dchips span { background: var(--a-sunk); color: var(--a-ink); border-radius: 999px; font-weight: 800; padding: 5px 12px; }
+  & .hk-cal { background: var(--a-sunk); border-radius: var(--a-r-md); }
+  & .hk-calg button { border-radius: 8px; background: color-mix(in oklab, var(--c) 12%, var(--a-card)); color: var(--a-muted); font-weight: 700; }
+  & .hk-calg button.is-f { background: var(--c); color: var(--a-on-accent); font-weight: 800; }
+  & .hk-calg button.is-p { background: color-mix(in oklab, var(--c) 45%, var(--a-card)); color: var(--a-ink); }
+  & .hk-calg button.is-t { box-shadow: 0 0 0 1.5px var(--a-accent-text); }
+  & .hk-calg button:not(:disabled):hover { background: var(--a-accent-wash); }
+  & .hk-sheet .runner-foot .btn-primary { background: var(--a-accent); color: var(--a-on-accent); border-radius: 999px; }
+  & .hk-sheet .runner-foot .btn-quiet { background: var(--a-sunk); border-radius: 999px; }
+  & .hk-sheet .runner-bar { background: var(--a-sunk); border-radius: 999px; }
+  & .hk-sheet .runner-bar i { background: var(--a-accent-text); border-radius: 999px; }
+  & .hk-sheet .runner-title { letter-spacing: -0.035em; font-weight: 800; }
+
+  /* ---------- phone dock + toast ---------- */
+  & .hk-pill, & .hk-jump { background: var(--a-card); border-radius: 999px; box-shadow: var(--a-lift); }
+  & .hk-pill button, & .hk-jump button { border-radius: 999px; font-weight: 800; }
+  & .hk-pill button[aria-pressed="true"], & .hk-jump button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); }
+  & .hk-toast { border-radius: var(--a-r-sm); }
+  & .hk-toast button { font-weight: 800; }
+
+  & .hk-empty { color: var(--a-muted); font-weight: 600; }
+}

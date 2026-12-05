@@ -36,7 +36,7 @@ const when = (s: string) => new Date(s).toLocaleString('en-GB', { day: 'numeric'
 export function MoneyPage() {
   const rev = useRevolutData()
   const m = useMoneyBills()
-  const [tab, setTab] = useState<Tab>('cycle')
+  const [tab, setTab] = useState<Tab>('spending')
   const [period, setPeriod] = useState<PeriodId>('30')
   const [sel, setSel] = useState<PartId>('due')
   const [editRecurring, setEditRecurring] = useState<CompassRecurring | 'new' | null>(null)

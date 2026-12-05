@@ -543,3 +543,6 @@ html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) {
   & .ws-pick[data-space="personal"] { --ws: #3BC98A; }
   & .ws-pick[data-space="work"] { --ws: #7C9BFF; }
 }
+
+/* the workspace pill needs room around its word, it was hugging the text */
+.shell:not(.is-hud):not(.in-zone) .ws-pick .ws-chip { padding: 0.04em 0.34em 0.04em 0.4em; gap: 0.22em; line-height: 1.1; border-radius: 999px; }

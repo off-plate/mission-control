@@ -1,0 +1,113 @@
+/* ==========================================================================
+   THE JAR DESIGN SYSTEM, app-wide (his call 2026-12-05: "the Jar is the best
+   one, implement it across Mission Control", light and dark).
+
+   One source. The colour scales were built in OKLCH, 12 steps per hue, and
+   checked at 4.5:1 for every text colour on the surface it sits on:
+     1 to 2 ground and cards, 3 to 5 chips and states, 6 to 8 borders and
+     focus, 9 to 10 solid fills, 11 text on tints, 12 headings.
+   Dark is the Jar page's own set (#0E0E10, rungs #16161A and #1C1C21, warm ink,
+   lime). Light is the Health cards' paper and white with the same hues.
+
+   Primary is lime and always carries dark text. Secondary is teal and is the
+   Work space. Urgent is ember, waiting is train orange, done is mint. The
+   Health metric hues (train, cardio, sleep, body) are tokens for charts and
+   tiles. Purple and indigo are in only because the Health page already uses
+   them. Loaded last, so it wins over styles.css and skins.css where they tie.
+   The HUD, the Zone and the Jar pages keep their own scoped looks.
+   ========================================================================== */
+:root {
+  --a-paper: #F8F7F3; --a-card: #FFFFFF; --a-sunk: #F0EDE9; --a-feature: #0E0E10;
+  --a-on-ink: #F2F0EA;
+  --a-ink: #1C1A17; --a-muted: #65635E; --a-soft: #6E6B66; --a-faint: #A19E99;
+  --a-head: #1F2C00;
+  --a-accent: #C6F24A; --a-accent-2: #B4E641; --a-accent-text: #587500;
+  --a-accent-wash: #E8F5D5; --a-on-accent: #0E0E10;
+  --a-alert: #A94525; --a-alert-wash: #FFEAE3; --a-alert-solid: #DF5F35;
+  --a-warn: #965800; --a-warn-wash: #FFEBD9;
+  --a-progress: #02794F; --a-progress-wash: #DEF6E8; --a-progress-solid: #2EB27A;
+  --a-info: #007576; --a-info-wash: #DEF5F4;
+  --a-line: rgba(28, 26, 23, 0.10); --a-line-2: rgba(28, 26, 23, 0.22);
+  --a-lift: 0 10px 30px rgba(28, 26, 23, 0.08); --a-lift-2: 0 18px 46px rgba(28, 26, 23, 0.12);
+  --a-r-xs: 6px; --a-r-sm: 12px; --a-r-md: 16px; --a-r-lg: 24px;
+  --a-ls-label: 0.04em;
+  /* Health metric hues: fill, text-safe step, wash. */
+  --j-train: #F99603; --j-train-t: #965800; --j-train-w: #FFEBD9;
+  --j-cardio: #E83964; --j-cardio-t: #B62D4E; --j-cardio-w: #FFE6EC;
+  --j-sleep: #A357D3; --j-sleep-t: #8449AB; --j-sleep-w: #F5E8FC;
+  --j-body: #5760E7; --j-body-t: #505BC5; --j-body-w: #E9EAFD;
+  --j-move: #2EB27A; --j-move-t: #02794F; --j-move-w: #DEF6E8;
+}
+/* Work is the teal. Personal and All are the lime. */
+[data-space="personal"], [data-space="all"] { --a-accent: #C6F24A; --a-accent-2: #B4E641; --a-accent-text: #587500; --a-accent-wash: #E8F5D5; --a-on-accent: #0E0E10; }
+[data-space="work"] { --a-accent: #21ADAD; --a-accent-2: #16A0A0; --a-accent-text: #007576; --a-accent-wash: #DEF5F4; --a-on-accent: #0E0E10; }
+
+html[data-theme="dark"] {
+  --a-paper: #0E0E10; --a-card: #16161A; --a-sunk: #1C1C21; --a-feature: #1C1C21;
+  --a-on-ink: #F2F0EA;
+  --a-ink: #F2F0EA; --a-muted: #A39F96; --a-soft: #918D84; --a-faint: #56534A;
+  --a-head: #F2F0EA;
+  --a-accent: #C6F24A; --a-accent-2: #D1FF74; --a-accent-text: #C6F24A;
+  --a-accent-wash: rgba(198, 242, 74, 0.13); --a-on-accent: #0E0E10;
+  --a-alert: #FB8F6E; --a-alert-wash: rgba(224, 96, 58, 0.18); --a-alert-solid: #E0603A;
+  --a-warn: #F2B84B; --a-warn-wash: rgba(242, 184, 75, 0.15);
+  --a-progress: #8BD17C; --a-progress-wash: rgba(139, 209, 124, 0.15); --a-progress-solid: #8BD17C;
+  --a-info: #64C3C3; --a-info-wash: rgba(33, 173, 173, 0.16);
+  --a-line: rgba(242, 240, 234, 0.09); --a-line-2: rgba(242, 240, 234, 0.18);
+  --a-lift: none; --a-lift-2: 0 18px 46px rgba(0, 0, 0, 0.5);
+  --j-train: #FFB547; --j-train-t: #ED9D45; --j-train-w: rgba(249, 150, 3, 0.16);
+  --j-cardio: #FF5C6C; --j-cardio-t: #FF8798; --j-cardio-w: rgba(232, 57, 100, 0.18);
+  --j-sleep: #B29FFF; --j-sleep-t: #CF93FA; --j-sleep-w: rgba(163, 87, 211, 0.2);
+  --j-body: #7D7BFF; --j-body-t: #9AAAFF; --j-body-w: rgba(87, 96, 231, 0.2);
+  --j-move: #4FD8E8; --j-move-t: #69C898; --j-move-w: rgba(46, 178, 122, 0.16);
+}
+html[data-theme="dark"][data-space="work"] { --a-accent: #21ADAD; --a-accent-2: #3FB9B9; --a-accent-text: #64C3C3; --a-accent-wash: rgba(33, 173, 173, 0.16); --a-on-accent: #0E0E10; }
+html[data-theme="dark"] body { background: var(--a-paper); color: var(--a-ink); }
+
+/* ---- components, on the classic look only (the HUD and the Zone keep theirs) ---- */
+.shell:not(.is-hud):not(.in-zone) {
+  /* Headings and figures: 800, tight, in the deepest primary step. */
+  & :is(h1, h2, h3, .kpi, .band-metric .v) { font-weight: 800; letter-spacing: -0.035em; }
+  & :is(h1, h2):not(.jar-title) { color: var(--a-head); }
+  & .microcap, & .k, & .col-head, & .bucket-name { letter-spacing: var(--a-ls-label); text-transform: none; font-weight: 800; }
+
+  /* Buttons are pills. Filled: the lime, dark text. Quiet: a tint with no outline. */
+  & .btn { border-radius: 999px; font-weight: 800; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+  & .btn-primary, & .btn-primary:hover:not(:disabled) { background: var(--a-accent); color: var(--a-on-accent); }
+  & .btn-primary:hover:not(:disabled) { background: var(--a-accent-2); }
+  & :is(.btn-quiet, .btn-ghost):not(.btn-sq-jar):not(.is-on) { border: 0; background: var(--a-accent-wash); color: var(--a-accent-text); }
+  & :is(.btn-quiet, .btn-ghost):not(.btn-sq-jar):not(.is-on):hover:not(:disabled) { background: var(--a-sunk); border-color: transparent; }
+  & .btn-ghost.is-on { background: transparent; color: var(--a-accent-text); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .btn-sq:not(.btn-sq-jar) { border-radius: 999px; }
+
+  /* The page you are on is an outline, not a fill: the Jar's own rule. */
+  & .nav { border-radius: 999px; }
+  & .nav-tab { font-size: 12.5px; font-weight: 800; letter-spacing: 0; text-transform: none; border-radius: 999px; border-bottom: 0; padding: 9px 16px; color: var(--a-muted); }
+  & .nav-tab:hover { color: var(--a-ink); background: var(--a-accent-wash); }
+  & .nav-tab[aria-current="page"] { background: transparent; color: var(--a-accent-text); box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+  & .space-btn { border-radius: 999px; font-weight: 800; }
+  & .space-btn[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); }
+
+  /* Cards: flat rungs. Fill, no border, no shadow. */
+  & :is(.panel, .widget, .card) { border: 0; box-shadow: none; border-radius: var(--a-r-md); background: var(--a-card); }
+  & .topstick { box-shadow: none; }
+
+  /* Fields keep a border, on a transparent ground. */
+  & :is(.textinput, .numinput) { background: transparent; border: 1.5px solid var(--a-line-2); border-radius: var(--a-r-sm); }
+  & :is(.textinput, .numinput):focus-visible { outline: 2px solid var(--a-info); outline-offset: 2px; }
+
+  & .checkbox { border-radius: 50%; }
+  & .checkbox[aria-checked="true"] { background: var(--a-progress-solid); border-color: var(--a-progress-solid); color: var(--a-paper); }
+
+  /* Chips are tints with their own text step, fully round. */
+  & .chip { border-radius: 999px; font-weight: 800; }
+
+  /* Bars: a tinted track, a solid fill. */
+  & :is(.bar, .tr-bar) { border-radius: 999px; background: var(--a-accent-wash); }
+  & :is(.bar i, .tr-bar i) { border-radius: 999px; background: var(--a-accent-text); }
+  & .bar.prog.warn i { background: var(--a-warn); }
+
+  & :is(.sheet, .kebab-menu, .dd-panel) { border-radius: var(--a-r-md); border: 0; }
+  & .undo-bar { border-radius: var(--a-r-sm); background: var(--a-feature); color: var(--a-on-ink); }
+  & .brand-mark svg { color: var(--a-accent-text); }
+}

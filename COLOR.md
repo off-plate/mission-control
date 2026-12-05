@@ -1,5 +1,7 @@
 # Mission Control — Semantic Color System
 
+> **2026-12-05: the Jar design system supersedes the accent hues below.** Primary = lime `#C6F24A` (dark text on it), Work = teal, urgent = ember, Health metrics keep their own hues. Roles and the saturation-means-interactive rule still hold. Tokens live in `src/jar.css`.
+
 Color here is **meaning, not decoration**. Michael asked for "a bit more color so it doesn't feel blunt, change colors to what's important, what's interactive, what's just informative." This is the answer, built from how Linear, Stripe, Superhuman, Notion, Sunsama and Copilot use color (research 2026-07-20, summary in notes/).
 
 This file is a **deliberate, project-specific expansion** of the global Jarvis DESIGN.md "one accent color max" default. The project wins. The discipline that keeps it from becoming AI slop is below; follow it or the whole thing collapses into a rainbow.

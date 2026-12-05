@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { SKINS, setSkin, useSkin } from './skins'
+import { THEMES, setTheme, useTheme } from './theme'
 import { useStore } from './store'
 import { PROVIDERS, getAiKey, getAiProvider, hasAiKey, setAiKey, setAiProvider, type AiProvider } from './ai'
-import { Band, Segmented, Select, usePhone } from './ui'
+import { Band, Segmented, Select } from './ui'
 import { getHevyKey, getHevyLastSync, hasHevyKey, setHevyKey, syncHevy } from './hevy'
 import { SUPABASE_ENABLED, currentAccount, onAccountChange, sendSignInCode, signInWithCode, signOutAccount, type Account } from './supabase'
 import { describe, useSyncStatus } from './sync'
@@ -241,15 +241,14 @@ function HevyKeyField() {
   )
 }
 
-/* Per device, like Jarvis mode. Phone only: the desktop is always Classic and
-   a phone is always Nothing, so the one choice is Light or Dark. */
+/* Per device, like Jarvis mode. Light, Dark or Auto, on the desktop and the
+   phone alike; the phone's Nothing look follows it. */
 function LookPick() {
-  const skin = useSkin()
-  if (!usePhone()) return null
+  const { theme } = useTheme()
   return (
     <>
-      <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Look</span>
-      <Segmented label="Look" value={skin} options={SKINS.map((s) => ({ id: s.id, label: s.label }))} onPick={setSkin} />
+      <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Appearance</span>
+      <Segmented label="Appearance" value={theme} options={THEMES.map((t) => ({ id: t.id, label: t.label }))} onPick={setTheme} />
     </>
   )
 }

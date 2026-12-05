@@ -20,6 +20,7 @@ import { homePage } from './store/route'
 import { CompanionDock } from './companion'
 import { useWide } from './companion/state'
 import { CLASSIC_LOOK, SKINS, useSkin } from './skins'
+import { THEME_BAR, useTheme } from './theme'
 import { openInShell } from './shells/nav'
 import { isReadOnly } from './store'
 import { PROJECT_OFFPLATE, type PageId, type ViewId } from './types'
@@ -444,11 +445,13 @@ export default function App() {
   /* A page the Nothing app has its own version of opens that version, wherever it was asked
      from (the classic More sheet, a link), so a phone never shows the desktop one. */
   useEffect(() => { if (shellView) { openInShell(shellView); history.replaceState(null, '', '#/today'); setPage('today') } }, [shellView, page]) // eslint-disable-line react-hooks/exhaustive-deps
+  const themeDark = useTheme().dark
   useEffect(() => {
     const s = SKINS.find((x) => x.id === skin) ?? CLASSIC_LOOK
-    document.documentElement.style.colorScheme = s.dark ? 'dark' : ''
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', s.bar)
-  }, [skin])
+    const dark = skin === 'classic' ? themeDark : s.dark
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? THEME_BAR.dark : THEME_BAR.light)
+  }, [skin, themeDark])
   useEffect(() => {
     const on = (e: Event) => setHud((e as CustomEvent<boolean>).detail)
     window.addEventListener('mc:hud', on)

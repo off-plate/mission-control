@@ -13,7 +13,7 @@
   }
   & .plan-focus .pf-card { padding: 18px; }
   /* three columns, three slightly different grounds so they separate at a glance */
-  & .plan-focus .pf-card { --col-bg: color-mix(in srgb, var(--a-info) 9%, var(--a-card)); background: var(--col-bg); }
+  & .plan-focus .pf-card { --col-bg: color-mix(in srgb, var(--a-sunk) 75%, var(--a-card)); background: var(--col-bg); }
   & .plan-focus .pf-main { --col-bg: var(--a-card); }
   & .plan-focus .pf-grid > .pf-pool { --col-bg: color-mix(in srgb, var(--a-accent) 11%, var(--a-card)); background: var(--col-bg); }
   & .plan-focus .pf-grid > .pf-pool { padding: 18px 14px 10px; }

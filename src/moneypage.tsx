@@ -11,7 +11,7 @@
    With ?noremote&revolutdemo it runs on invented rows and invented bills so it can be checked. Light only,
    no subtitles, colour per COLOR.md (debt coral, never green). */
 import { useCallback, useMemo, useState } from 'react'
-import { Segmented } from './ui'
+import { Segmented, TopSlot } from './ui'
 import { Sheet } from './modals'
 import { SUPABASE_ENABLED } from './supabase'
 import { analyse, czk } from './revolutinsights'
@@ -101,10 +101,10 @@ export function MoneyPage() {
           {rev.sync ? `Statement synced ${when(rev.sync.synced_at)}` : rev.rows ? 'Demo data' : rev.me === false ? '' : 'Statement not synced yet. Run /revolut-sync.'}
         </span>
       </div>
-      <div className="mn-bar">
+      <TopSlot className="mn-bar">
         <Segmented label="Section" value={tab} onPick={setTab} options={[{ id: 'cycle', label: 'This cycle' }, { id: 'spending', label: 'Spending' }]} />
         {tab === 'cycle' ? (data && cycleNav) : <Segmented size="sm" label="Period" value={period} onPick={setPeriod} options={PERIODS.map((p) => ({ id: p.id, label: p.label }))} />}
-      </div>
+      </TopSlot>
       {(rev.err || m.error) && <p className="mn-err" role="alert">{rev.err || `Couldn't load bills: ${m.error}`}</p>}
 
       {tab === 'spending' ? (

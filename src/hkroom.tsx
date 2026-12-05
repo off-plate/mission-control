@@ -15,6 +15,7 @@
    routine created together with its steps. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStore } from './store'
+import { TopSlot } from './ui'
 import { RoutineRunner } from './runner'
 import * as Icon from './icons'
 import {
@@ -375,6 +376,7 @@ export function HabitKitRoom({ start = 'all' }: { start?: string }) {
       <div className="hk-bar">
         <h1 className="hk-h1">Habits &amp; Goals</h1>
         {/* On a wide screen the views sit here, named; on the phone they are the floating pill. */}
+        <TopSlot className="hk-actions">
         <div className="hk-views" role="group" aria-label="View">
           {(['cards', 'list', 'week'] as const).map((v) => (
             <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
@@ -385,6 +387,7 @@ export function HabitKitRoom({ start = 'all' }: { start?: string }) {
         </div>
         <button className="hk-newbtn" onClick={() => setSheet({ kind: 'new' })}><Icon.Plus size={16} />New</button>
         <button className="hk-round is-plus" aria-label="New" onClick={() => setSheet({ kind: 'new' })}><Icon.Plus size={18} /></button>
+        </TopSlot>
       </div>
       <div className="hk-chips" role="group" aria-label="Show">
         {FILTERS.map(([k, l]) => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}

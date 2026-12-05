@@ -4,6 +4,7 @@
    its own and has no companion. Desktop only: a window under 900px has neither rail nor pane. */
 import { lazy, Suspense, useEffect, useState } from 'react'
 import * as Icon from './icons'
+import { setTheme, useTheme } from './theme'
 import { InPane } from './companion/inpane'
 import { HabitKitRoom } from './hkroom'
 import { ZonePage, useZoneDepth } from './zone'
@@ -24,6 +25,7 @@ const LIFE: { id: PaneId; label: string; icon: JSX.Element }[] = [
 const BIZ = LIFE.filter((p) => p.id === 'zone' || p.id === 'notes')
 
 export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (p: PageId) => void; biz: boolean }) {
+  const { theme } = useTheme()
   const on = useCompanionOn(page)
   const depth = useZoneDepth()
   const stored = usePane()
@@ -89,6 +91,11 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
             <span className="btn-sq-label">Full page</span>
           </button>
         )}
+        {/* Light (every page keeps its own mode) or dark everywhere, on this device. */}
+        <div className="cp-theme" role="group" aria-label="Appearance">
+          <button type="button" aria-pressed={theme !== 'dark'} aria-label="Light, each page in its own mode" title="Light, each page in its own mode" onClick={() => setTheme('page')}><Icon.Sun size={17} /></button>
+          <button type="button" aria-pressed={theme === 'dark'} aria-label="Dark everywhere" title="Dark everywhere" onClick={() => setTheme('dark')}><Icon.Moon size={17} /></button>
+        </div>
       </nav>
     </aside>
   )

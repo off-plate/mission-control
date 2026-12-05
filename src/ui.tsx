@@ -12,7 +12,7 @@ import { jumpTo, type HgSection } from './hgroom'
    primitive genuinely needs, and one class per primitive with modifiers rather
    than a new class per call site. */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { slideOut, useSwipeDown } from './sheetdrag'
 import { SPACE_LABELS } from './mock'
@@ -431,6 +431,17 @@ export function WorkspacePick({ className }: { className?: string }) {
   )
 }
 
+/* The header's free space (between the page tabs and the sync pill) holds a page's own controls, its
+   switchers and buttons, whenever the side pane is closed. A page wraps those controls in <TopSlot>:
+   they portal up into the header when the slot is on, and stay where they were when it is not (phone,
+   Business, the Jar pages, the pane open). */
+export const TopSlotCtx = createContext<{ el: HTMLElement | null; on: boolean }>({ el: null, on: false })
+export function TopSlot({ children, className }: { children: React.ReactNode; className?: string }) {
+  const { el, on } = useContext(TopSlotCtx)
+  if (on && el) return createPortal(<div className={`topslot-item${className ? ' ' + className : ''}`}>{children}</div>, el)
+  return <div className={className}>{children}</div>
+}
+
 export function Band({
   title, metrics, actions, leading, beside, phoneAction,
 }: {
@@ -475,7 +486,7 @@ export function Band({
     <div className="band">
       <div className="band-day">
         <h1>{title}</h1>
-        {beside}
+        {beside && <TopSlot className="band-beside">{beside}</TopSlot>}
       </div>
       <div className="band-status">
         {leading}
@@ -485,7 +496,7 @@ export function Band({
             <span className="k">{m.k}</span>
           </div>
         ))}
-        {actions && <div className="band-actions">{actions}</div>}
+        {actions && <TopSlot className="band-actions">{actions}</TopSlot>}
       </div>
     </div>
   )

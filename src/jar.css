@@ -19,7 +19,7 @@
 :root {
   --a-paper: #F8F7F3; --a-card: #FFFFFF; --a-sunk: #F0EDE9; --a-feature: #0E0E10;
   --a-on-ink: #F2F0EA;
-  --a-ink: #1C1A17; --a-muted: #65635E; --a-soft: #6E6B66; --a-faint: #A19E99;
+  --a-ink: #1C1A17; --a-muted: #55534E; --a-soft: #6E6B66; --a-faint: #A19E99;
   --a-head: #1F2C00;
   --a-accent: #C6F24A; --a-accent-2: #B4E641; --a-accent-text: #587500;
   --a-accent-wash: #E8F5D5; --a-on-accent: #0E0E10;
@@ -47,7 +47,7 @@ html[data-theme="dark"],
 .shell.is-dark-chrome {
   --a-paper: #0E0E10; --a-card: #16161A; --a-sunk: #1C1C21; --a-feature: #1C1C21;
   --a-on-ink: #F2F0EA;
-  --a-ink: #F2F0EA; --a-muted: #A39F96; --a-soft: #918D84; --a-faint: #56534A;
+  --a-ink: #F2F0EA; --a-muted: #A39F96; --a-soft: #918D84; --a-faint: #8F8B82;
   --a-head: #F2F0EA;
   --a-accent: #C6F24A; --a-accent-2: #D1FF74; --a-accent-text: #C6F24A;
   --a-accent-wash: rgba(198, 242, 74, 0.13); --a-on-accent: #0E0E10;
@@ -152,7 +152,7 @@ html[data-mode="business"] {
 }
 html[data-mode="business"][data-theme="dark"] {
   --a-paper: #0B1020; --a-card: #121A2E; --a-sunk: #1A2440; --a-feature: #1A2440;
-  --a-ink: #E8EDF8; --a-muted: #A4B0CA; --a-soft: #8E9BB8; --a-faint: #56627E; --a-head: #F2F5FC;
+  --a-ink: #E8EDF8; --a-muted: #A4B0CA; --a-soft: #8E9BB8; --a-faint: #8E9BB8; --a-head: #F2F5FC;
   --a-accent: #8FA8F0; --a-accent-2: #A9BCF5; --a-accent-text: #A9BCF5; --a-accent-wash: rgba(143, 168, 240, 0.16); --a-on-accent: #0B1020;
   --a-alert: #FF8A72; --a-alert-wash: rgba(217, 72, 44, 0.2); --a-warn: #F2B84B; --a-warn-wash: rgba(242, 184, 75, 0.16);
   --a-progress: #7FD6A0; --a-progress-wash: rgba(46, 163, 94, 0.18); --a-info: #A9BCF5; --a-info-wash: rgba(143, 168, 240, 0.16);
@@ -212,3 +212,16 @@ html[data-mode="business"] body { background: var(--a-paper); color: var(--a-ink
 .shell:has(.cp-rail) .topbar { padding-right: 16px; }
 
 .shell:not(.is-hud):not(.in-zone) .cp-zone :is(h1, h2, h3):not(.jar-title) { color: var(--z-bone); }
+
+/* ===== Contrast pass (2026-12-05): measured, not eyeballed ===== */
+.shell, .tline, .shell.is-dark-page, .shell.is-dark-chrome { --tl-faint: #8F8B82; }
+html .ov-card, html .ov-lg { background: var(--a-card); }
+.iv-notice { background: var(--a-warn-wash); border-color: var(--a-line-2); color: var(--a-ink); }
+.shell .mn .mn-tile-n, .shell .mn .mn-tile-n small { color: var(--a-warn) !important; }
+html[data-mode="business"][data-theme="dark"] :is(.ov-read b, .ov-lg, .ov-lg em, .ov-ml, .ov-mv, .ov-chip, .ov-k, .ov-k b, .biz-clink, .biz-h) { color: var(--a-ink); }
+html[data-mode="business"][data-theme="dark"] .ov-lg[aria-pressed="true"] { background: var(--a-accent); border-color: var(--a-accent); }
+html[data-mode="business"][data-theme="dark"] .ov-lg[aria-pressed="true"], html[data-mode="business"][data-theme="dark"] .ov-lg[aria-pressed="true"] em { color: var(--a-on-accent); }
+/* two light-mode pairs that measured just under 4.5:1 */
+.shell .hk-off, .shell .hk-sub { color: var(--a-muted); opacity: 1; }
+html:not([data-theme="dark"]) .shell .hk-sect { color: #02694A !important; }
+html[data-mode="business"][data-theme="dark"] .ov-chip { background: var(--a-sunk); }

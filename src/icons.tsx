@@ -140,6 +140,7 @@ export const Focus = make(<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="1
    looking borrowed. One glyph per condition GROUP, because a brief does not
    need to split light drizzle from moderate drizzle. */
 /* sun */
+export const Moon = make(<path d="M20 14.2A8.2 8.2 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"/>, 16, { k: 1, x: 0, y: 0 })
 export const Sun = make(<><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></>, 16, { k: 1.1588, x: -1.906, y: -1.906 })
 /* cloud */
 export const Cloud = make(<><path d="M7 18h9.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7 18Z"/></>, 16, { k: 1.0944, x: -1.133, y: -1.133 })

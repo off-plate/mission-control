@@ -1,5 +1,5 @@
 import { JarBar, JAR_PAGES, SECTION_OF } from './cookiejarnav'
-import { WorkspacePick, usePhone } from './ui'
+import { WorkspacePick, usePhone, TopSlotCtx } from './ui'
 import { useReminderAlerts } from './reminderalerts'
 import { MiniTitle } from './minititle'
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -18,7 +18,7 @@ import { ZonePage, useZoneDepth } from './zone'
 import { useStore } from './store'
 import { homePage } from './store/route'
 import { CompanionDock } from './companion'
-import { useWide } from './companion/state'
+import { useWide, usePane } from './companion/state'
 import { CLASSIC_LOOK, SKINS, useSkin } from './skins'
 import { THEME_BAR, useTheme } from './theme'
 import { openInShell } from './shells/nav'
@@ -446,6 +446,8 @@ export default function App() {
      from (the classic More sheet, a link), so a phone never shows the desktop one. */
   useEffect(() => { if (shellView) { openInShell(shellView); history.replaceState(null, '', '#/today'); setPage('today') } }, [shellView, page]) // eslint-disable-line react-hooks/exhaustive-deps
   const themeDark = useTheme().dark
+  const pane = usePane()
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null)
   useEffect(() => {
     const s = SKINS.find((x) => x.id === skin) ?? CLASSIC_LOOK
     const onDarkPage = !!JAR_PAGES[page] || DARK_CHROME_PAGES.includes(page)
@@ -525,7 +527,9 @@ export default function App() {
   if (shellOn) shellSeen.current = true
   const shellEl = phone && shellSeen.current ? <Suspense fallback={null}><NothingShell skin={pickedSkin} hidden={!shellOn} /></Suspense> : null
 
+  const slotOn = !biz && !phone && !hud && page !== 'zone' && !JAR_PAGES[page] && pane === null
   return (
+    <TopSlotCtx.Provider value={{ el: slotEl, on: slotOn }}>
     <>
     {shellEl}
     {!shellOn && (
@@ -585,6 +589,7 @@ export default function App() {
         </div>
         {!biz && <WorkspacePick className="phone-only" />}
         </div>
+        <div className="topbar-slot" ref={setSlotEl} />
         <div className="topbar-right">
           {/* Status before actions, and not in the Zone: that room is one thing
               at a time and a sync line is not the thing. */}
@@ -709,5 +714,6 @@ export default function App() {
     </div>
     )}
     </>
+    </TopSlotCtx.Provider>
   )
 }

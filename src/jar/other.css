@@ -546,3 +546,20 @@ html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) {
 
 /* the workspace pill needs room around its word, it was hugging the text */
 .shell:not(.is-hud):not(.in-zone) .ws-pick .ws-chip { padding: 0.04em 0.34em 0.04em 0.4em; gap: 0.22em; line-height: 1.1; border-radius: 999px; }
+
+/* The header's free space holds the page's own controls (switchers, buttons) when the side pane is closed. */
+.shell:not(.is-hud):not(.in-zone) {
+  & .topbar-slot { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: nowrap; overflow: hidden; }
+  & .topbar-slot:empty { display: none; }
+  & .topbar-slot .topslot-item { display: flex; align-items: center; gap: 10px; flex: none; margin: 0; padding: 0; }
+  & .topbar-slot .band-actions, & .topbar-slot .band-beside, & .topbar-slot .mn-bar { margin: 0; }
+  & .topbar-slot .btn, & .topbar-slot .seg button { min-height: 38px; }
+}
+
+/* Sun and moon at the foot of the rail: light (per page) or dark everywhere. */
+.cp-rail .cp-theme { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 999px; background: var(--a-sunk); margin-bottom: 8px; }
+.cp-rail .cp-full + .cp-theme { margin-top: 8px; }
+.cp-rail .cp-theme button { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; color: var(--a-muted); background: transparent; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.cp-rail .cp-theme button:hover { color: var(--a-ink); }
+.cp-rail .cp-theme button[aria-pressed="true"] { background: var(--a-card); color: var(--a-accent-text); box-shadow: inset 0 0 0 1.5px var(--a-accent-text); }
+.cp-rail .cp-theme button:focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: 2px; }

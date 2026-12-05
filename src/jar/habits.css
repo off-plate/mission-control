@@ -83,7 +83,7 @@ html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) :is(.hk, .hk-sheet, .h
   }
   & .hk-card.is-next { background: var(--a-accent-wash); box-shadow: none; --hk-track: color-mix(in oklab, var(--c) 18%, var(--a-card)); }
   @media (hover: hover) {
-    & .hk-card:hover { background: var(--a-sunk); --hk-track: color-mix(in oklab, var(--c) 16%, var(--a-card)); }
+    & .hk-card:hover { background: color-mix(in oklab, var(--c) 9%, var(--a-card)); --hk-track: color-mix(in oklab, var(--c) 26%, var(--a-card)); }
     & .hk-card.is-next:hover { background: var(--a-accent-wash); }
   }
   & .hk-top, & .hk-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; }
@@ -259,3 +259,4 @@ html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) :is(.hk, .hk-sheet, .h
 
   & .hk-empty { color: var(--a-muted); font-weight: 600; }
 }
+.hk-bar > .hk-actions { display: contents; }

@@ -112,6 +112,7 @@
   & .band h1, & .phonehead h1 { font-weight: 800; letter-spacing: -0.035em; color: var(--a-head); }
   & .band-metric .v, & .kpi { font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
   & .band-status { background: var(--a-sunk); color: var(--a-ink); border-radius: 999px; font-weight: 800; }
+  & .band:has(.plan-actions) .band-status { background: transparent; }
   & .ph-act, & .ph-back { background: var(--a-sunk); border-radius: 999px; color: var(--a-ink); transition: background-color 120ms ease-out; }
   & .ph-act:hover, & .ph-back:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
   & .hg-switch { background: var(--a-sunk); border-radius: 999px; }

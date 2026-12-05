@@ -168,3 +168,35 @@ html[data-mode="business"] body { background: var(--a-paper); color: var(--a-ink
   html[data-mode="business"] & .btn-primary:hover:not(:disabled) { background: var(--bz-lime); color: #1F2A44; }
   html[data-mode="business"] & .dock-fab { background: var(--a-accent); color: var(--bz-lime); }
 }
+
+/* ===== THE ZONE in the Jar palette (2026-12-05) =====
+   Was deep petrol with an ice-blue accent. Now the Jar's own dark: graphite ground
+   that gets darker as the block runs deeper, warm bone ink, and the lime as the one
+   live signal. Same --z-* tokens, so every Zone rule follows. The room keeps its
+   own world, it just speaks the Jar. */
+.shell.in-zone, .cp-zone, body:has(.shell.in-zone) {
+  --z-ground: #16161A;
+  --z-deep: #08080A;
+  --z-bone: #F2F0EA;
+  --z-muted: #A39F96;
+  --z-line: rgba(242, 240, 234, 0.12);
+  --z-track: rgba(242, 240, 234, 0.34);
+  --z-ice: #C6F24A;
+}
+.shell.in-zone :is(h1, h2, h3), .cp-zone :is(h1, h2, h3) { color: var(--z-bone); font-weight: 800; letter-spacing: -0.03em; }
+
+/* Reminders smart lists: each tile keeps its own hue (the first pass flattened them to grey).
+   Resting tile = a soft wash of its hue, selected = the solid hue. */
+.shell:not(.is-hud):not(.in-zone) {
+  & .rem-tile { --tc: var(--a-ink); background: color-mix(in srgb, var(--tc) 11%, var(--a-card)); }
+  & .rem-tile:nth-child(1) { --tc: var(--a-info); }
+  & .rem-tile:nth-child(2) { --tc: var(--a-alert); }
+  & .rem-tile:nth-child(3) { --tc: var(--a-ink); }
+  & .rem-tile:nth-child(4) { --tc: var(--a-warn); }
+  & .rem-tile:nth-child(5) { --tc: var(--a-progress); }
+  & .rem-tile:hover { background: color-mix(in srgb, var(--tc) 19%, var(--a-card)); }
+  & .rem-tile .rem-dot { color: var(--tc); background: var(--a-card); }
+  & .rem-tile.is-on, & .rem-tile.is-on:hover { background: var(--tc); color: var(--a-card); }
+  & .rem-tile.is-on .rem-dot { background: var(--a-card); color: var(--tc); }
+  & .rem-tile.is-on .rem-tl { color: var(--a-card); }
+}

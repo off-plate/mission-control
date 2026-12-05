@@ -204,16 +204,15 @@
   }
   & .pf-pool .tagfield .textinput::placeholder { color: var(--a-muted); font-weight: 600; }
   & .pf-pool .tagfield .textinput:focus { outline: 2px solid var(--a-accent-text); outline-offset: 1px; background: var(--a-card); }
-  & .plan-focus .pf-pool-list { display: block; margin-top: 8px; }
+  & .plan-focus .pf-pool-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   /* the divider is inset past the corner radius, so a rounded hover or tint never meets a straight line */
   & .plan-focus .pf-pool .todo-item { border: 0; position: relative; }
-  & .plan-focus .pf-pool .todo-item::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--a-line); pointer-events: none; }
+  & .plan-focus .pf-pool .todo-item::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: -3.5px; height: 1px; background: var(--a-line); pointer-events: none; }
   & .plan-focus .pf-pool .todo-item:last-child::after,
   & .plan-focus .pf-pool .todo-item:hover::after,
   & .plan-focus .pf-pool .todo-item:has(+ .todo-item:hover)::after,
   & .plan-focus .pf-pool .todo-item:has(.todo-row.has-hue)::after { display: none; }
   /* a tinted row is a rounded card, so it gets a gap instead of a straight divider */
-  & .plan-focus .pf-pool .todo-item:has(.todo-row.has-hue) { margin-bottom: 6px; }
   & .plan-focus .pf-pool .todo-row,
   & .plan-focus .pf-pool .todo-row.has-hue {
     background: transparent; border-radius: var(--a-r-sm); padding: 14px 10px; row-gap: 8px;

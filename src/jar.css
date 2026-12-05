@@ -200,3 +200,10 @@ html[data-mode="business"] body { background: var(--a-paper); color: var(--a-ink
   & .rem-tile.is-on .rem-dot { background: var(--a-card); color: var(--tc); }
   & .rem-tile.is-on .rem-tl { color: var(--a-card); }
 }
+
+/* The companion rail and pane run the full height of the window, a real side panel,
+   and the header stops short of it instead of sitting over it. */
+.cp { top: 0; }
+.cp-rail { padding-top: 14px; background: var(--a-paper); border-left: 1px solid var(--a-line); }
+.shell:has(.cp-rail) .topstick { margin-right: 62px; }
+.shell:has(.cp-rail) .topbar { padding-right: 16px; }

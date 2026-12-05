@@ -207,8 +207,9 @@
     background: transparent; border-radius: var(--a-r-sm); padding: 14px 10px; row-gap: 8px;
     transition: background-color 120ms ease-out;
   }
-  & .plan-focus .pf-pool .todo-row:hover,
-  & .plan-focus .pf-pool .todo-row.has-hue:hover { background: var(--a-accent-wash); }
+  & .plan-focus .pf-pool .todo-row.has-hue { background: color-mix(in srgb, var(--h) 14%, var(--a-card)); }
+  & .plan-focus .pf-pool .todo-row:hover { background: var(--a-accent-wash); }
+  & .plan-focus .pf-pool .todo-row.has-hue:hover { background: color-mix(in srgb, var(--h) 24%, var(--a-card)); }
   & .plan-focus .pf-pool .todo-row > .grow {
     font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.015em; color: var(--a-ink); line-height: 1.3;
   }

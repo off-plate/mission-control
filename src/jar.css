@@ -205,7 +205,9 @@ html[data-mode="business"] body { background: var(--a-paper); color: var(--a-ink
    and the header stops short of it instead of sitting over it. */
 .cp { top: 0; }
 .cp-rail { padding-top: 14px; background: var(--a-paper); border-left: 1px solid var(--a-line); }
-.shell:has(.cp-rail) .topstick { margin-right: calc(var(--cp-w, 62px) + 8px); }
+.shell:has(.cp-rail) .topstick { margin-right: 70px; }
+/* the rail is full height; the pane itself stays under the header so closing it never leaves a gap */
+.cp-pane { margin-top: var(--top-h, 70px); }
 .shell:has(.cp-rail) .topbar { padding-right: 16px; }
 
 .shell:not(.is-hud):not(.in-zone) .cp-zone :is(h1, h2, h3):not(.jar-title) { color: var(--z-bone); }

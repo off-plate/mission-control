@@ -42,7 +42,9 @@
 [data-space="personal"], [data-space="all"] { --a-accent: #C6F24A; --a-accent-2: #B4E641; --a-accent-text: #587500; --a-accent-wash: #E8F5D5; --a-on-accent: #0E0E10; }
 [data-space="work"] { --a-accent: #21ADAD; --a-accent-2: #16A0A0; --a-accent-text: #007576; --a-accent-wash: #DEF5F4; --a-on-accent: #0E0E10; }
 
-html[data-theme="dark"] {
+html[data-theme="dark"],
+.shell.is-dark-page,
+.shell.is-dark-chrome {
   --a-paper: #0E0E10; --a-card: #16161A; --a-sunk: #1C1C21; --a-feature: #1C1C21;
   --a-on-ink: #F2F0EA;
   --a-ink: #F2F0EA; --a-muted: #A39F96; --a-soft: #918D84; --a-faint: #56534A;
@@ -61,7 +63,7 @@ html[data-theme="dark"] {
   --j-body: #7D7BFF; --j-body-t: #9AAAFF; --j-body-w: rgba(87, 96, 231, 0.2);
   --j-move: #4FD8E8; --j-move-t: #69C898; --j-move-w: rgba(46, 178, 122, 0.16);
 }
-html[data-theme="dark"][data-space="work"] { --a-accent: #21ADAD; --a-accent-2: #3FB9B9; --a-accent-text: #64C3C3; --a-accent-wash: rgba(33, 173, 173, 0.16); --a-on-accent: #0E0E10; }
+html[data-theme="dark"][data-space="work"], [data-space="work"] .shell.is-dark-page, [data-space="work"] .shell.is-dark-chrome { --a-accent: #21ADAD; --a-accent-2: #3FB9B9; --a-accent-text: #64C3C3; --a-accent-wash: rgba(33, 173, 173, 0.16); --a-on-accent: #0E0E10; }
 html[data-theme="dark"] body { background: var(--a-paper); color: var(--a-ink); }
 
 /* ---- components, on the classic look only (the HUD and the Zone keep theirs) ---- */

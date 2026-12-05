@@ -241,7 +241,7 @@ function HevyKeyField() {
   )
 }
 
-/* Per device, like Jarvis mode. Light, Dark or Auto, on the desktop and the
+/* Per device, like Jarvis mode. Per page, Light or Dark, on the desktop and the
    phone alike; the phone's Nothing look follows it. */
 function LookPick() {
   const { theme } = useTheme()

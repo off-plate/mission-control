@@ -448,10 +448,11 @@ export default function App() {
   const themeDark = useTheme().dark
   useEffect(() => {
     const s = SKINS.find((x) => x.id === skin) ?? CLASSIC_LOOK
-    const dark = skin === 'classic' ? themeDark : s.dark
+    const onDarkPage = !!JAR_PAGES[page] || DARK_CHROME_PAGES.includes(page)
+    const dark = skin === 'classic' ? themeDark || onDarkPage : s.dark
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? THEME_BAR.dark : THEME_BAR.light)
-  }, [skin, themeDark])
+  }, [skin, themeDark, page])
   useEffect(() => {
     const on = (e: Event) => setHud((e as CustomEvent<boolean>).detail)
     window.addEventListener('mc:hud', on)

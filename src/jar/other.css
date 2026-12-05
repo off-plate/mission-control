@@ -528,3 +528,18 @@ html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) {
 @media (prefers-reduced-motion: reduce) {
   .shell:not(.is-hud):not(.in-zone) :is(.nav-tab, .rem-tile, .rem-lrow, .rem-r, .rem-chip, .nt-row, .nt-tool, .mm-card, .mm-chip, .ib-card, .biz-card, .biz-row, .cal-row, .cal-cell, .kebab-menu button, .dock-fab) { transition: none; }
 }
+
+/* The workspace word in the title keeps its colour: it says where you are.
+   All red, Personal green, Work blue, the same as the dots in its menu. */
+.shell:not(.is-hud):not(.in-zone) {
+  & .ws-pick { --ws: #D71921; }
+  & .ws-pick[data-space="personal"] { --ws: #00874A; }
+  & .ws-pick[data-space="work"] { --ws: #2453E6; }
+  & .ws-pick .ws-chip, & .ws-pick .ws-chip:hover, & .ws-pick .ws-chip[aria-expanded="true"] { color: var(--ws); background: color-mix(in srgb, var(--ws) 12%, transparent); }
+  & .ws-pick .ws-chip:hover, & .ws-pick .ws-chip[aria-expanded="true"] { background: color-mix(in srgb, var(--ws) 20%, transparent); }
+}
+html[data-theme="dark"] .shell:not(.is-hud):not(.in-zone) {
+  & .ws-pick { --ws: #FF6B6B; }
+  & .ws-pick[data-space="personal"] { --ws: #3BC98A; }
+  & .ws-pick[data-space="work"] { --ws: #7C9BFF; }
+}

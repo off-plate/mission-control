@@ -67,11 +67,11 @@ function inBand(tier: Tier, x: number, y: number): { x: number; y: number } {
 /* ---- src/prospectcalc.ts ---- */
 export const SHEET_STATUSES = [
   'Prospect', 'Audit to create', 'Audited', 'Build', 'Ready to contact', 'Contacted', '1st reminder sent',
-  '2nd reminder sent (personal)', 'Letter reminder sent', 'Call / visit', 'Responded waiting', 'Meeting planned',
-  'On hold', 'Acquired', 'Lost', 'Rejected', 'Dropped',
+  '2nd reminder sent (personal)', 'Sequence finished, watching', 'Letter reminder sent', 'Call / visit', 'Responded waiting', 'Meeting planned',
+  'Offer preparation', 'On hold', 'Acquired', 'Lost', 'Rejected', 'Dropped',
 ] as const
 const TALKING = 'Responded waiting'
-const NOT_OPEN: string[] = [TALKING, 'Meeting planned', 'On hold', 'Acquired', 'Lost', 'Rejected', 'Dropped']
+const NOT_OPEN: string[] = [TALKING, 'Meeting planned', 'Offer preparation', 'On hold', 'Acquired', 'Lost', 'Rejected', 'Dropped']
 export const stageRank = (s: string): number => {
   const i = (SHEET_STATUSES as readonly string[]).indexOf(s)
   return i >= 0 ? i : SHEET_STATUSES.indexOf(TALKING) - 0.5
@@ -779,6 +779,12 @@ export function getProspect(b: Blob, ref: { id?: string; title?: string }, bodie
     nextStep: nextStep(pr) ?? undefined, daysSince: age(pr, today).days,
     people: arr(p, 'people'),
     touches: arr(p, 'touches').map((t) => ({ id: t.id, step: t.step, day: t.day, to: arr(p, 'people').find((x) => x.id === t.to)?.name, subject: t.subject, body: t.body ? (bodies ? t.body : clip(String(t.body), 300)) : undefined })),
-    sheetRow: p.sheet ? { niche: p.sheet.niche, country: p.sheet.country, webProblem: p.sheet.webProblem, notes: p.sheet.notes } : undefined,
+    sheetRow: p.sheet ? {
+      niche: p.sheet.niche, country: p.sheet.country, webProblem: p.sheet.webProblem, notes: p.sheet.notes,
+      // Sent by /offplate-sync since 2026-12-03 (src/types/people.ts ProspectSheetRow); the Business Overview counts from these.
+      nextStep: p.sheet.nextStep, nextOn: p.sheet.nextOn, followUpOn: p.sheet.followUpOn,
+      auditSent: p.sheet.auditSent, demoUrl: p.sheet.demoUrl, emailsSent: p.sheet.emailsSent, remindersSent: p.sheet.remindersSent,
+      lastSentAt: p.sheet.lastSentAt, lastReplyAt: p.sheet.lastReplyAt, lastTouchAt: p.sheet.lastTouchAt, won: p.sheet.won, dropped: p.sheet.dropped,
+    } : undefined,
   }
 }

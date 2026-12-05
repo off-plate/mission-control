@@ -35,10 +35,11 @@ import { register as revolut } from './tools-revolut.ts'
 import { register as jar } from './tools-jar.ts'
 import { register as body } from './tools-body.ts'
 import { register as invoices } from './tools-invoices.ts'
+import { register as mymind } from './tools-mymind.ts'
 
-const MODULES = [core, goals, people, money, planning, library, focus, growth, tasks, reminders, revolut, jar, body, invoices]
+const MODULES = [core, goals, people, money, planning, library, focus, growth, tasks, reminders, revolut, jar, body, invoices, mymind]
 
-const INSTRUCTIONS = `This is Michael's Mission Control: his personal life dashboard (tasks, habits, routines, goals, notes, people, bills, invoices, focus, health, gym, momentum).
+const INSTRUCTIONS = `This is Michael's Mission Control: his personal life dashboard (tasks, habits, routines, goals, notes, people, bills, invoices, focus, health, gym, momentum, MyMind saves).
 - Start with get_overview or get_day. Dates are YYYY-MM-DD in Prague time; times are HH:MM, 24 hour.
 - Name a task, note, habit, person or anything else only by an id or title you read from a list or lookup. Ids are exact; titles must match one row or the tool refuses and lists the candidates.
 - A change tool changes his real data and returns what it did. Never claim something changed unless the tool said so.

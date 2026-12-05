@@ -12,6 +12,10 @@
     background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
   }
   & .plan-focus .pf-card { padding: 18px; }
+  /* three columns, three slightly different grounds so they separate at a glance */
+  & .plan-focus .pf-card { --col-bg: color-mix(in srgb, var(--a-info) 9%, var(--a-card)); background: var(--col-bg); }
+  & .plan-focus .pf-main { --col-bg: var(--a-card); }
+  & .plan-focus .pf-grid > .pf-pool { --col-bg: color-mix(in srgb, var(--a-accent) 11%, var(--a-card)); background: var(--col-bg); }
   & .plan-focus .pf-grid > .pf-pool { padding: 18px 14px 10px; }
   & .plan-focus .pf-h2 {
     font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--a-ink);
@@ -209,9 +213,9 @@
     background: transparent; border-radius: var(--a-r-sm); padding: 14px 10px; row-gap: 8px;
     transition: background-color 120ms ease-out;
   }
-  & .plan-focus .pf-pool .todo-row.has-hue { background: color-mix(in srgb, var(--h) 14%, var(--a-card)); }
+  & .plan-focus .pf-pool .todo-row.has-hue { background: color-mix(in srgb, var(--h) 16%, var(--col-bg, var(--a-card))); }
   & .plan-focus .pf-pool .todo-row:hover { background: var(--a-accent-wash); }
-  & .plan-focus .pf-pool .todo-row.has-hue:hover { background: color-mix(in srgb, var(--h) 24%, var(--a-card)); }
+  & .plan-focus .pf-pool .todo-row.has-hue:hover { background: color-mix(in srgb, var(--h) 26%, var(--col-bg, var(--a-card))); }
   & .plan-focus .pf-pool .todo-row > .grow {
     font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.015em; color: var(--a-ink); line-height: 1.3;
   }
@@ -297,3 +301,5 @@
 @media (prefers-reduced-motion: reduce) {
   .shell:not(.is-hud):not(.in-zone) :is(.pf-send, .pl-focus, .pf-day, .todo-row, .wg-card, .pl-card, .subtask-row) { transition: none; }
 }
+
+.shell:not(.is-hud):not(.in-zone) .band-status { background: transparent; }

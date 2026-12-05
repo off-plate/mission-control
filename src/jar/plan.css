@@ -62,8 +62,9 @@
     background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
     padding: 16px; gap: 14px; transition: background-color 120ms ease-out;
   }
-  & .weekgoals .wg-card:hover { background: var(--a-sunk); }
-  & .weekgoals .wg-card.is-done { background: var(--a-progress-wash); }
+  & .weekgoals .wg-card { background: color-mix(in srgb, var(--c) 15%, var(--a-card)); }
+  & .weekgoals .wg-card:hover { background: color-mix(in srgb, var(--c) 24%, var(--a-card)); }
+  & .weekgoals .wg-card.is-done { background: color-mix(in srgb, var(--a-progress-solid) 22%, var(--a-card)); }
   & .weekgoals .wg-card .hk-ico { width: 36px; height: 36px; border-radius: 999px; }
   & .weekgoals .wg-title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.02em; color: var(--a-ink); }
   & .weekgoals .wg-count b {

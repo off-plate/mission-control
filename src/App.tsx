@@ -427,7 +427,7 @@ export default function App() {
     if (biz) el.setAttribute('data-mode', 'business'); else el.removeAttribute('data-mode')
     el.setAttribute('data-space', biz ? 'business' : view)
   }, [biz, view])
-  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'business' : homePage()) }
+  const flipMode = (b: boolean) => { if (b === biz) return; setBiz(b); setPage(b ? 'overview' : homePage()) }
   const tabs = biz ? BIZ_NAV : navFor(view)
   const hudLook = hud
   /* The look (Settings > Look). HUD, the Jarvis room and the Zone keep their

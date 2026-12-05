@@ -131,3 +131,40 @@ html[data-theme="dark"] body { background: var(--a-paper); color: var(--a-ink); 
   & .pf-day[aria-pressed="true"], & .pf-day.on, & .pf-day[aria-current] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--a-accent-text); color: var(--a-accent-text); }
   & .mn-card, & .pp-bar { border: 0; box-shadow: none; background: var(--a-card); border-radius: var(--a-r-md); }
 }
+
+/* ===== BUSINESS MODE: the Jar components in the Off-Plate palette (2026-12-05) =====
+   Primary is the logo navy and always carries white text; secondary is the logo
+   lime for counts, the current tab and live signals. The ground is tinted toward
+   navy so the switch from Life (warm paper, lime) to Business (cool, blue) is
+   unmistakable. Components are the same Jar ones: they read --a-accent, so they
+   turn navy with no other change. */
+html[data-mode="business"] {
+  --a-paper: #EEF2F9; --a-card: #FFFFFF; --a-sunk: #E1E8F4; --a-feature: #121A2E;
+  --a-ink: #1F2A44; --a-muted: #4B5770; --a-soft: #5F6A82; --a-faint: #98A4BC; --a-head: #121A2E;
+  --a-accent: #1F2A44; --a-accent-2: #2E3D63; --a-accent-text: #1F3F9E; --a-accent-wash: #DCE5F6; --a-on-accent: #FFFFFF;
+  --a-alert: #BF3A21; --a-alert-wash: #FBE3DD; --a-alert-solid: #D9482C;
+  --a-warn: #8A4A05; --a-warn-wash: #FCEFD9;
+  --a-progress: #1A6638; --a-progress-wash: #DDF1E3; --a-progress-solid: #2EA35E;
+  --a-info: #1F3F9E; --a-info-wash: #DCE5F6;
+  --a-line: rgba(31, 42, 68, 0.12); --a-line-2: rgba(31, 42, 68, 0.26);
+  --a-lift: 0 10px 30px rgba(18, 26, 46, 0.10); --a-lift-2: 0 18px 46px rgba(18, 26, 46, 0.16);
+  --bz-lime: #C6F24A; --bz-navy: #1F2A44;
+}
+html[data-mode="business"][data-theme="dark"] {
+  --a-paper: #0B1020; --a-card: #121A2E; --a-sunk: #1A2440; --a-feature: #1A2440;
+  --a-ink: #E8EDF8; --a-muted: #A4B0CA; --a-soft: #8E9BB8; --a-faint: #56627E; --a-head: #F2F5FC;
+  --a-accent: #8FA8F0; --a-accent-2: #A9BCF5; --a-accent-text: #A9BCF5; --a-accent-wash: rgba(143, 168, 240, 0.16); --a-on-accent: #0B1020;
+  --a-alert: #FF8A72; --a-alert-wash: rgba(217, 72, 44, 0.2); --a-warn: #F2B84B; --a-warn-wash: rgba(242, 184, 75, 0.16);
+  --a-progress: #7FD6A0; --a-progress-wash: rgba(46, 163, 94, 0.18); --a-info: #A9BCF5; --a-info-wash: rgba(143, 168, 240, 0.16);
+  --a-line: rgba(232, 237, 248, 0.10); --a-line-2: rgba(232, 237, 248, 0.2);
+  --bz-lime: #C6F24A; --bz-navy: #0B1020;
+}
+html[data-mode="business"] body { background: var(--a-paper); color: var(--a-ink); }
+.shell:not(.is-hud):not(.in-zone) {
+  /* current page: solid navy with lime text, the old Business signal */
+  html[data-mode="business"] & .nav-tab[aria-current="page"] { background: var(--a-accent); color: var(--bz-lime); box-shadow: none; }
+  html[data-mode="business"][data-theme="dark"] & .nav-tab[aria-current="page"] { color: var(--a-on-accent); }
+  html[data-mode="business"] & .biz-count, html[data-mode="business"] & .biz-colh span { background: var(--bz-lime); color: #1F2A44; }
+  html[data-mode="business"] & .btn-primary:hover:not(:disabled) { background: var(--bz-lime); color: #1F2A44; }
+  html[data-mode="business"] & .dock-fab { background: var(--a-accent); color: var(--bz-lime); }
+}

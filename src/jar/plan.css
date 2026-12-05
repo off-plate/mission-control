@@ -202,6 +202,8 @@
   & .plan-focus .pf-pool-list { display: block; margin-top: 8px; }
   & .plan-focus .pf-pool .todo-item { border: 0; border-bottom: 1px solid var(--a-line); }
   & .plan-focus .pf-pool .todo-item:last-child { border-bottom: 0; }
+  /* a tinted row is a rounded card, so it gets a gap instead of a straight divider */
+  & .plan-focus .pf-pool .todo-item:has(.todo-row.has-hue) { border-bottom-color: transparent; margin-bottom: 6px; }
   & .plan-focus .pf-pool .todo-row,
   & .plan-focus .pf-pool .todo-row.has-hue {
     background: transparent; border-radius: var(--a-r-sm); padding: 14px 10px; row-gap: 8px;

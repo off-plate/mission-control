@@ -113,3 +113,21 @@ html[data-theme="dark"] body { background: var(--a-paper); color: var(--a-ink); 
   & .undo-bar { border-radius: var(--a-r-sm); background: var(--a-feature); color: var(--a-on-ink); }
   & .brand-mark svg { color: var(--a-accent-text); }
 }
+
+/* ===== Second pass (2026-12-05): the controls the first pass missed. Segmented
+   switches are a tinted track with a lime active pill (as Days/Weeks/Months on
+   the Jar), selects and day chips are pills filled by tint, boxes lose their
+   hairline and sit as flat rungs. ===== */
+.shell:not(.is-hud):not(.in-zone) {
+  & .seg { border: 0; background: var(--a-sunk); border-radius: 999px; padding: 4px; gap: 2px; }
+  & .seg button { border-radius: 999px; font-weight: 800; }
+  & .seg button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-on-accent); }
+  & .seg.has-hints button { border: 0; background: var(--a-sunk); border-radius: var(--a-r-sm); }
+  & .seg.has-hints button[aria-pressed="true"] { background: var(--a-accent-wash); box-shadow: inset 0 0 0 1.5px var(--a-accent-text); color: var(--a-ink); }
+  & .dd-trigger, & select, & .pf-day, & .pp-icon-btn, & .fold-all, & .pl-addb, & .wg-act {
+    border: 0; border-radius: 999px; background: var(--a-sunk); color: var(--a-ink); font-weight: 700;
+  }
+  & .dd-trigger:hover:not(:disabled), & .pf-day:hover, & .pp-icon-btn:hover, & .fold-all:hover { background: var(--a-accent-wash); color: var(--a-accent-text); border: 0; }
+  & .pf-day[aria-pressed="true"], & .pf-day.on, & .pf-day[aria-current] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--a-accent-text); color: var(--a-accent-text); }
+  & .mn-card, & .pp-bar { border: 0; box-shadow: none; background: var(--a-card); border-radius: var(--a-r-md); }
+}

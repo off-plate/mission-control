@@ -92,10 +92,9 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
           </button>
         )}
         {/* Light (every page keeps its own mode) or dark everywhere, on this device. */}
-        <div className="cp-theme" role="group" aria-label="Appearance">
-          <button type="button" aria-pressed={theme !== 'dark'} aria-label="Light, each page in its own mode" title="Light, each page in its own mode" onClick={() => setTheme('page')}><Icon.Sun size={17} /></button>
-          <button type="button" aria-pressed={theme === 'dark'} aria-label="Dark everywhere" title="Dark everywhere" onClick={() => setTheme('dark')}><Icon.Moon size={17} /></button>
-        </div>
+        <button type="button" className="cp-theme" aria-label={theme === 'dark' ? 'Dark everywhere, switch to light' : 'Light, switch to dark everywhere'} title={theme === 'dark' ? 'Dark everywhere. Click for light.' : 'Light, each page in its own mode. Click for dark.'} onClick={() => setTheme(theme === 'dark' ? 'page' : 'dark')}>
+          {theme === 'dark' ? <Icon.Moon size={18} /> : <Icon.Sun size={18} />}
+        </button>
       </nav>
     </aside>
   )

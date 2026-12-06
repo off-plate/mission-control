@@ -11935,6 +11935,8 @@ button.pf-phase-head:focus-visible { outline: 2px solid var(--accent); outline-o
 .pf-pool .todo-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; column-gap: var(--s2); row-gap: var(--s1); flex-wrap: initial; }
 .pf-pool .todo-row > .grow { min-width: 0; flex: none !important; }
 .pf-rowline { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); padding-left: 26px; min-width: 0; }
+/* The generic `.todo-row > *` rule (22px, centred) must not squeeze this line: it holds 34px buttons and starts at the left. */
+.pf-pool .todo-row > .pf-rowline { height: auto; min-height: 34px; display: flex; justify-content: flex-start; align-items: center; }
 .pf-rowacts { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s1); }
 .pf-rowline .pf-send { width: 30px; height: 30px; min-height: 0; }
 .pf-pool .todo-row > .spacemark { align-self: start; margin-top: 9px; }

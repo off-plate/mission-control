@@ -11936,8 +11936,12 @@ button.pf-phase-head:focus-visible { outline: 2px solid var(--accent); outline-o
 .pf-pool .todo-row > .grow { min-width: 0; flex: none !important; }
 .pf-rowline { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); padding-left: 26px; min-width: 0; }
 /* The generic `.todo-row > *` rule (22px, centred) must not squeeze this line: it holds 34px buttons and starts at the left. */
-.pf-pool .todo-row > .pf-rowline { height: auto; min-height: 34px; display: flex; flex-wrap: wrap; row-gap: 6px; justify-content: flex-start; align-items: center; max-width: 100%; }
-.pf-pool .todo-row > .pf-rowline > .tagmark { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pf-pool .todo-row > .pf-rowline { height: auto; min-height: 34px; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; max-width: 100%; }
+.pf-pool .todo-row > .pf-rowline > * { flex: none; }
+/* One row, always: the tag is capped at 12 characters and is the only thing that gives way, so the buttons never leave the card. */
+.pf-pool .todo-row > .pf-rowline > .tagmark { flex: 0 1 auto; min-width: 0; }
+.pf-pool .todo-row > .pf-rowline > .tagmark > .tm-t { min-width: 0; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-pool .todo-row > .pf-rowline > .pf-rowacts { margin-left: auto; }
 .pf-rowacts { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s1); }
 .pf-rowline .pf-send { width: 30px; height: 30px; min-height: 0; }
 .pf-pool .todo-row > .spacemark { align-self: start; margin-top: 9px; }

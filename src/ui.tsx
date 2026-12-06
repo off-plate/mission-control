@@ -361,8 +361,8 @@ export function TagMark({ project, onPick }: { project?: Project; onPick?: (p: P
   const tag = `#${tagOf(project)}`
   const st = { color: hueOf(project, projects).h }
   return onPick
-    ? <button type="button" className="tagmark" style={st} title={`Show only ${project.name}`} onClick={(e) => { e.stopPropagation(); onPick(project) }}>{tag}</button>
-    : <span className="tagmark" style={st} title={project.name}>{tag}</span>
+    ? <button type="button" className="tagmark" style={st} title={`Show only ${project.name}`} onClick={(e) => { e.stopPropagation(); onPick(project) }}><span className="tm-t">{tag}</span></button>
+    : <span className="tagmark" style={st} title={project.name}><span className="tm-t">{tag}</span></span>
 }
 
 /** The mark for a task row: its workspace, plus its project when it has one.

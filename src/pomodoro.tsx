@@ -266,6 +266,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
      to know. Skips the write when nothing meaningful actually changed, so
      adopting a remote block below (which sets these same fields) does not
      immediately echo them straight back out under this device's own name. */
+  const hadOwnBlockRef = useRef(false)
   const sameFocus = (a: ActiveFocus | null, b: ActiveFocus | null) => {
     if (a === b) return true
     if (!a || !b) return false
@@ -276,6 +277,12 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     const mine: ActiveFocus | null = phase === 'focus' || phase === 'break'
       ? { phase, endsAt, pausedLeft, blockMin, startedAt: startedAt ?? Date.now(), focusLabel, dev: deviceId(), updatedAt: Date.now() }
       : null
+    /* Never write "nothing running" over a block this tab has not had a block of its own to clear.
+       On load this tab is idle while the synced value holds a block another device (the Mac sidebar,
+       the MCP) started; writing null here wiped it before it could be adopted below. That was the
+       focus that kept switching itself off whenever Mission Control was opened or reloaded. */
+    if (!mine && !hadOwnBlockRef.current) return
+    hadOwnBlockRef.current = !!mine
     if (sameFocus(mine, activeFocus)) return
     setActiveFocus(mine)
   // eslint-disable-next-line react-hooks/exhaustive-deps

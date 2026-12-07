@@ -12596,7 +12596,7 @@ button.pf-steps { border: 0; background: none; padding: 0; font: inherit; font-s
 .cp-body-ideas .ib-page { height: 100%; }
 .ib-board.in-pane { height: 100%; min-height: 0; border-top: 0; }
 .ib-board.in-pane .ib-bar, .ib-board.has-list.in-pane .ib-bar { left: var(--s3); right: var(--s3); top: var(--s3); max-width: none; gap: var(--s2) var(--s3); padding: 8px 10px 8px 12px; }
-.ib-board.in-pane .ib-h1 { font-size: 17px; }
+.ib-board.in-pane .ib-h1 { font-size: 22px; }
 .ib-board.in-pane .ib-zoom { left: var(--s3); bottom: var(--s3); }
 .ib-board.in-pane .ib-list { top: auto; bottom: 64px; left: var(--s3); right: var(--s3); width: auto; max-height: 55%; }
 .ib-board.in-pane .ib-list-open { top: auto; right: auto; bottom: var(--s3); left: calc(var(--s3) + 184px); }
@@ -12764,3 +12764,9 @@ main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-r
 .kebab-more-mark { color: var(--muted); font-weight: 600; }
 .settings-col .panel + .panel { margin-top: var(--s4, 20px); }
 .settings-group { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0 0 var(--s3, 14px); letter-spacing: -0.01em; }
+
+/* SIDEBAR PASS 2026-12-07. The rail label "Reminders" ran 1px past its button; the four pane titles were 17, 19, 26 and 36px. */
+.cp-rail .btn-sq { width: 58px; min-width: 58px; }
+.cp-rail .btn-sq-label { letter-spacing: 0; }
+.cp-body .hk-h1, .cp-body .rem-h1, .cp-body .ib-h1 { font-size: 22px; line-height: 1.15; }
+.cp-body .nt-title, .cp-pane .cp-body h1:not([class]) { font-size: 22px; }

@@ -13,7 +13,8 @@
    adds is how they look and three writes the old page did not have: an amount
    with its own unit (water in ml), a typed goal amount with a note, and a
    routine created together with its steps. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { InPane } from './companion/inpane'
 import { useStore } from './store'
 import { TopSlot } from './ui'
 import { RoutineRunner } from './runner'
@@ -40,8 +41,12 @@ const CATS: { id: string; label: string; has: (it: Item) => boolean }[] = [
 export function HabitKitRoom({ start = 'all' }: { start?: string }) {
   const s = useStore()
   const { habits, routines, goals, habitLog, slips, focusSessions, todayIndex } = s
-  const [view, setView] = useState<'cards' | 'list' | 'week'>(() => { try { return (localStorage.getItem('mc:hk-view') as 'cards') || 'cards' } catch { return 'cards' } })
-  useEffect(() => { try { localStorage.setItem('mc:hk-view', view) } catch { /* private mode */ } }, [view])
+  /* Beside the page the room opens as the checklist: the cards show two habits in a 440px pane, the checklist shows a day's worth.
+     Its choice is kept apart from the full page's, so neither one overwrites the other (2026-12-07 sidebar pass). */
+  const inPane = useContext(InPane)
+  const viewKey = inPane ? 'mc:hk-view-pane' : 'mc:hk-view'
+  const [view, setView] = useState<'cards' | 'list' | 'week'>(() => { try { return (localStorage.getItem(viewKey) as 'cards') || (inPane ? 'list' : 'cards') } catch { return inPane ? 'list' : 'cards' } })
+  useEffect(() => { try { localStorage.setItem(viewKey, view) } catch { /* private mode */ } }, [view, viewKey])
   const startFilter = start === 'goal' || start === 'quit' ? start : 'all'
   const [filter, setFilter] = useState(startFilter)
   useEffect(() => setFilter(startFilter), [startFilter])

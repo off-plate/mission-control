@@ -14,7 +14,7 @@ import { BreakdownSheet } from './modals'
 import { WeekGoals, useWeekGoals } from './weekgoals'
 import { Linkify } from './widgets'
 import { PLAN_AHEAD_DAYS, dayPlus, shortDay } from './weekgrid'
-import { useCoarsePointer, usePhone, Band, WorkspaceTitle, Dropdown, SpaceMark, TagMark } from './ui'
+import { useCoarsePointer, usePhone, Band, WorkspaceTitle, Dropdown, MenuMore, SpaceMark, TagMark } from './ui'
 import { TaskSheet } from './tasksheet'
 import { PlanLine } from './planline'
 import { TagField } from './tagfield'
@@ -550,9 +550,9 @@ export function PlanPage() {
       {!t.done && t !== nextUp && <button role="menuitem" onClick={() => pickNext(t.id)}>Make it next up</button>}
       {!t.done && <button role="menuitem" onClick={() => setBreakdownFor(t)}>Break it down</button>}
       {!t.done && <button role="menuitem" onClick={() => openSteps(t.id)}>Add a step</button>}
+      {!t.done && <button role="menuitem" onClick={() => setEditingTask(t)}>Edit</button>}
       {!t.done && (
-        <>
-          <span className="kebab-sep" />
+        <MenuMore label="Move and file">
           <span className="kebab-head">Part of the day</span>
           {BUCKETS.map((b) => (
             <button key={b.id} role="menuitem" aria-checked={(t.slot ?? 'unsorted') === b.id}
@@ -561,19 +561,15 @@ export function PlanPage() {
               {b.id === 'unsorted' ? 'Anytime' : b.label}
             </button>
           ))}
-        </>
-      )}
-      {!t.done && <span className="kebab-sep" />}
-      {!t.done && (
-        <>
-          <button role="menuitem" onClick={() => setEditingTask(t)}>Edit</button>
+          <span className="kebab-sep" />
           {t.at && <button role="menuitem" onClick={() => setTaskAt(t.id, undefined)}>Remove the set time</button>}
           <button role="menuitem" onClick={() => { moveTaskList(t.id, 'backlog'); assignSlot(t.id, undefined); setTaskAt(t.id, undefined) }}>Back to the list</button>
-        </>
+          {goalMenu(t)}
+          {projectMenu(t)}
+          {spaceMenu(t)}
+        </MenuMore>
       )}
-      {!t.done && goalMenu(t)}
-      {!t.done && projectMenu(t)}
-      {!t.done && spaceMenu(t)}
+      <span className="kebab-sep" />
       <button role="menuitem" className="danger" onClick={() => deleteTask(t.id)}>Delete</button>
     </Dropdown>
   )

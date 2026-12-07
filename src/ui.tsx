@@ -283,6 +283,21 @@ export function Dropdown({ label, children, className = '', trigger, sheet, menu
   )
 }
 
+/** A fold inside a Dropdown: one row that opens the rarer entries in place. The
+ *  Dropdown closes on any click inside it, so this row stops the click. */
+export function MenuMore({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <span className="kebab-sep" />
+      <button role="menuitem" aria-expanded={open} className="kebab-more" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v) }}>
+        {label}<span aria-hidden="true" className="kebab-more-mark">{open ? '−' : '+'}</span>
+      </button>
+      {open && children}
+    </>
+  )
+}
+
 /** Opens the row menu registered under this id (see Dropdown's `sheet`). */
 export function openRowMenu(id: string) {
   window.dispatchEvent(new CustomEvent('mc:row-menu', { detail: id }))

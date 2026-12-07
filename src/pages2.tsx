@@ -255,19 +255,34 @@ function LookPick() {
 
 export function SettingsPage() {
   const { resetDemo } = useStore()
+  /* Two taps to wipe: the first only arms it, and it disarms itself. */
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = window.setTimeout(() => setArmed(false), 6000)
+    return () => window.clearTimeout(t)
+  }, [armed])
   return (
     <div className="page">
       <Band title="Settings" />
-      {/* One column, the width of the page. Connected sources was the other
-          half of this grid and it listed integrations that do not exist. */}
+      {/* Three groups, in the order he reaches for them (2026-12-07 UX pass):
+          who he is and how it looks, the keys he pastes once, and the things
+          he almost never touches. */}
       <div className="settings-col">
         <div className="panel">
-          <span className="microcap">Your account</span>
+          <h2 className="settings-group">Account and look</h2>
           <AccountField />
-          <span className="microcap" style={{ marginTop: 24, display: 'block' }}>AI</span>
+          <LookPick />
+        </div>
+        <div className="panel">
+          <h2 className="settings-group">Keys</h2>
+          <span className="microcap">AI</span>
           <AiKeyField />
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Fitness</span>
           <HevyKeyField />
+        </div>
+        <div className="panel">
+          <h2 className="settings-group">Advanced</h2>
           {/* Which build is on this screen, in plain sight.
 
               This exists because "still not fixed" and "it is fixed here" were
@@ -275,8 +290,7 @@ export function SettingsPage() {
               browser was serving an older bundle, and neither of us could see
               which. Now the screen says so, and Reload gets past a cached copy
               without going anywhere near developer tools. */}
-          <LookPick />
-          <span className="microcap" style={{ marginTop: 24, display: 'block' }}>This build</span>
+          <span className="microcap">This build</span>
           <div className="source-row">
             <span className="info">
               <span className="name mono">{__BUILD__}</span>
@@ -289,7 +303,14 @@ export function SettingsPage() {
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Start over</span>
           <div className="source-row">
             <span className="info"><span className="name">Wipe everything</span><span className="detail" style={{ display: 'block' }}>Clears this device and the saved copy. There is no undo on this one.</span></span>
-            <button className="btn btn-danger" style={{ border: '1px solid var(--alert)' }} onClick={resetDemo}>Wipe</button>
+            {armed ? (
+              <>
+                <button className="btn btn-quiet" onClick={() => setArmed(false)}>Cancel</button>
+                <button className="btn btn-danger" style={{ border: '1px solid var(--alert)' }} onClick={resetDemo}>Yes, wipe it all</button>
+              </>
+            ) : (
+              <button className="btn btn-danger" style={{ border: '1px solid var(--alert)' }} onClick={() => setArmed(true)}>Wipe</button>
+            )}
           </div>
         </div>
       </div>

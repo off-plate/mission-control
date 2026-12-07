@@ -389,7 +389,7 @@ export function NotesPage() {
                   <NoteRow
                     key={n.id} n={n} on={n.id === openId} flash={n.id === flashNoteId}
                     sort={sort} query={query}
-                    onOpen={openRow} onTick={setNoteDone}
+                    onOpen={openRow} onTick={setNoteDone} onDelete={deleteNote}
                   />
                 ))}
               </ul>
@@ -469,9 +469,9 @@ export function NotesPage() {
 
 /** One row of the list. Memoised, so typing in the open note re-renders that
  *  note's row and leaves the other eighty alone. */
-const NoteRow = memo(function NoteRow({ n, on, flash, sort, query, onOpen, onTick }: {
+const NoteRow = memo(function NoteRow({ n, on, flash, sort, query, onOpen, onTick, onDelete }: {
   n: Note; on: boolean; flash: boolean; sort: Sort; query: string
-  onOpen: (id: string) => void; onTick: (id: string, done: boolean) => void
+  onOpen: (id: string) => void; onTick: (id: string, done: boolean) => void; onDelete: (id: string) => void
 }) {
   const title = headOf(n.body) || 'Untitled'
   const snip = snippet(n, query)
@@ -503,6 +503,10 @@ const NoteRow = memo(function NoteRow({ n, on, flash, sort, query, onOpen, onTic
           {snip && <span className="nt-rowsnip">{snip}</span>}
         </span>
         {n.conflict && <span className="nt-rowtail"><span className="nt-flag">Two versions</span></span>}
+      </button>
+      {/* Delete used to live only in the open note's menu. Undo comes with deleteNote. */}
+      <button className="nt-del" aria-label={`Delete ${title}`} title="Delete" onClick={() => onDelete(n.id)}>
+        <Icon.Close size={13} />
       </button>
     </li>
   )

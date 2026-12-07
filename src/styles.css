@@ -4279,6 +4279,16 @@ body:has(.shell.in-zone) .pomo-ambient.await { --glow: color-mix(in oklab, var(-
   transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
 }
 .nt-tick svg { pointer-events: none; }
+/* Row delete: out of sight until the row is hovered or focused; always there on touch, where there is no hover. */
+.nt-del {
+  position: absolute; right: var(--s3); top: var(--s3); z-index: 2;
+  width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+  color: var(--muted); background: var(--bg); border: 1px solid var(--hairline-strong);
+  opacity: 0; transition: opacity var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.nt-rowli:hover .nt-del, .nt-del:focus-visible { opacity: 1; }
+.nt-del:hover { color: var(--alert); border-color: var(--alert); }
+@media (hover: none) { .nt-del { opacity: 1; } }
 .nt-tick:hover { border-color: var(--accent); }
 /* Green is progress, and a note ticked off is progress. COLOR.md's role, not a
    new colour. */

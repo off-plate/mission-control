@@ -3,13 +3,15 @@
    the first audit, the last seven days, and what is waiting on him.
 
    His corrections to the prototype: no percentage anywhere (a share of won clients is near zero and
-   says nothing), the battery reads as counts of businesses in play and moving; no "In motion" or
-   "Coming back later"; headings are plain nouns, never a sentence with numbers in it.
+   says nothing), the battery reads as counts of businesses in play and moving; no "In motion"; headings are plain nouns, never a sentence with numbers in it.
 
    Every number is worked out at runtime from the prospect cards. The Sheet fields /offplate-sync
    sends since 2026-12-03 (auditMade, auditSent, demoBuilt, remindersSent, lastReplyAt, won,
    dropped, followUpOn...) win when present; without them the count falls back to the status and
-   the Gmail touches. No client name lives in this file. */
+   the Gmail touches. No client name lives in this file.
+
+   "Contact later" (2026-12-07, his ask, replaces his earlier no-"coming back later" call): one row in
+   Next steps bundling every client who said to come back later, from followUpOn, soonest first. */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from './store'
 import { Band } from './ui'
@@ -213,6 +215,10 @@ export function OverviewPage() {
   const next: Week[] = [
     { l: 'Replies to answer', rows: open.filter((f) => f.p.replied || (f.p.sheet?.nextOn === 'me' && f.p.sheet?.lastReplyAt && f.bucket === 'talking')).map((f) => ({ p: f.p, day: f.replied, note: nextText(f.p) || undefined })) },
     { l: 'Follow-ups due', rows: open.filter((f) => { const d = sheetDay(f.p.sheet?.followUpOn); return !!d && d <= today }).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet?.followUpOn), note: nextText(f.p) || undefined })) },
+    /* Asked to be contacted later ("ozvěte se v lednu"): every one of them, dated or not, soonest first. Not filtered by `open`, which hides them until their day. */
+    { l: 'Contact later', rows: all.filter((f) => f.bucket !== 'out' && (f.p.stage === ON_HOLD || !!laterOn(f.p, today)))
+      .sort((a, b) => (sheetDay(a.p.sheet?.followUpOn) ?? '9999').localeCompare(sheetDay(b.p.sheet?.followUpOn) ?? '9999') || a.p.name.localeCompare(b.p.name))
+      .map((f) => ({ p: f.p, day: sheetDay(f.p.sheet?.followUpOn), note: nextText(f.p) || undefined })) },
     { l: 'Reminders due', rows: open.filter((f) => isReady(f.p, today) || (inSequence(f.p) && f.p.stage !== WATCHING && f.reminders < 2 && sinceSent(f) >= GAP_DAYS && !!f.p.sheet?.lastSentAt)).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet?.lastSentAt) ?? latest(f.p.touches.map((t) => t.day)), note: nextText(f.p) || (f.reminders ? 'Second reminder' : 'First reminder') })) },
     { l: 'Last reminder due', rows: open.filter((f) => /^Email 4 due/.test(f.p.sheet?.nextStep ?? '')).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet?.lastSentAt), note: 'Personal email, nobody replied' })) },
     { l: 'Last reminder coming', rows: open.filter((f) => /^Email 4 on /.test(f.p.sheet?.nextStep ?? '')).map((f) => ({ p: f.p, day: (f.p.sheet?.nextStep ?? '').slice(-10), note: 'Personal email, nobody replied' })) },

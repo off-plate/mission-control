@@ -9,19 +9,17 @@ import { InPane } from './companion/inpane'
 import { HabitKitRoom } from './hkroom'
 import { ZonePage, useZoneDepth } from './zone'
 import { NotesPage } from './notes'
-import { ChatPane } from './chatpane'
 const RemindersPage = lazy(() => import('./remindersPage').then((m) => ({ default: m.RemindersPage })))
 const IdeasPage = lazy(() => import('./ideaboard').then((m) => ({ default: m.IdeasPage })))
 import { PANE_PAGE, PANE_TITLE, PANE_W, RAIL_W, setPane, useCompanionOn, usePane, type PaneId } from './companion/state'
 import type { PageId } from './types'
 
 const LIFE: { id: PaneId; label: string; icon: JSX.Element }[] = [
-  { id: 'chat', label: 'Assistant', icon: <Icon.Wand size={16} /> },
+  { id: 'zone', label: 'Zone', icon: <Icon.Focus size={16} /> },
   { id: 'habits', label: 'Habits', icon: <Icon.TabHabits size={16} /> },
   { id: 'reminders', label: 'Reminders', icon: <Icon.DockChecklist size={16} /> },
   { id: 'notes', label: 'Notes', icon: <Icon.DockNote size={16} /> },
   { id: 'ideas', label: 'Ideas', icon: <Icon.DockBulb size={16} /> },
-  { id: 'zone', label: 'Zone', icon: <Icon.Focus size={16} /> },
 ]
 /* Business has no habits, reminders or ideas of its own to keep beside the page. */
 const BIZ = LIFE.filter((p) => p.id === 'zone' || p.id === 'notes')
@@ -69,7 +67,6 @@ export function CompanionDock({ page, setPage, biz }: { page: PageId; setPage: (
           <div className={`cp-body cp-body-${shown}`} key={shown}>
             {/* The real pages, narrowed, not a second simplified copy of them. */}
             <InPane.Provider value><Suspense fallback={null}>
-              {shown === 'chat' && <ChatPane />}
               {shown === 'zone' && <div className="cp-zone" style={{ ['--depth' as string]: depth }}><ZonePage /></div>}
               {shown === 'habits' && <HabitKitRoom start="all" />}
               {shown === 'reminders' && <RemindersPage />}

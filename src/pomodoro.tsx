@@ -289,7 +289,14 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
      updatedAt so an out-of-order pull can't replay an older remote state over
      a newer one this device has already adopted. */
   const lastAdoptedRef = useRef(0)
+  /* The last synced value this effect saw. A null only means "another device stopped it" when it
+     REPLACES a block that was there. On the first run (a reload or a deploy) the synced value is
+     simply not loaded yet, and reading that null as a stop killed a running block (his report,
+     2026-12-07: focus switched itself off three or four times). */
+  const prevFocusRef = useRef<ActiveFocus | null | undefined>(undefined)
   useEffect(() => {
+    const prev = prevFocusRef.current
+    prevFocusRef.current = activeFocus
     if (activeFocus && activeFocus.dev === deviceId()) return
     const stamp = activeFocus?.updatedAt ?? 0
     if (activeFocus && stamp <= lastAdoptedRef.current) return
@@ -301,7 +308,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
       setBlockMin(activeFocus.blockMin)
       setFocusLabel(activeFocus.focusLabel)
       setStartedAt(activeFocus.startedAt)
-    } else if (phase === 'focus' || phase === 'break') {
+    } else if (prev && (phase === 'focus' || phase === 'break')) {
       // Another device stopped it; this one was only ever showing its echo.
       setPhase('idle'); setEndsAt(null); setPausedLeft(null); setFocusLabel(null)
     }

@@ -6,6 +6,7 @@ import { Band, Segmented, Select } from './ui'
 import { getHevyKey, getHevyLastSync, hasHevyKey, setHevyKey, syncHevy } from './hevy'
 import { SUPABASE_ENABLED, currentAccount, onAccountChange, sendSignInCode, signInWithCode, signOutAccount, type Account } from './supabase'
 import { describe, useSyncStatus } from './sync'
+import { CHAT_MODEL, getClaudeKey, setClaudeKey } from './chat'
 
 /* ---------------- SETTINGS ---------------- */
 
@@ -120,6 +121,33 @@ function AccountField() {
    never makes him retype one. /help in Notes is the one exception: it still
    reaches for a saved Groq key first no matter which pill is picked, because
    compound-mini's web search only exists on Groq -- see notesai.ts. */
+function ClaudeKeyField() {
+  const [key, setKey] = useState(getClaudeKey())
+  const [saved, setSaved] = useState(false)
+  return (
+    <div className="ai-key" style={{ marginTop: 'var(--s4)' }}>
+      <div className="source-row">
+        <span className={`status-dot ${key.trim() ? 'connected' : 'off'}`} />
+        <span className="info">
+          <span className="name">Claude ({CHAT_MODEL}), for the Assistant in the side pane</span>
+        </span>
+        <a className="btn btn-quiet" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Get a key ↗</a>
+      </div>
+      <div className="formrow" style={{ marginTop: 'var(--s2)', marginBottom: 0 }}>
+        <input
+          className="textinput grow" type="password" placeholder="sk-ant-..." value={key}
+          onChange={(e) => { setKey(e.target.value); setSaved(false) }}
+          aria-label="Claude API key"
+        />
+        <button className="btn btn-primary" onClick={() => { setClaudeKey(key); setSaved(true) }}>Save</button>
+      </div>
+      <p className="assist-note" style={{ marginTop: 6 }}>
+        {saved ? 'Saved on this device.' : 'Kept in this browser only. Never synced, never in the code.'}
+      </p>
+    </div>
+  )
+}
+
 function AiKeyField() {
   const [provider, setProvider] = useState<AiProvider>(getAiProvider())
   const [key, setKey] = useState(getAiKey())
@@ -266,6 +294,7 @@ export function SettingsPage() {
           <AccountField />
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>AI</span>
           <AiKeyField />
+          <ClaudeKeyField />
           <span className="microcap" style={{ marginTop: 24, display: 'block' }}>Fitness</span>
           <HevyKeyField />
           {/* Which build is on this screen, in plain sight.

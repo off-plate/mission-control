@@ -11216,16 +11216,20 @@ html { background: var(--bg); }
 .dn-panel { border-radius: 24px; background: color-mix(in srgb, var(--a-warn-wash) 70%, var(--a-sunk)); padding: 22px; }
 .dn-page .dn-panel h4 { margin: 0 0 4px; font-family: 'Newsreader', Georgia, serif !important; font-weight: 400 !important; font-size: 24px; letter-spacing: -.02em; color: var(--a-ink); }
 .dn-hint { margin: 0; font-size: 14px; line-height: 1.5; color: var(--a-muted); }
-.dn-rows { display: grid; gap: 6px; margin-top: 14px; }
-.dn-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px; row-gap: 6px; text-align: left; font: inherit; border: 0; cursor: pointer; border-radius: 14px; padding: 10px 14px; color: var(--a-ink); background: var(--a-card); transition: background-color 200ms cubic-bezier(.23,1,.32,1), color 200ms cubic-bezier(.23,1,.32,1), transform 160ms cubic-bezier(.23,1,.32,1); }
-.dn-row:active { transform: scale(.98); }
+.dn-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.dn-row { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; border: 0; cursor: pointer; border-radius: 18px; padding: 12px 14px; min-height: 96px; color: var(--a-ink); background: var(--a-card); transition: background-color 200ms cubic-bezier(.23,1,.32,1), color 200ms cubic-bezier(.23,1,.32,1), transform 160ms cubic-bezier(.23,1,.32,1); }
+.dn-row:active { transform: scale(.97); }
 .dn-row.is-1 { background: var(--a-accent-wash); } .dn-row.is-2 { background: var(--a-alert-wash); } .dn-row.is-3 { background: var(--a-info-wash); } .dn-row.is-4 { background: var(--a-warn-wash); }
 .dn-row[aria-pressed="true"] { background: var(--a-ink); color: var(--a-paper); }
 @media (hover: hover) and (pointer: fine) { .dn-row[aria-pressed="false"]:hover { box-shadow: inset 0 0 0 1.5px var(--a-ink); } }
-.dn-rn { font-size: 14px; font-weight: 700; }
-.dn-rc { font-size: 13px; font-weight: 600; opacity: .55; font-variant-numeric: tabular-nums; }
-.dn-rp { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
-.dn-row .dn-bar { grid-column: 1 / -1; height: 4px; margin-top: 0; }
+.dn-rp { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dn-rp small { font-size: 15px; margin-left: 1px; }
+.dn-rn { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.dn-rn em { font-style: normal; font-weight: 600; opacity: .5; margin-left: 6px; }
+.dn-row .dn-bar { margin-top: auto; height: 4px; }
+.dn-row[aria-pressed="true"] .dn-bar { background: rgba(255,255,255,.2); }
+.dn-row[aria-pressed="true"] .dn-bar i { background: var(--a-paper); }
+.dn-bar { grid-column: 1 / -1; height: 4px; margin-top: 0; }
 .dn-row[aria-pressed="true"] .dn-bar { background: rgba(255,255,255,.2); }
 .dn-row[aria-pressed="true"] .dn-bar i { background: var(--a-paper); }
 .dn-row:first-child { grid-template-columns: 1fr auto; }
@@ -11234,7 +11238,8 @@ html { background: var(--bg); }
 @media (max-width: 1100px) { .dn-main { grid-template-columns: 1fr; } .dn-side { order: -1; position: static; } }
 @media (max-width: 900px) { .dn-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .dn-feed { grid-template-columns: 1fr; } .dn-card.is-lead { grid-column: auto; grid-row: auto; min-height: 400px; padding: 24px; } .dn-page .dn-card.is-lead h3 { font-size: 38px; } }
-@media (max-width: 1100px) { .dn-rows { display: flex; flex-wrap: wrap; } .dn-row { display: flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 14px; } .dn-row .dn-bar, .dn-hint { display: none; } .dn-panel { padding: 16px; } .dn-panel h4 { margin-bottom: 0; } }
+@media (max-width: 1100px) { .dn-rows { grid-template-columns: repeat(4, 1fr); } .dn-row { min-height: 88px; } }
+@media (max-width: 639px) { .dn-rows { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .dn-row, .dn-ib { transition-duration: 1ms; } }
 .mm-detail { display: grid; gap: 8px; }
 .mm-biglink { display: block; }

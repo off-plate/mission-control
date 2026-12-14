@@ -147,14 +147,12 @@ export function DoomPage() {
             <aside className="dn-side">
               <section className="dn-panel">
                 <h4>Your algorithm</h4>
-                <p className="dn-hint">Pick a topic to filter. The share is this run's mix.</p>
+                <p className="dn-hint">Tap a block to filter, tap it again to go back.</p>
                 <div className="dn-rows" role="group" aria-label="Topic">
-                  <button type="button" className="dn-row" aria-pressed={cat === 'all'} onClick={() => choose('all')}>
-                    <span className="dn-rn">All</span><span className="dn-rc">{items.length}</span>
-                  </button>
                   {rows.map((r, i) => (
                     <button key={r.name} type="button" className={`dn-row ${TILE_TONES[i % 4]}`} aria-pressed={cat === r.name} onClick={() => choose(cat === r.name ? 'all' : r.name)}>
-                      <span className="dn-rn">{r.name}</span><span className="dn-rc">{r.n}</span><span className="dn-rp">{r.pct}%</span>
+                      <span className="dn-rp">{r.pct}<small>%</small></span>
+                      <span className="dn-rn">{r.name}<em>{r.n}</em></span>
                       <span className="dn-bar"><i style={{ transform: `scaleX(${Math.min(1, r.pct / 100)})` }} /></span>
                     </button>
                   ))}

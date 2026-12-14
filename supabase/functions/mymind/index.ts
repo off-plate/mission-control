@@ -17,8 +17,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { OWNER_EMAIL, isOwner } from '../_shared/owner.ts'
 
+/* A browser caller (the MyMind page) needs these on the preflight AND on every answer, and supabase-js adds apikey and
+   x-client-info to its calls. Without them the browser reports "Failed to send a request to the Edge Function". */
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type, x-mymind-secret, authorization, apikey, x-client-info, x-supabase-api-version',
+  'access-control-allow-methods': 'POST, OPTIONS',
+}
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 function sameSecret(a: string, b: string) {
   if (!a || a.length !== b.length) return false
@@ -122,7 +129,7 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, x-mymind-secret, authorization', 'access-control-allow-methods': 'POST' } })
+    return new Response(null, { status: 204, headers: CORS })
   }
   const SECRET = Deno.env.get('MC_MYMIND_SECRET') ?? ''
   const bySecret = !!SECRET && sameSecret(req.headers.get('x-mymind-secret') ?? '', SECRET)

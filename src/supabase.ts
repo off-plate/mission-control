@@ -500,6 +500,30 @@ export async function deleteMyMind(row: Pick<MyMindRow, 'id' | 'image_path'>): P
   if (row.image_path) await c.storage.from('mymind').remove([row.image_path])
 }
 
+/** Saves a link straight into MyMind as him, no edge function: the row policy lets him write his own rows, and the
+    function only answers the phone script and the extension (it sends no CORS headers a browser would accept).
+    A link he already saved comes back to the top. No preview file: the bucket takes uploads from the function only. */
+export async function saveLinkToMyMind(link: { url: string; title: string; description: string; via: string }): Promise<void> {
+  const c = db()
+  if (!c) throw new Error('Not signed in')
+  const me = await currentAccount()
+  if (!me) throw new Error('Not signed in')
+  const u = new URL(link.url)
+  const key = u.hostname.toLowerCase().replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')
+  const found = await c.from('mc_mymind').select('id').eq('owner', me.id).eq('url_key', key).maybeSingle()
+  if (found.error) throw new Error(found.error.message)
+  if (found.data) {
+    const up = await c.from('mc_mymind').update({ created_at: new Date().toISOString(), trashed_at: null }).eq('id', found.data.id)
+    if (up.error) throw new Error(up.error.message)
+    return
+  }
+  const { error } = await c.from('mc_mymind').insert({
+    id: crypto.randomUUID(), owner: me.id, kind: 'link', url: u.toString(), url_key: key,
+    title: link.title.slice(0, 300), site: u.hostname.replace(/^www\./, ''), description: link.description.slice(0, 1000), via: link.via.slice(0, 40),
+  })
+  if (error) throw new Error(error.message)
+}
+
 /** Short-lived links to the private previews, path -> url. */
 export async function mymindImageUrls(paths: string[]): Promise<Record<string, string>> {
   const c = db()

@@ -9,7 +9,7 @@ import { useStore } from './store'
 import { Band, Select } from './ui'
 import * as Icon from './icons'
 import { useCompassAccount } from './billspage'
-import { saveToMyMind } from './mymindpage'
+import { saveLinkToMyMind } from './supabase'
 import { DOOM_FOLDER, parseDigest, type Digest } from './doom/parse'
 
 const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -88,13 +88,17 @@ export function DoomPage() {
   }
   useEffect(() => () => anims.current.forEach((a) => a.cancel()), [])
 
-  const save = async (url: string) => {
+  const save = async (it: { url: string; title: string; summary: string; author: string }) => {
+    const url = it.url
     if (!url || busy) return
     if (saved.has(url)) return
     setBusy(url); setErr(null)
-    const r = await saveToMyMind({ url, via: 'Doomscrolling news' })
+    try {
+      await saveLinkToMyMind({ url, title: it.title, description: [it.author, it.summary].filter(Boolean).join('. '), via: 'Doomscrolling news' })
+    } catch (e) {
+      setBusy(null); setErr(e instanceof Error ? e.message : 'Could not save'); return
+    }
     setBusy(null)
-    if (!r.ok) { setErr(r.error || 'Could not save'); return }
     const next = new Set(saved).add(url)
     setSaved(next); localStorage.setItem(SAVED_KEY, JSON.stringify([...next]))
   }
@@ -129,13 +133,14 @@ export function DoomPage() {
                 const on = !!it.url && saved.has(it.url)
                 return (
                   <article key={`${cur.id}-${i}`} className={`dn-card${TONES[i % 3]}`} data-cat={it.cat}>
+                    {it.image && <div className="dn-thumb" aria-hidden="true"><img src={it.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget.parentElement as HTMLElement).hidden = true }} /></div>}
                     <div className="dn-meta">{it.author || it.cat}<em>{it.cat}</em></div>
                     <h3><Title text={it.title} /></h3>
                     {it.summary && <p>{it.summary}</p>}
                     <div className="dn-foot">
                       <span className="dn-tag">Lead story</span>
                       <div className="dn-acts">
-                        <button type="button" className={`dn-ib${on ? ' is-on' : ''}`} aria-label={on ? 'Saved to MyMind' : 'Save to MyMind'} aria-pressed={on} title={signedIn ? undefined : 'Sign in on the MyMind page to save'} disabled={!it.url || !signedIn || busy === it.url} onClick={() => save(it.url)}><Icon.DockBookmark /></button>
+                        <button type="button" className={`dn-ib${on ? ' is-on' : ''}`} aria-label={on ? 'Saved to MyMind' : 'Save to MyMind'} aria-pressed={on} title={signedIn ? undefined : 'Sign in on the MyMind page to save'} disabled={!it.url || !signedIn || busy === it.url} onClick={() => save(it)}><Icon.DockBookmark /></button>
                         {it.url && <a className="dn-ib is-go" href={it.url} target="_blank" rel="noopener noreferrer" aria-label="Open reel"><Icon.ExternalLink /></a>}
                       </div>
                     </div>

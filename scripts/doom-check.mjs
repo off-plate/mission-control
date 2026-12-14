@@ -34,7 +34,7 @@ const NEW = `Doomscrolling news, 2026-12-14 09:12
 Scanned: 30 | Kept: 5 | Skipped: 25
 
 ## AI and tools
-- **Fake tool turns prompts into repos** | @fake.builder | A made-up walkthrough of a made-up tool, long enough to wrap onto a second and third line so the card height is tested honestly. | https://www.instagram.com/reels/FAKE1/
+- **Fake tool turns prompts into repos** | @fake.builder | A made-up walkthrough of a made-up tool, long enough to wrap onto a second and third line so the card height is tested honestly. | https://www.instagram.com/reels/FAKE1/ | http://localhost:${PORT}/mission-control/icon-512.png
 - **Second fake tool** | @fake.second | Short summary. | https://www.instagram.com/reels/FAKE2/
 - **Unsafe link item** | @fake.bad | This one has a javascript link and must not render as a link. | javascript:alert(1)
 
@@ -78,7 +78,7 @@ async function run(label, viewport) {
   await goDoom()
   check(await page.locator('.dn-card').count() === 5, `${label}: five items from the newest digest`)
   check(await page.locator('.dn-card').filter({ hasText: 'older framework' }).count() === 0, `${label}: older digest not mixed in`)
-  check(await page.locator('a.dn-ib[href^="https://"]').count() === 4 && await page.getByText('Your algorithm').count() === 1 && await page.getByText('worth knowing').count() === 0 && await page.getByText('skipped').count() === 0, `${label}: four https links`)
+  check(await page.locator('.dn-card.is-lead .dn-thumb').count() <= 1 && await page.locator('a.dn-ib[href^="https://"]').count() === 4 && await page.getByText('Your algorithm').count() === 1 && await page.getByText('worth knowing').count() === 0 && await page.getByText('skipped').count() === 0, `${label}: four https links`)
   check(await page.locator('a.dn-ib[href^="javascript"]').count() === 0, `${label}: unsafe link never becomes a link`)
   check(await page.locator('a.dn-ib:not([rel~="noopener"])').count() === 0, `${label}: every link has rel noopener`)
   check(await page.locator('.dn-chip').count() === 3, `${label}: All plus two category chips`)

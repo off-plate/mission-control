@@ -26,25 +26,46 @@ import { McError, shrinkAllowance, type Blob } from './ops.ts'
 export interface Db { from(table: string): any }
 const TABLE = 'mc_state'
 
-export interface Head { data: Blob; updated_at: string }
+export interface Head { data: Blob; updated_at: string; split?: boolean; pstamp?: string }
 
-/* The blob is ~2 MB and every tool call used to download all of it, so a few calls in a row (ticking three tasks)
+/* The blob was ~2 MB and every tool call downloaded all of it, so a few calls in a row (ticking three tasks)
    saturated the database and ran past the app's 20 s limit (2026-12-14). A warm instance keeps the last copy it
-   read and asks only for the row's updated_at (a few bytes); the copy is reused while that stamp is unchanged.
-   Every writer sets updated_at, and commit() writes only where it still matches, so a stale copy cannot be saved. */
+   read and asks only for two tiny stamps; the copy is reused while they are unchanged.
+   Every writer sets updated_at, and commit() writes only where it still matches, so a stale copy cannot be saved.
+   Prospects live in their own table (mc_prospects) once it holds rows: joined back into data.prospects here, and
+   split out again in commit(), so every operation still sees one blob. */
 const headCache = new Map<string, Head>()
+const PTABLE = 'mc_prospects'
+const canon = (v: unknown): unknown => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v
+const psig = (r: unknown): string => JSON.stringify(canon(r))
+
+async function prospectStamp(db: Db, uid: string): Promise<string | null> {
+  try {
+    const { data, count, error } = await db.from(PTABLE).select('updated_at', { count: 'exact' }).eq('owner', uid).order('updated_at', { ascending: false }).limit(1)
+    if (error) return null // no such table yet (before the migration), or unreachable: the blob is then the whole truth
+    return `${data?.[0]?.updated_at ?? '-'}:${count ?? 0}`
+  } catch { return null }
+}
 
 export async function readHead(db: Db, uid: string): Promise<Head | null> {
   const hit = (db as { noHeadCache?: boolean }).noHeadCache ? undefined : headCache.get(uid) // tests edit the fake row in place
   if (hit) {
-    const { data: s, error: se } = await db.from(TABLE).select('updated_at').eq('id', uid).maybeSingle()
-    if (!se && s && String(s.updated_at) === hit.updated_at) return { data: structuredClone(hit.data) as Blob, updated_at: hit.updated_at }
+    const [{ data: s, error: se }, ps] = await Promise.all([db.from(TABLE).select('updated_at').eq('id', uid).maybeSingle(), prospectStamp(db, uid)])
+    if (!se && s && String(s.updated_at) === hit.updated_at && (ps ?? undefined) === hit.pstamp) return { ...hit, data: structuredClone(hit.data) as Blob }
   }
   const { data, error } = await db.from(TABLE).select('data, updated_at').eq('id', uid).maybeSingle()
   if (error) throw new McError(`Could not read Mission Control: ${error.message}`)
   if (!data?.data || typeof data.data !== 'object') { headCache.delete(uid); return null }
-  const head = { data: data.data as Blob, updated_at: String(data.updated_at) }
-  headCache.set(uid, { data: structuredClone(head.data) as Blob, updated_at: head.updated_at })
+  const head: Head = { data: data.data as Blob, updated_at: String(data.updated_at) }
+  const ps = await prospectStamp(db, uid)
+  if (ps && !ps.endsWith(':0')) {
+    const { data: rows, error: pe } = await db.from(PTABLE).select('id, data').eq('owner', uid)
+    if (pe) throw new McError(`Could not read the prospects: ${pe.message}`)
+    ;(head.data as Record<string, unknown>).prospects = (rows ?? []).map((r: { data: unknown }) => r.data)
+    head.split = true; head.pstamp = ps
+  }
+  headCache.set(uid, { ...head, data: structuredClone(head.data) as Blob })
   return head
 }
 
@@ -94,13 +115,38 @@ export async function commit<T>(
     const now = Date.now()
     work.lastWrite = { dev: 'claude-mcp', name: 'Claude', at: now } // so the app can say "Updated from Claude"
     work.savedAt = now // the merge picks the newer blob by this field; this write genuinely is the newest
+    /* Split mode: the main row is written without prospects; afterwards only the prospect rows that changed. */
+    let mainData: Blob = work
+    let pChanged: { id: string; data: unknown }[] = [], pGone: string[] = []
+    if (head.split) {
+      const { prospects, ...rest } = work as Record<string, unknown>
+      mainData = rest as Blob
+      const before = new Map<string, string>(((head.data as Record<string, unknown>).prospects as { id: string }[] ?? []).map((r) => [r.id, psig(r)]))
+      const after = new Map<string, unknown>((Array.isArray(prospects) ? prospects as { id: string }[] : []).filter((r) => r && typeof r.id === 'string').map((r) => [r.id, r]))
+      pChanged = [...after].filter(([id, r]) => before.get(id) !== psig(r)).map(([id, r]) => ({ id, data: r }))
+      pGone = [...before.keys()].filter((id) => !after.has(id))
+    }
     const { data, error } = await db.from(TABLE)
-      .update({ data: work, updated_at: new Date().toISOString() })
+      .update({ data: mainData, updated_at: new Date().toISOString() })
       .eq('id', uid).eq('updated_at', head.updated_at)
       .select('id')
     if (error) { headCache.delete(uid); throw new McError(`Could not save to Mission Control: ${error.message}`) }
     headCache.delete(uid) // this write changed the row: never serve the copy from before it, even inside one millisecond
-    if (Array.isArray(data) && data.length === 1) return result
+    if (Array.isArray(data) && data.length === 1) {
+      if (head.split) {
+        const stamp = new Date().toISOString()
+        for (let k = 0; k < pChanged.length; k += 100) {
+          const { error: pe } = await db.from(PTABLE).upsert(pChanged.slice(k, k + 100).map((r) => ({ id: r.id, owner: uid, data: r.data, updated_at: stamp })), { onConflict: 'owner,id' })
+          if (pe) throw new McError(`Saved, but the prospects could not be written: ${pe.message}. Try the same change again.`)
+        }
+        if (pGone.length) {
+          const { error: de } = await db.from(PTABLE).delete().eq('owner', uid).in('id', pGone)
+          if (de) throw new McError(`Saved, but removed prospects could not be deleted: ${de.message}. Try the same change again.`)
+        }
+        headCache.delete(uid)
+      }
+      return result
+    }
     // Someone saved between the read and the write: take their copy and apply the change again.
     await sleep(60 * (n + 1))
   }

@@ -40,8 +40,13 @@ async function ownerId(): Promise<string | null> {
 }
 
 async function targets(owner: string) {
-  const { data } = await sb().from('mc_state').select('data').eq('owner', owner).limit(1).maybeSingle()
-  const prospects: Prospect[] = (data?.data as { prospects?: Prospect[] } | null)?.prospects ?? []
+  /* Prospects have their own table since 2026-12-14; the blob is only the fallback before the migration. */
+  const { data: rows } = await sb().from('mc_prospects').select('data').eq('owner', owner)
+  let prospects: Prospect[] = ((rows ?? []) as { data: Prospect }[]).map((r) => r.data)
+  if (!prospects.length) {
+    const { data } = await sb().from('mc_state').select('data').eq('owner', owner).limit(1).maybeSingle()
+    prospects = (data?.data as { prospects?: Prospect[] } | null)?.prospects ?? []
+  }
   const emails = new Set<string>()
   const domains = new Set<string>()
   for (const p of prospects) {

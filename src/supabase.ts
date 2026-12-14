@@ -198,16 +198,51 @@ export function knownRemote(stamp: string | null): string | null {
   return stamp && known && known.stamp === stamp ? known.json : null
 }
 
+/* Prospects live in their own table (mc_prospects, 2026-12-14): they were 65% of the 2.2 MB row, and every task
+   tick re-wrote them. The app still holds ONE state object, so the split happens only here: a read joins the
+   rows back into `prospects`, a save writes the main row without them and only the prospect rows that changed.
+   The stamp is the main row's updated_at plus the newest prospect update and their count, so a prospect edited
+   on another device is noticed by the same cheap poll. */
+const PTABLE = 'mc_prospects'
+type PSig = Map<string, string>
+let knownProspects: PSig = new Map()
+/* jsonb hands keys back in its own order, so a plain JSON.stringify would call every row changed on every save. */
+const canon = (v: unknown): unknown => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v
+const psig = (r: unknown): string => JSON.stringify(canon(r))
+const mainStamp = (stamp: string): string => stamp.split('|')[0]
+
+async function prospectStamp(c: NonNullable<ReturnType<typeof db>>, uid: string): Promise<string | null> {
+  const { data, count, error } = await c.from(PTABLE).select('updated_at', { count: 'exact' }).eq('owner', uid)
+    .order('updated_at', { ascending: false }).limit(1)
+  if (error) return null
+  return `${(data as { updated_at?: string }[] | null)?.[0]?.updated_at ?? '-'}:${count ?? 0}`
+}
+
 export async function loadRemoteHead(): Promise<Head> {
   const c = db()
   if (!c) return { ok: false, reason: 'signed-out' }
   const me = await currentAccount()
   if (!me) return { ok: false, reason: 'signed-out' }
   try {
-    const { data, error } = await c.from(TABLE).select('data,updated_at').eq('id', me.id).maybeSingle()
-    if (error) return { ok: false, reason: 'error', message: error.message }
-    const json = data?.data ? JSON.stringify(data.data) : null
-    const stamp = (data as { updated_at?: string } | null)?.updated_at ?? null
+    const [main, pr, ps] = await Promise.all([
+      c.from(TABLE).select('data,updated_at').eq('id', me.id).maybeSingle(),
+      c.from(PTABLE).select('id,data').eq('owner', me.id),
+      prospectStamp(c, me.id),
+    ])
+    if (main.error) return { ok: false, reason: 'error', message: main.error.message }
+    if (pr.error || ps === null) return { ok: false, reason: 'error', message: pr.error?.message ?? 'prospects unreachable' }
+    const row = main.data as { data?: Record<string, unknown>; updated_at?: string } | null
+    let json: string | null = null
+    if (row?.data) {
+      const rows = (pr.data ?? []) as { id: string; data: unknown }[]
+      const full: Record<string, unknown> = { ...row.data }
+      /* A row written before the split still carries its prospects inside; the table wins once it has any. */
+      if (rows.length || !Array.isArray(full.prospects)) full.prospects = rows.map((r) => r.data)
+      knownProspects = new Map(rows.map((r) => [r.id, psig(r.data)]))
+      json = JSON.stringify(full)
+    }
+    const stamp = row?.updated_at ? `${row.updated_at}|${ps}` : null
     known = json && stamp ? { stamp, json } : null
     return { ok: true, json, stamp }
   } catch (e) {
@@ -226,9 +261,10 @@ export async function loadRemoteStamp(): Promise<string | null> {
   const me = await currentAccount()
   if (!me) return null
   try {
-    const { data, error } = await c.from(TABLE).select('updated_at').eq('id', me.id).maybeSingle()
-    if (error) return null
-    return (data as { updated_at?: string } | null)?.updated_at ?? null
+    const [m, ps] = await Promise.all([c.from(TABLE).select('updated_at').eq('id', me.id).maybeSingle(), prospectStamp(c, me.id)])
+    if (m.error || ps === null) return null
+    const u = (m.data as { updated_at?: string } | null)?.updated_at
+    return u ? `${u}|${ps}` : null
   } catch {
     return null
   }
@@ -252,14 +288,42 @@ export type SaveResult =
  *
  *  If the head cannot be READ, this refuses to write and says so. The caller
  *  retries later. Writing anyway is how an offline device silently wins. */
+/** The main row's data (no prospects) and the prospects, from one merged state. */
+function splitState(merged: string): { main: Record<string, unknown>; prospects: { id: string; data: unknown }[] } {
+  const all = JSON.parse(merged) as Record<string, unknown>
+  const list = Array.isArray(all.prospects) ? (all.prospects as Record<string, unknown>[]) : []
+  const { prospects: _drop, ...main } = all
+  return { main, prospects: list.filter((p) => p && typeof p.id === 'string').map((p) => ({ id: p.id as string, data: p })) }
+}
+
+/** Writes only the prospect rows that changed since this device last saw the table, and removes the ones that
+ *  are gone. A save that would remove many at once is refused rather than trusted: that is never an edit. */
+async function writeProspects(c: NonNullable<ReturnType<typeof db>>, uid: string, rows: { id: string; data: unknown }[]): Promise<string | null> {
+  const next: PSig = new Map(rows.map((r) => [r.id, psig(r.data)]))
+  const changed = rows.filter((r) => knownProspects.get(r.id) !== next.get(r.id))
+  const gone = [...knownProspects.keys()].filter((id) => !next.has(id))
+  if (gone.length > Math.max(5, knownProspects.size * 0.1)) return `Refused to remove ${gone.length} prospects in one save`
+  const now = new Date().toISOString()
+  for (let n = 0; n < changed.length; n += 100) {
+    const { error } = await c.from(PTABLE).upsert(changed.slice(n, n + 100).map((r) => ({ id: r.id, owner: uid, data: r.data, updated_at: now })), { onConflict: 'owner,id' })
+    if (error) return error.message
+  }
+  for (let n = 0; n < gone.length; n += 100) {
+    const { error } = await c.from(PTABLE).delete().eq('owner', uid).in('id', gone.slice(n, n + 100))
+    if (error) return error.message
+  }
+  knownProspects = next
+  return null
+}
+
 export async function saveRemoteState(json: string): Promise<SaveResult> {
   const c = db()
   if (!c) return { ok: false, reason: 'signed-out' }
   const me = await currentAccount()
   if (!me) return { ok: false, reason: 'signed-out' }
 
-  /* Cheap path: the server row still carries the stamp this device last saw,
-     so merge against the copy in memory and write only if the stamp STILL
+  /* Cheap path: the server rows still carry the stamp this device last saw,
+     so merge against the copy in memory and write only if the main row's stamp STILL
      matches (one atomic UPDATE ... WHERE updated_at = stamp). Zero rows back
      means someone else wrote in between: fall through to the full read. */
   try {
@@ -268,11 +332,15 @@ export async function saveRemoteState(json: string): Promise<SaveResult> {
     if (stamp && base) {
       const merged = mergeStates(json, base)
       const next = new Date().toISOString()
+      const parts = splitState(merged)
       const { data: hit, error } = await c.from(TABLE)
-        .update({ data: JSON.parse(merged), updated_at: next }).eq('id', me.id).eq('updated_at', stamp)
+        .update({ data: parts.main, updated_at: next }).eq('id', me.id).eq('updated_at', mainStamp(stamp))
         .select('updated_at')
       if (!error && hit && hit.length) {
-        known = { stamp: (hit[0] as { updated_at: string }).updated_at, json: merged }
+        const perr = await writeProspects(c, me.id, parts.prospects)
+        if (perr) { known = null; return { ok: false, reason: 'error', message: perr } }
+        const ps = await prospectStamp(c, me.id)
+        known = ps ? { stamp: `${(hit[0] as { updated_at: string }).updated_at}|${ps}`, json: merged } : null
         return { ok: true, merged }
       }
     }
@@ -287,12 +355,15 @@ export async function saveRemoteState(json: string): Promise<SaveResult> {
        saw, so rows and fields this device did not touch take the server's newer version (a stale
        background tab must not undo work done elsewhere). */
     const merged = head.json ? mergeStates(json, head.json, seen && seen.stamp !== head.stamp ? seen.json : null) : json
-    const data = JSON.parse(merged)
+    const parts = splitState(merged)
     const { data: row, error } = await c.from(TABLE)
-      .upsert({ id: me.id, owner: me.id, data, updated_at: new Date().toISOString() }).select('updated_at')
+      .upsert({ id: me.id, owner: me.id, data: parts.main, updated_at: new Date().toISOString() }).select('updated_at')
     if (error) return { ok: false, reason: 'error', message: error.message }
-    const stamp = (row?.[0] as { updated_at?: string } | undefined)?.updated_at
-    known = stamp ? { stamp, json: merged } : null
+    const perr = await writeProspects(c, me.id, parts.prospects)
+    if (perr) { known = null; return { ok: false, reason: 'error', message: perr } }
+    const u = (row?.[0] as { updated_at?: string } | undefined)?.updated_at
+    const ps = await prospectStamp(c, me.id)
+    known = u && ps ? { stamp: `${u}|${ps}`, json: merged } : null
     return { ok: true, merged }
   } catch (e) {
     return { ok: false, reason: 'offline', message: e instanceof Error ? e.message : String(e) }
@@ -431,7 +502,7 @@ export async function deleteRemoteState(): Promise<void> {
   const c = db()
   const me = await currentAccount()
   if (!c || !me) return
-  try { await c.from(TABLE).delete().eq('id', me.id) } catch (e) { console.warn('supabase delete failed', e) }
+  try { await c.from(PTABLE).delete().eq('owner', me.id); await c.from(TABLE).delete().eq('id', me.id) } catch (e) { console.warn('supabase delete failed', e) }
 }
 
 /* Sourced leads (mc_leads/mc_lead_offers) were read and written from here --

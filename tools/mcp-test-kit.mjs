@@ -91,7 +91,7 @@ export function fakeDb(initial = {}) {
     const cmp = { eq: (a, b) => a === b, neq: (a, b) => a !== b, lt: (a, b) => a < b, lte: (a, b) => a <= b, gt: (a, b) => a > b, gte: (a, b) => a >= b, in: (a, b) => b.includes(a), is: (a, b) => (b === null ? a == null : a === b) }
     const api = {}
     for (const op of Object.keys(cmp)) api[op] = (k, v) => { q.f.push((r) => cmp[op](r[k], v)); return api }
-    api.select = (cols) => { if (q.op === 'select') q.cols = cols ?? null; else { q.ret = true; q.retCols = cols } return api }
+    api.select = (cols, o) => { if (q.op === 'select') { q.cols = cols ?? null; q.count = !!o?.count } else { q.ret = true; q.retCols = cols } return api }
     api.insert = (r) => { q.op = 'insert'; q.ins = Array.isArray(r) ? r : [r]; return api }
     api.upsert = (r) => { q.op = 'upsert'; q.ins = Array.isArray(r) ? r : [r]; return api }
     api.update = (p) => { q.op = 'update'; q.patch = p; return api }
@@ -136,8 +136,9 @@ export function fakeDb(initial = {}) {
       }
       let m = hit()
       if (q.ord) m = [...m].sort((a, b) => (a[q.ord[0]] < b[q.ord[0]] ? -1 : a[q.ord[0]] > b[q.ord[0]] ? 1 : 0) * (q.ord[1] ? 1 : -1))
+      const total = m.length
       if (q.lim) m = m.slice(0, q.lim)
-      return shape(m, q.cols)
+      return q.count ? { ...shape(m, q.cols), count: total } : shape(m, q.cols)
     }).then(res, rej)
     return api
   }

@@ -77,7 +77,7 @@ async function shrink(file: Blob): Promise<string> {
   })
 }
 
-async function saveToMyMind(body: Record<string, unknown>): Promise<{ ok: boolean; title?: string; duplicate?: boolean; error?: string }> {
+export async function saveToMyMind(body: Record<string, unknown>): Promise<{ ok: boolean; title?: string; duplicate?: boolean; error?: string }> {
   const r = await callFunction('mymind', { method: 'POST', body: { op: 'save', via: 'MyMind page', ...body } })
   if (r.ok) return r.data as { ok: boolean; title?: string; duplicate?: boolean; error?: string }
   return { ok: false, error: r.reason === 'signed-out' ? 'Sign in first' : r.message || 'Could not reach MyMind' }

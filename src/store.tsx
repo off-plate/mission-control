@@ -10,6 +10,7 @@ import { todayKey } from './store/shared'
 import { type Undoable, useUndo } from './store/undo'
 import { useGraveyard } from './store/graveyard'
 import { useNotesSlice } from './store/notes'
+import { DOOM_FOLDER } from './doom/parse'
 import { useTwoLivesSlice } from './store/twolives'
 import { useIdeaBoardSlice } from './store/ideaboard'
 import { useRemindersSlice } from './store/reminders'
@@ -145,6 +146,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { twoLives, setTwoLivesRaw, setTwoLives, reels, setReelsRaw, setReels, tunes, setTunesRaw, setTunes, reelFiles, setReelFilesRaw, setReelFile } = twoLivesSlice
   const notesSlice = useNotesSlice(persisted, { space, armUndo, bury, digUp })
   const { notes, setNotes, noteFolders, setNoteFolders } = notesSlice
+  /* The Doomscrolling news digests are ordinary notes in a folder (so they sync with no table of their own), but they are
+     not his notes: the rest of the app gets the lists without them, the digest page gets them as `doomNotes`. */
+  const { shownNotes, shownFolders, doomNotes } = useMemo(() => {
+    const ids = new Set(noteFolders.filter((f) => f.name.trim().toLowerCase() === DOOM_FOLDER.toLowerCase()).map((f) => f.id))
+    return {
+      shownNotes: notes.filter((n) => !ids.has(n.folderId)),
+      shownFolders: noteFolders.filter((f) => !ids.has(f.id)),
+      doomNotes: notes.filter((n) => ids.has(n.folderId)),
+    }
+  }, [notes, noteFolders])
   const ideaBoardSlice = useIdeaBoardSlice(persisted, { armUndo, bury, digUp })
   const { ideaBoard, setIdeaBoard } = ideaBoardSlice
   const remindersSlice = useRemindersSlice(persisted, { armUndo, bury, digUp })
@@ -753,7 +764,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setRoutineDone: growthSlice.setRoutineDone,
 
     syncOrigin,
-    notes, noteFolders,
+    notes: shownNotes, noteFolders: shownFolders, doomNotes,
     addNote: notesSlice.addNote, updateNote: notesSlice.updateNote, setNoteDone: notesSlice.setNoteDone,
     moveNote: notesSlice.moveNote, deleteNote: notesSlice.deleteNote,
     keepNoteConflict: notesSlice.keepNoteConflict, dropNoteConflict: notesSlice.dropNoteConflict,

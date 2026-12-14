@@ -439,6 +439,8 @@ export interface Store extends PersistedState {
      recording the same fact is how they end up disagreeing. */
   notes: Note[]
   noteFolders: NoteFolder[]
+  /** The Doomscrolling news digests. Kept out of `notes` so Notes, Calendar and search never show them. */
+  doomNotes: Note[]
   /** Makes an empty note in that folder and hands back its id to open. */
   addNote: (folderId: string, body?: string) => string
   updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'color' | 'pinned'>>) => void

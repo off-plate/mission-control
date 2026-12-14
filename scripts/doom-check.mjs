@@ -71,7 +71,7 @@ async function run(label, viewport) {
     const s = JSON.parse(localStorage.getItem(K) || '{}')
     s.noteFolders = [...(s.noteFolders || []), { id: 'nf-doom', space: 'personal', name: 'Doomscrolling news', parentId: 'none' }]
     const base = { space: 'personal', folderId: 'nf-doom', color: '', when: '2026-12-14' }
-    s.notes = [...(s.notes || []), { ...base, id: 'dn1', title: 'Doomscrolling news', body: a, updatedAt: t }, { ...base, id: 'dn2', title: 'Doomscrolling news', body: b, updatedAt: t - 864e5 }]
+    s.notes = [...(s.notes || []), { ...base, id: 'dn1', title: 'Doomscrolling news', body: a, updatedAt: t }, { ...base, folderId: 'nf-space-personal', id: 'ctl1', title: 'Control note xyz', body: 'Control note xyz', updatedAt: t }, { ...base, id: 'dn2', title: 'Doomscrolling news', body: b, updatedAt: t - 864e5 }]
     localStorage.setItem(K, JSON.stringify(s))
   }, [KEY, NEW, OLD, now])
   await page.reload(); await page.waitForTimeout(900)
@@ -102,6 +102,11 @@ async function run(label, viewport) {
     await opts.nth(1).click(); await page.waitForTimeout(150)
     check(await page.locator('.dn-card:visible').count() === 1 && await page.getByText('older framework').count() === 1, `${label}: picking the older digest shows it alone`)
   } else check(false, `${label}: picker present with two digests`)
+  if (!phone) {
+    await page.evaluate(() => { location.hash = '#/notes' }); await page.waitForTimeout(900)
+    check(await page.getByText('Control note xyz').count() > 0 && await page.getByText('Fake discipline idea').count() === 0 && await page.getByText('Fake tool turns').count() === 0, `${label}: digest notes are not in the Notes page`)
+    await page.evaluate(() => { location.hash = '#/doom' }); await page.waitForTimeout(600)
+  }
   check(errors.length === 0, `${label}: no console errors${errors.length ? ' ' + errors.slice(0, 2).join(' | ') : ''}`)
   await ctx.close()
 }

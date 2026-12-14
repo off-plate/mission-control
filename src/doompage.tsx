@@ -10,7 +10,7 @@ import { Band, Select } from './ui'
 import * as Icon from './icons'
 import { useCompassAccount } from './billspage'
 import { saveLinkToMyMind, unsaveLinkFromMyMind } from './supabase'
-import { DOOM_FOLDER, parseDigest, type Digest } from './doom/parse'
+import { parseDigest, type Digest } from './doom/parse'
 
 const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const SAVED_KEY = 'doom-saved-v1'
@@ -30,12 +30,9 @@ function Title({ text }: { text: string }) {
 const TILE_TONES = ['is-1', 'is-2', 'is-3', 'is-4']
 
 export function DoomPage() {
-  const { notes, noteFolders } = useStore()
+  const { doomNotes } = useStore()
   const signedIn = useCompassAccount()
-  const digests = useMemo<Digest[]>(() => {
-    const ids = new Set(noteFolders.filter((f) => f.name.trim().toLowerCase() === DOOM_FOLDER.toLowerCase()).map((f) => f.id))
-    return notes.filter((n) => ids.has(n.folderId)).sort((a, b) => b.updatedAt - a.updatedAt).map(parseDigest)
-  }, [notes, noteFolders])
+  const digests = useMemo<Digest[]>(() => [...doomNotes].sort((a, b) => b.updatedAt - a.updatedAt).map(parseDigest), [doomNotes])
   const [pick, setPick] = useState<string | null>(null)
   const [cat, setCat] = useState('all')
   const [saved, setSaved] = useState<Set<string>>(readSaved)

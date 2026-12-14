@@ -84,7 +84,7 @@ let idSeq = 0
 export function fakeDb(initial = {}) {
   const tables = {}
   for (const [t, rows] of Object.entries(initial)) tables[t] = clone(rows)
-  const db = { tables, calls: { updates: 0, inserts: 0, deletes: 0 }, beforeUpdate: null, from }
+  const db = { tables, calls: { updates: 0, inserts: 0, deletes: 0 }, beforeUpdate: null, noHeadCache: true, from }
   function from(name) {
     const rows = (tables[name] ??= [])
     const q = { op: 'select', f: [], cols: null, ret: false, one: null, ord: null, lim: null, patch: null, ins: null }
@@ -143,7 +143,10 @@ export function fakeDb(initial = {}) {
   }
   return db
 }
-export const stateDb = (blob, uid = 'u1') => fakeDb({ mc_state: [{ id: uid, owner: uid, data: blob, updated_at: '2026-11-07T10:00:00.000Z' }] })
+/* Each fake database gets its OWN updated_at: the server keeps a per-user copy keyed by that stamp (commit.ts
+   headCache), and two tests sharing one stamp would read each other's data. */
+let stampN = 0
+export const stateDb = (blob, uid = 'u1') => fakeDb({ mc_state: [{ id: uid, owner: uid, data: blob, updated_at: new Date(Date.UTC(2026, 10, 7, 10, 0, 0) + 1000 * ++stampN).toISOString() }] })
 
 /* ---- a recording MCP server ------------------------------------------------ */
 export function fakeServer(K, regs, db, uid = 'u1') {

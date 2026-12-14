@@ -62,7 +62,7 @@ const nothing = async (srv, db, name, args, re, what) => {
     // each row equals what the single-task function builds
     items.forEach((it, k) => {
       const solo = world(); const res = M.addTask(solo, { ...it }); const want = solo.tasks.find((t) => t.id === res.id)
-      const norm = (t) => ({ ...t, id: 0, addedAt: 0, ...(t.subtasks ? { subtasks: t.subtasks.map((x) => ({ ...x, id: 0 })) } : {}) })
+      const norm = (t) => ({ ...t, id: 0, addedAt: 0, updatedAt: 0, ...(t.subtasks ? { subtasks: t.subtasks.map((x) => ({ ...x, id: 0 })) } : {}) })
       assert.deepEqual(norm(mine[k]), norm(want), it.title)
     })
     assert.deepEqual(mine[0].at && [mine[0].slot, mine[0].list], ['morning', 'today']); assert.equal(mine[2].projectId, 'p-sonar'); assert.equal(mine[2].estimateMin, 60)
@@ -114,7 +114,7 @@ const nothing = async (srv, db, name, args, re, what) => {
   const r = await bulk.srv.call('complete_tasks', { tasks: [{ id: 't-e' }, { title: 'Email Boris' }, { title: 'tabulku' }] })
   check('complete_tasks == complete_task one by one (rows and goal credit)', () => {
     assert.equal(r.isError, false, r.text)
-    const strip = (d) => ({ tasks: d.tasks.map((t) => ({ ...t, doneAt: t.done ? 'x' : undefined })), goals: d.goals })
+    const strip = (d) => ({ tasks: d.tasks.map((t) => ({ ...t, doneAt: t.done ? 'x' : undefined, updatedAt: 0 })), goals: d.goals.map((g) => ({ ...g, updatedAt: 0 })) })
     assert.deepEqual(strip(bulk.data()), strip(single.data()))
     assert.equal(bulk.data().goals.find((g) => g.id === 'g-week').current, 6); assert.equal(bulk.data().goals.find((g) => g.id === 'g-month').current, 1)
     assert.match(r.text, /Goal: Send 20 emails \+2 \(now 6 of 20 emails\)/); assert.match(r.text, /Goal: Clear the backlog \+1/)
@@ -154,7 +154,7 @@ const nothing = async (srv, db, name, args, re, what) => {
   await ref.srv.call('update_task', { id: 't-a', new_title: 'Prepare the sheet', minutes: 25 }); await ref.srv.call('update_task', { title: 'dentist', date: '2026-12-01', at: '14:00' }); await ref.srv.call('update_task', { id: 't-c', project: 'sonar' }); await ref.srv.call('update_task', { id: 't-e', list: 'backlog' })
   check('update_tasks == update_task one by one', () => {
     assert.equal(r.isError, false, r.text)
-    const strip = (d) => d.tasks.map((t) => ({ ...t, addedAt: 0 })); assert.deepEqual(strip(s.data()), strip(ref.data()))
+    const strip = (d) => d.tasks.map((t) => ({ ...t, addedAt: 0, updatedAt: 0 })); assert.deepEqual(strip(s.data()), strip(ref.data()))
     assert.match(r.text, /Updated 4 tasks/); assert.equal(s.data().tasks.find((t) => t.id === 't-a').title, 'Prepare the sheet')
   })
   // references are resolved BEFORE items apply: a retitle does not change what a later item means

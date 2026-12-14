@@ -28,11 +28,24 @@ const TABLE = 'mc_state'
 
 export interface Head { data: Blob; updated_at: string }
 
+/* The blob is ~2 MB and every tool call used to download all of it, so a few calls in a row (ticking three tasks)
+   saturated the database and ran past the app's 20 s limit (2026-12-14). A warm instance keeps the last copy it
+   read and asks only for the row's updated_at (a few bytes); the copy is reused while that stamp is unchanged.
+   Every writer sets updated_at, and commit() writes only where it still matches, so a stale copy cannot be saved. */
+const headCache = new Map<string, Head>()
+
 export async function readHead(db: Db, uid: string): Promise<Head | null> {
+  const hit = (db as { noHeadCache?: boolean }).noHeadCache ? undefined : headCache.get(uid) // tests edit the fake row in place
+  if (hit) {
+    const { data: s, error: se } = await db.from(TABLE).select('updated_at').eq('id', uid).maybeSingle()
+    if (!se && s && String(s.updated_at) === hit.updated_at) return { data: structuredClone(hit.data) as Blob, updated_at: hit.updated_at }
+  }
   const { data, error } = await db.from(TABLE).select('data, updated_at').eq('id', uid).maybeSingle()
   if (error) throw new McError(`Could not read Mission Control: ${error.message}`)
-  if (!data?.data || typeof data.data !== 'object') return null
-  return { data: data.data as Blob, updated_at: String(data.updated_at) }
+  if (!data?.data || typeof data.data !== 'object') { headCache.delete(uid); return null }
+  const head = { data: data.data as Blob, updated_at: String(data.updated_at) }
+  headCache.set(uid, { data: structuredClone(head.data) as Blob, updated_at: head.updated_at })
+  return head
 }
 
 /** For reads. Never writes. */
@@ -85,7 +98,8 @@ export async function commit<T>(
       .update({ data: work, updated_at: new Date().toISOString() })
       .eq('id', uid).eq('updated_at', head.updated_at)
       .select('id')
-    if (error) throw new McError(`Could not save to Mission Control: ${error.message}`)
+    if (error) { headCache.delete(uid); throw new McError(`Could not save to Mission Control: ${error.message}`) }
+    headCache.delete(uid) // this write changed the row: never serve the copy from before it, even inside one millisecond
     if (Array.isArray(data) && data.length === 1) return result
     // Someone saved between the read and the write: take their copy and apply the change again.
     await sleep(60 * (n + 1))

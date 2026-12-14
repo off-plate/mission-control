@@ -127,7 +127,7 @@ function world() {
   const row = data().goals.at(-1)
   check('add_goal row', () => {
     assert.match(row.id, /^g-/); assert.match(r.text, /Run 10 km/)
-    assert.deepEqual({ ...row, id: undefined }, {
+    assert.deepEqual((({ updatedAt, ...r }) => ({ ...r, id: undefined }))(row), {
       id: undefined, space: 'personal', name: 'Run 10 km', current: 0, note: '', target: 10, unit: 'km', timeframe: 'weekly', category: 'health',
       periodKey: G.goalPeriodKey('weekly'), createdAt: TODAY, touchedAt: TODAY, milestones: [], why: 'Feel fit',
     })
@@ -257,7 +257,7 @@ function world() {
   const copy = data().goals.at(-1)
   check('repeat_goal', () => {
     assert.equal(r.isError, false, r.text); assert.notEqual(copy.id, 'g-old'); assert.match(copy.id, /^g-/)
-    assert.deepEqual({ ...copy, id: undefined }, {
+    assert.deepEqual((({ updatedAt, ...r }) => ({ ...r, id: undefined }))(copy), {
       id: undefined, space: 'personal', name: 'Read a book', current: 0, target: 2, unit: 'books', note: '', timeframe: 'monthly', category: 'life',
       periodKey: G.goalPeriodKey('monthly'), createdAt: TODAY, touchedAt: TODAY, milestones: [{ id: 'ms-o1', label: 'Pick it', done: false }, { id: 'ms-o2', label: 'Finish it', done: false }],
     })

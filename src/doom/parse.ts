@@ -47,7 +47,9 @@ export function parseDigest(note: Pick<Note, 'id' | 'body' | 'updatedAt'>): Dige
     const tail: string[] = []
     while (tail.length < 2 && end > 2 && isUrlish(parts[end - 1])) { tail.unshift(parts[end - 1]); end-- }
     const url = tail[0] ? safeUrl(tail[0]) : ''
-    const image = tail[1] ? safeUrl(tail[1]) : ''
+    /* No thumbnail field: Instagram serves a reel's cover at a fixed address built from its code, no signature. */
+    const code = url.match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:reels?|p)\/([\w-]+)/i)?.[1]
+    const image = tail[1] ? safeUrl(tail[1]) : code ? `https://www.instagram.com/p/${code}/media/?size=l` : ''
     const mid = parts.slice(1, end)
     const author = mid[0]?.startsWith('@') ? mid.shift()! : ''
     cur.items.push({ title, author, summary: mid.join(' | '), url, image })

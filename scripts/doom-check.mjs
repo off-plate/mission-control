@@ -53,7 +53,7 @@ async function run(label, viewport) {
   const ctx = await browser.newContext({ viewport })
   const page = await ctx.newPage()
   const errors = []
-  page.on('console', (m) => { if (m.type() === 'error' && !/Transition was skipped/.test(m.text())) errors.push(`[${STEP}] ${m.text()}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/Transition was skipped|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(`[${STEP}] ${m.text()}`) })
   page.on('pageerror', (e) => { if (!/Transition was skipped/.test(String(e))) errors.push(`[${STEP}] ${String(e)}`) })
   const phone = viewport.width < 640
   /* A phone has no address for a classic page: it goes Apps, then the tile, like he does. */

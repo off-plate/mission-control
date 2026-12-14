@@ -503,6 +503,18 @@ export async function deleteMyMind(row: Pick<MyMindRow, 'id' | 'image_path'>): P
 /** Saves a link straight into MyMind as him, no edge function: the row policy lets him write his own rows, and the
     function only answers the phone script and the extension (it sends no CORS headers a browser would accept).
     A link he already saved comes back to the top. No preview file: the bucket takes uploads from the function only. */
+export async function unsaveLinkFromMyMind(url: string): Promise<void> {
+  const c = db()
+  if (!c) throw new Error('Not signed in')
+  const me = await currentAccount()
+  if (!me) throw new Error('Not signed in')
+  const u = new URL(url)
+  const key = u.hostname.toLowerCase().replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')
+  /* Same as Delete on the MyMind page: to the trash for 30 days, not gone at once. */
+  const { error } = await c.from('mc_mymind').update({ trashed_at: new Date().toISOString() }).eq('owner', me.id).eq('url_key', key)
+  if (error) throw new Error(error.message)
+}
+
 export async function saveLinkToMyMind(link: { url: string; title: string; description: string; via: string }): Promise<void> {
   const c = db()
   if (!c) throw new Error('Not signed in')

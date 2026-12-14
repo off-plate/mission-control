@@ -9,7 +9,7 @@ import { useStore } from './store'
 import { Band, Select } from './ui'
 import * as Icon from './icons'
 import { useCompassAccount } from './billspage'
-import { saveLinkToMyMind } from './supabase'
+import { saveLinkToMyMind, unsaveLinkFromMyMind } from './supabase'
 import { DOOM_FOLDER, parseDigest, type Digest } from './doom/parse'
 
 const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -91,15 +91,17 @@ export function DoomPage() {
   const save = async (it: { url: string; title: string; summary: string; author: string }) => {
     const url = it.url
     if (!url || busy) return
-    if (saved.has(url)) return
     setBusy(url); setErr(null)
+    const was = saved.has(url)
     try {
-      await saveLinkToMyMind({ url, title: it.title, description: [it.author, it.summary].filter(Boolean).join('. '), via: 'Doomscrolling news' })
+      if (was) await unsaveLinkFromMyMind(url)
+      else await saveLinkToMyMind({ url, title: it.title, description: [it.author, it.summary].filter(Boolean).join('. '), via: 'Doomscrolling news' })
     } catch (e) {
       setBusy(null); setErr(e instanceof Error ? e.message : 'Could not save'); return
     }
     setBusy(null)
-    const next = new Set(saved).add(url)
+    const next = new Set(saved)
+    if (was) next.delete(url); else next.add(url)
     setSaved(next); localStorage.setItem(SAVED_KEY, JSON.stringify([...next]))
   }
 
@@ -140,7 +142,7 @@ export function DoomPage() {
                     <div className="dn-foot">
                       <span className="dn-tag">Lead story</span>
                       <div className="dn-acts">
-                        <button type="button" className={`dn-ib${on ? ' is-on' : ''}`} aria-label={on ? 'Saved to MyMind' : 'Save to MyMind'} aria-pressed={on} title={signedIn ? undefined : 'Sign in on the MyMind page to save'} disabled={!it.url || !signedIn || busy === it.url} onClick={() => save(it)}><Icon.DockBookmark /></button>
+                        <button type="button" className={`dn-ib${on ? ' is-on' : ''}`} aria-label={on ? 'Remove from MyMind' : 'Save to MyMind'} aria-pressed={on} title={signedIn ? undefined : 'Sign in on the MyMind page to save'} disabled={!it.url || !signedIn || busy === it.url} onClick={() => save(it)}><Icon.DockBookmark /></button>
                         {it.url && <a className="dn-ib is-go" href={it.url} target="_blank" rel="noopener noreferrer" aria-label="Open reel"><Icon.ExternalLink /></a>}
                       </div>
                     </div>

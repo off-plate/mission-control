@@ -9,6 +9,7 @@ import { ProjectsPage } from './projects'
 import { HabitKitRoom } from './hkroom'
 import { NotesPage } from './notes'
 import { MyMindPage } from './mymindpage'
+import { DoomPage } from './doompage'
 import { DailyReview } from './daily'
 import { AppsPage } from './apps'
 import { Helmet } from './helmet'
@@ -114,6 +115,7 @@ const NAV: { id: PageId; label: string }[] = [
      instruction (2026-12-03). The address stays #/revolut so bookmarks still land. */
   { id: 'revolut', label: 'Money' },
   { id: 'mymind', label: 'MyMind' },
+  { id: 'doom', label: 'Doomscrolling news' },
 ]
 
 /* Calendar used to be Big Time only, on the argument that it reads somebody
@@ -238,6 +240,7 @@ const MORE_PAGES: { id: PageId; label: string; icon: ReactNode }[] = [
   { id: 'people', label: 'People', icon: <Icon.DockPeople size={22} /> },
   { id: 'timeline', label: 'Jar', icon: <Icon.DockHistory size={22} /> },
   { id: 'mymind', label: 'MyMind', icon: <Icon.DockBookmark size={22} /> },
+  { id: 'doom', label: 'Doomscrolling news', icon: <Icon.DockTranscript size={22} /> },
   { id: 'skills', label: 'Skills', icon: <Icon.DockBook size={22} /> },
   { id: 'focus', label: 'Focus', icon: <Icon.DockChartBar size={22} /> },
   { id: 'apps', label: 'Apps', icon: <Icon.AppsGrid size={22} /> },
@@ -344,7 +347,7 @@ function LifeTabBar({ page, setPage, nothing }: { page: PageId; setPage: (p: Pag
 
 /* Pages that are dark in both modes, so the header goes dark with them. */
 /* Pages the Nothing app opens full screen from Apps: they carry the standard back header, so no classic bottom bar, same as Notes or People. */
-const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'reminders', 'revolut', 'skills', 'longevity']
+const NOTHING_OPENED: PageId[] = ['bills', 'mymind', 'doom', 'reminders', 'revolut', 'skills', 'longevity']
 const DARK_CHROME_PAGES: PageId[] = ['timeline', 'board', 'health', 'gym', 'longevity']
 
 export default function App() {
@@ -700,6 +703,7 @@ export default function App() {
         {page === 'outreach' && <OutreachPage />}
         {page === 'notes' && <NotesPage />}
         {page === 'mymind' && <MyMindPage />}
+        {page === 'doom' && <DoomPage />}
         {page === 'settings' && <SettingsPage />}
         {page === 'day' && <DayPage />}
         {page === 'zone' && <ZonePage />}

@@ -595,7 +595,7 @@ function setChrome() {
 
 /* open a view. from = a widget tile element for the morph; push = slide in from the right */
 /* Pages this look does not draw itself: they open the real page in the classic app. */
-const CLASSIC_V = { business: 'business', bills: 'bills', mymind: 'mymind', reminders: 'reminders', revolut: 'revolut', longevity: 'longevity', skills: 'skills' };
+const CLASSIC_V = { business: 'business', bills: 'bills', mymind: 'mymind', doom: 'doom', reminders: 'reminders', revolut: 'revolut', longevity: 'longevity', skills: 'skills' };
 /* ---- the stack follows the browser's history, so the iOS swipe-back and the on-screen Back are the same thing ----
    Every pushed view and every open sheet owns one history entry. Back (screen, edge swipe, pull-down) just calls history.back(); the popstate
    below does the real pop with the usual animation. Anything that unwinds on its own (a tab switch, a sheet closing after an action) removes
@@ -2933,7 +2933,7 @@ V.why = {
 };
 
 /* ---------------- APPS DRAWER (root tab) ---------------- */
-const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Money'], ['people', 'people', 'People'], ['business', 'board', 'Business'], ['mymind', 'mymind', 'MyMind'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
+const DRAWER = [['calendar', 'calendar', 'Calendar'], ['notes', 'note', 'Notes'], ['ideas', 'ideas', 'Ideas'], ['reminders', 'list', 'Reminders'], ['revolut', 'bills', 'Money'], ['people', 'people', 'People'], ['business', 'board', 'Business'], ['mymind', 'mymind', 'MyMind'], ['doom', 'msg', 'Doomscrolling news'], ['invoices', 'invoices', 'Invoices'], ['jar', 'jar', 'Jar'], ['zone', 'zone', 'Zone'], ['focus', 'bolt', 'Focus'], ['skills', 'skills', 'Skills'], ['weather', 'sun', 'Weather'], ['settings', 'gear', 'Settings']];
 V.apps = {
   title: 'Apps', render() {
     const badge = { people: overdue().length, revolut: billsOverdue().length };

@@ -342,6 +342,8 @@
   & .mm-biglink, & .mm-dt a { color: var(--a-accent-text); }
   & .mm-danger { color: var(--a-alert); background: var(--a-alert-wash); }
   & .mm-danger.is-sure { background: var(--a-alert-solid); color: var(--a-on-ink); }
+  & .dn-h { font-weight: 800; letter-spacing: -0.035em; color: var(--a-head); }
+  & .dn-sum { color: var(--a-muted); font-weight: 600; }
   & .mm-page.is-drag { outline: 2px dashed var(--a-accent-text); background: var(--a-accent-wash); border-radius: var(--a-r-md); }
 
   /* ================= SETTINGS ================= */

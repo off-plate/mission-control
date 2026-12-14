@@ -60,6 +60,8 @@ export type PageId =
    *  the Zone. */
   | 'bills'
   | 'mymind'
+  /** Doomscrolling news: the digest the skill files into the Notes folder of that name. Header and More grid, next to MyMind. */
+  | 'doom'
   | 'reminders'
   /** His Revolut CZK statement, read only. Floating button only. */
   | 'revolut'

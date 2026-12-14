@@ -5,7 +5,7 @@ import { SUPABASE_ENABLED, deleteRemoteState, claimInbox, onAccountChange, loadR
 import { outbox } from './sync'
 import { estimateTask } from './ai'
 import { estimateFor } from './estimate'
-import { deviceId, deviceName, mergeStates } from './sync-merge'
+import { deviceId, deviceName, mergeStates, stampRows, rowKey, type StampEntry } from './sync-merge'
 import { todayKey } from './store/shared'
 import { type Undoable, useUndo } from './store/undo'
 import { useGraveyard } from './store/graveyard'
@@ -113,6 +113,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
      from elsewhere" from "he typed something", which look identical from inside
      a state update. */
   const fromExternal = useRef(false)
+  const stampPrev = useRef<Record<string, Map<string, StampEntry>>>({})
+  const stampPrimed = useRef(false)
   /* The view and the write-space survive a reload, kept out of the synced blob on
      purpose so working on the phone does not flip the desktop. All is the default:
      the whole point is that nothing hides in a profile he did not open. */
@@ -345,8 +347,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Refuse to write over state a newer build saved.
     if (isReadOnly()) return
 
+    /* Tasks, ideas, goals, projects: a row gets a changed-at stamp the moment its content changes, so the
+       merge can tell a stale copy from a newer one. Rows that arrived from elsewhere keep their own stamp. */
+    const trust = fromExternal.current || !stampPrimed.current
+    stampPrimed.current = true
+    const stamp = <T,>(field: string, rows: T[]): T[] => {
+      const r = stampRows(stampPrev.current[field] ?? new Map(), rows as never[], (x) => rowKey(field, x), Date.now(), trust)
+      stampPrev.current[field] = r.next
+      return r.rows as T[]
+    }
+    const tasksS = stamp('tasks', tasks), ideasS = stamp('ideas', ideas), goalsS = stamp('goals', goals), projectsS = stamp('projects', projects)
     const state: PersistedState = {
-      version: 3, tasks, habits, goals, projects, ledger, plan, review, assistantLog, coachSessions, routines, ideas,
+      version: 3, tasks: tasksS, habits, goals: goalsS, projects: projectsS, ledger, plan, review, assistantLog, coachSessions, routines, ideas: ideasS,
       notes, noteFolders, ideaBoard, reminders, reminderLists, prompts, people, personBonds, personContacts, prospects, gymGoals, invoices, invoiceClients, invoiceProfile,
       savedAt: Date.now(), lastWrite: { dev: deviceId(), name: deviceName(), at: Date.now() },
       weekKey: isoWeekKey(), records, fixes: 1, schema: STORAGE_KEY, removedSeeds, focusSessions,

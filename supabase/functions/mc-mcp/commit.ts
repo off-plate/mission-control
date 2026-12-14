@@ -66,6 +66,17 @@ export async function commit<T>(
     if (!head) throw new McError('No Mission Control data is saved for this account yet. Open the app once so it can sync, then try again. (This connector never creates your data from nothing.)')
     const work = structuredClone(head.data) as Blob
     const result = mutate(work) // a McError here propagates: nothing is written
+    /* Tasks, ideas, goals, projects carry a changed-at stamp (src/sync-merge.ts stampRows): a row whose content
+       changed in this write gets now, so a stale device cannot beat it later. Same signature as the app's. */
+    const stampedAt = Date.now()
+    const sig = (r: Record<string, unknown>) => JSON.stringify({ ...r, updatedAt: undefined })
+    for (const field of ['tasks', 'ideas', 'goals', 'projects']) {
+      const was = (head.data as Record<string, unknown>)[field], rows = (work as Record<string, unknown>)[field]
+      if (!Array.isArray(rows)) continue
+      const prev = new Map<string, string>()
+      for (const r of (Array.isArray(was) ? was : []) as Record<string, unknown>[]) if (r && typeof r === 'object') prev.set(String(r.id), sig(r))
+      ;(work as Record<string, unknown>)[field] = rows.map((r: Record<string, unknown>) => (r && typeof r === 'object' && prev.get(String(r.id)) !== sig(r) ? { ...r, updatedAt: stampedAt } : r))
+    }
     guard(head.data, work)
     const now = Date.now()
     work.lastWrite = { dev: 'claude-mcp', name: 'Claude', at: now } // so the app can say "Updated from Claude"

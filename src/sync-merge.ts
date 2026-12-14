@@ -26,7 +26,7 @@
    Notes are the exception, because a note is not a field he can retype: see
    resolveNote, where a body that loses is kept on the note instead of dropped. */
 
-type Row = Record<string, unknown>
+export type Row = Record<string, unknown>
 
 /** How many past bodies a note remembers. One entry per keystroke, so this is
  *  a few seconds of fast typing, not a few edits. It is a backstop now rather
@@ -197,6 +197,25 @@ function resolveNote(a: Row, b: Row): Row {
   return out
 }
 
+/* Row stamps (2026-12-14). Tasks, ideas, goals and projects carried no "changed at", so a stale device that
+   saved later beat a row completed elsewhere. `stampRows` gives a row a stamp only when its content changed.
+   `trust` = the rows just arrived from somewhere else (or this is the first look): keep the stamp they carry
+   and never invent "now" for work this device did not do. */
+export interface StampEntry { sig: string; at: number }
+const stampSig = (r: Row): string => JSON.stringify({ ...r, updatedAt: undefined })
+export function stampRows(prev: Map<string, StampEntry>, rows: Row[], keyOf: (r: Row) => string, now: number, trust: boolean): { rows: Row[]; next: Map<string, StampEntry> } {
+  const next = new Map<string, StampEntry>()
+  const out = rows.map((r) => {
+    if (!r || typeof r !== 'object') return r
+    const k = keyOf(r), sig = stampSig(r), had = prev.get(k)
+    const carried = typeof r.updatedAt === 'number' ? r.updatedAt : 0
+    const at = had && had.sig === sig ? Math.max(had.at, carried) : trust ? carried : now
+    next.set(k, { sig, at })
+    return at === carried ? r : { ...r, updatedAt: at }
+  })
+  return { rows: out, next }
+}
+
 /** Fields where being on the newer side is not enough to win outright. */
 /* A habit row from a device that slept through a week seal. `history` is not
  *  an authored field, it is a twelve-week cache of habitLog that roll() appends
@@ -244,7 +263,7 @@ function dayOfWeekKeyFor(i: number, now = new Date()): string {
 /* A person or a link edited on two devices: the edit made last stands, not the
    one on whichever device happened to save last. */
 const byUpdatedAt = (a: Row, b: Row): Row => (Number(b.updatedAt ?? 0) > Number(a.updatedAt ?? 0) ? b : a)
-const RESOLVE: Record<string, (a: Row, b: Row, buried?: Set<string>) => Row> = { notes: resolveNote, reminders: byUpdatedAt, habits: resolveHabit, people: byUpdatedAt, personBonds: byUpdatedAt, prospects: byUpdatedAt, gymGoals: byUpdatedAt, invoices: byUpdatedAt, invoiceClients: byUpdatedAt, invoiceProfile: byUpdatedAt }
+const RESOLVE: Record<string, (a: Row, b: Row, buried?: Set<string>) => Row> = { notes: resolveNote, reminders: byUpdatedAt, tasks: byUpdatedAt, ideas: byUpdatedAt, goals: byUpdatedAt, projects: byUpdatedAt, habits: resolveHabit, people: byUpdatedAt, personBonds: byUpdatedAt, prospects: byUpdatedAt, gymGoals: byUpdatedAt, invoices: byUpdatedAt, invoiceClients: byUpdatedAt, invoiceProfile: byUpdatedAt }
 
 /** The key a row is buried under, so the store can bury or dig up the same
  *  thing this file will look for. */

@@ -11237,8 +11237,8 @@ html { background: var(--bg); }
 .dn-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a-ink); transform-origin: left; }
 /* Breakpoints follow the page's own width, not the window's: the Ideas side panel and the phone shell shrink the page without shrinking the window. */
 .dn-page { container: dn / inline-size; }
-@container dn (max-width: 1179px) { .dn-main { grid-template-columns: 1fr; } .dn-side { order: -1; position: static; } .dn-rows { grid-template-columns: repeat(4, 1fr); } .dn-row { min-height: 88px; } .dn-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container dn (max-width: 759px) { .dn-feed { grid-template-columns: 1fr; } .dn-card.is-lead { grid-column: auto; grid-row: auto; min-height: 400px; padding: 24px; } .dn-page .dn-card.is-lead h3 { font-size: 38px; } .dn-rows { grid-template-columns: 1fr 1fr; } }
+@container dn (max-width: 1179px) { .dn-main { grid-template-columns: minmax(0, 1fr) 270px; } .dn-feed { grid-template-columns: 1fr; } .dn-card.is-lead { grid-column: auto; grid-row: auto; min-height: 0; } .dn-panel { padding: 16px; } .dn-hint { display: none; } .dn-rows { margin-top: 10px; } .dn-row { min-height: 88px; padding: 10px 12px; } .dn-rp { font-size: 24px; } }
+@container dn (max-width: 639px) { .dn-main { grid-template-columns: 1fr; } .dn-side { order: -1; position: static; } .dn-card.is-lead { min-height: 400px; padding: 24px; } .dn-page .dn-card.is-lead h3 { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { .dn-row, .dn-ib { transition-duration: 1ms; } }
 .mm-detail { display: grid; gap: 8px; }
 .mm-biglink { display: block; }

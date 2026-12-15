@@ -124,7 +124,7 @@ function GoalRow({ row, today }: { row: GoalDay; today: string }) {
               </button>
             )}
             <span className="wg-share">
-              {done ? <b>done for the week</b> : left === 0 ? <b>today's share done</b> : <><b>{left}{one(left)} more</b> today</>}
+              {done ? <b>done for the week</b> : left === 0 ? <b>today's share done</b> : <><b>{fmt(left)}{one(left)} more</b> today</>}
             </span>
           </span>
         </div>

@@ -10,7 +10,7 @@ import * as Icon from './icons'
 import { useStore } from './store'
 import { Dropdown } from './ui'
 import { ICONS, colorFor, fmt, guessIcon, HkRing, tileSize } from './hkparts'
-import { goalCurrent, type Goal } from './types'
+import { goalCurrent, keptDaysIn, type Goal } from './types'
 import { goalPeriodKey, goalPeriodRange, localDateKey, shiftPeriodKey } from './util'
 
 const daysBetween = (a: string, b: string): number =>
@@ -128,28 +128,58 @@ function GoalRow({ row, today }: { row: GoalDay; today: string }) {
             </span>
           </span>
         </div>
-        {auto ? (
-          <HkRing f={f} c={c} size={36} w={3.5}><span className="hk-ringnum">{pct}%</span></HkRing>
-        ) : (
-          <button className="hk-act is-ring" disabled={done} aria-label={`Add 1 to ${goal.name}`} onClick={() => bumpGoal(goal.id, 1)}>
-            <HkRing f={f} c={c} size={36} w={3.5}><Icon.Plus size={15} /></HkRing>
-          </button>
-        )}
-      </div>
-      <div className="wg-r2">
-        <div className="hk-tiles is-goal" style={{ gridTemplateColumns: `repeat(${dots}, minmax(0, 10px))` }} aria-label={`${fmt(cur)} of ${fmt(goal.target)}`}>
-          {Array.from({ length: dots }, (_, i) => <i key={i} className={i < dotsOn ? 'f' : i < dotsPace ? 'pace' : ''} />)}
-        </div>
         <span className="wg-tools">
           {!auto && !done && stepsFor(goal.target).filter((x) => x > 1).map((x) => (
             <button key={x} className="wg-step" aria-label={`Add ${x} to ${goal.name}`} onClick={() => bumpGoal(goal.id, x)}>+{x}</button>
           ))}
+          {auto ? (
+            <HkRing f={f} c={c} size={32} w={3.5}><span className="hk-ringnum">{pct}%</span></HkRing>
+          ) : (
+            <button className="hk-act is-ring" disabled={done} aria-label={`Add 1 to ${goal.name}`} onClick={() => bumpGoal(goal.id, 1)}>
+              <HkRing f={f} c={c} size={32} w={3.5}><Icon.Plus size={14} /></HkRing>
+            </button>
+          )}
           <Dropdown label={`Options for ${goal.name}`}>
             <button role="menuitem" className="danger" onClick={() => deleteGoal(goal.id)}>Delete</button>
           </Dropdown>
         </span>
       </div>
+      <div className="wg-r2">
+        <div className="hk-tiles is-goal" style={{ gridTemplateColumns: `repeat(${dots}, minmax(0, 1fr))` }} aria-label={`${fmt(cur)} of ${fmt(goal.target)}`}>
+          {Array.from({ length: dots }, (_, i) => <i key={i} className={i < dotsOn ? 'f' : i < dotsPace ? 'pace' : ''} />)}
+        </div>
+      </div>
     </article>
+  )
+}
+
+/* SKILL RUNS (his ask, 2026-12-15): the three Claude skills he runs by habit,
+   /offplate-sync, /revolut-sync and /doomscrolling-news, sit above the goals as
+   one line of chips. They are ordinary daily habits named "Run /<skill>", so
+   they are on the Habits page too and count toward Momentum. Nothing here is
+   ticked by hand: each skill ticks its own habit through the Mission Control
+   connector (tick_habit) when it finishes, so the chip shows what actually ran
+   today. A habit is a skill run when its name matches, no extra field. */
+const RUN_HABIT = /^Run \/[\w-]+$/
+
+function RunHabits() {
+  const { habits, habitLog, inView } = useStore()
+  const today = localDateKey()
+  const runs = habits.filter((h) => RUN_HABIT.test(h.name) && !h.archivedAt && inView(h.space))
+  if (!runs.length) return null
+  return (
+    <ul className="wg-runs" aria-label="Skill runs today">
+      {runs.map((h) => {
+        const done = keptDaysIn(habitLog, h.id, today, today).has(today)
+        return (
+          <li key={h.id} className={`wg-run${done ? ' is-done' : ''}`} style={{ ['--c' as string]: colorFor(h.id, h.color) }}
+            title={done ? 'Ran today' : 'Ticks itself when the skill finishes'}>
+            <span className="wg-run-dot">{done && <Icon.Check size={12} />}</span>
+            {h.name.replace(/^Run /, '')}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -180,6 +210,7 @@ export function WeekGoals() {
           <Icon.Plus size={12} /> Goal
         </button>
       </div>
+      <RunHabits />
       {carry.length > 0 && (
         <button className="wg-act wg-carry" onClick={() => carry.forEach((g) => repeatGoal(g.id))}>
           Carry over {carry.length} from last week

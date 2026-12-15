@@ -51,7 +51,7 @@
   & .pf-tile.is-bad b, & .pf-tile.is-bad span { color: var(--a-alert); }
 
   /* ---- This week: goal cards as flat rungs with a solid, segmented bar ---- */
-  & .weekgoals.hk { gap: 10px; }
+  & .weekgoals.hk { gap: 6px; }
   & .weekgoals .pf-head { margin: 4px 2px 2px; }
   & .weekgoals .wg-act {
     height: 36px; padding: 0 14px; border-radius: 999px; background: var(--a-sunk); color: var(--a-ink);
@@ -60,15 +60,15 @@
   & .weekgoals .wg-act:hover { background: var(--a-accent-wash); color: var(--a-accent-text); }
   & .weekgoals .wg-card {
     background: var(--a-card); border: 0; box-shadow: none; border-radius: var(--a-r-md);
-    padding: 16px; gap: 14px; transition: background-color 120ms ease-out;
+    padding: 8px 8px 10px 10px; gap: 6px; transition: background-color 120ms ease-out;
   }
   & .weekgoals .wg-card { background: color-mix(in srgb, var(--c) 15%, var(--a-card)); }
   & .weekgoals .wg-card:hover { background: color-mix(in srgb, var(--c) 24%, var(--a-card)); }
   & .weekgoals .wg-card.is-done { background: color-mix(in srgb, var(--a-progress-solid) 22%, var(--a-card)); }
-  & .weekgoals .wg-card .hk-ico { width: 36px; height: 36px; border-radius: 999px; }
-  & .weekgoals .wg-title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.02em; color: var(--a-ink); }
+  & .weekgoals .wg-card .hk-ico { width: 28px; height: 28px; border-radius: 999px; }
+  & .weekgoals .wg-title { font-size: 0.875rem; font-weight: 800; letter-spacing: -0.02em; color: var(--a-ink); }
   & .weekgoals .wg-count b {
-    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.035em; color: var(--a-ink);
+    font-size: 1rem; font-weight: 800; letter-spacing: -0.03em; color: var(--a-ink);
     font-variant-numeric: tabular-nums; line-height: 1;
   }
   & .weekgoals .wg-count span { font-weight: 700; color: var(--a-muted); }
@@ -78,7 +78,7 @@
   & .weekgoals .wg-card.is-done .wg-share b { color: var(--a-progress); }
   & .weekgoals .hk-tiles.is-goal { display: flex; gap: 3px; flex: 1; min-width: 0; align-items: center; }
   & .weekgoals .hk-tiles.is-goal i {
-    flex: 1 1 0; min-width: 4px; height: 10px; border-radius: 999px; border: 0; box-shadow: none;
+    flex: 1 1 0; min-width: 4px; height: 5px; border-radius: 999px; border: 0; box-shadow: none;
     background: var(--a-sunk); background-image: none; outline: 0;
   }
   & .weekgoals .wg-card:hover .hk-tiles.is-goal i { background: var(--a-card); }
@@ -86,12 +86,33 @@
   & .weekgoals .hk-tiles.is-goal i.f { background: var(--a-progress-solid); background-image: none; }
   & .weekgoals .wg-card.is-done .hk-tiles.is-goal i.f { background: var(--a-progress); }
   & .weekgoals .wg-card .wg-step {
-    height: 32px; min-width: 40px; padding: 0 12px; border-radius: 999px; background: var(--a-sunk);
+    height: 28px; min-width: 36px; padding: 0 10px; border-radius: 999px; background: var(--a-sunk);
     color: var(--a-ink); font-weight: 800; border: 0; transition: background-color 120ms ease-out;
   }
   & .weekgoals .wg-card:hover .wg-step { background: var(--a-card); }
   & .weekgoals .wg-card .wg-step:hover { background: var(--a-accent); color: var(--a-on-accent); }
   & .weekgoals .hk-act.is-ring { border-radius: 999px; }
+  /* Folded to one row (2026-12-15, "a bit more compact"): icon, name with count and
+     share, then the step buttons, ring and menu; the week is a thin line under it. */
+  & .weekgoals .wg-card .wg-r1 { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 9px; align-items: center; }
+  & .weekgoals .wg-card .wg-r1 > .hk-ico, & .weekgoals .wg-card .wg-r1 > .hk-ringwrap, & .weekgoals .wg-card .wg-r1 > .hk-act { margin-top: 0; }
+  & .weekgoals .wg-card .wg-tools { margin-left: 0; gap: 2px; }
+  & .weekgoals .wg-card .wg-line { font-size: 0.75rem; }
+  & .weekgoals .wg-card .wg-share b { font-size: 0.75rem; }
+  & .weekgoals .wg-card .hk-ringnum { font-size: 0.5938rem; }
+
+  /* Skill runs: one line of chips above the goals. Ticked by the skill, never by hand. */
+  & .wg-runs { list-style: none; margin: 0 0 2px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  & .wg-run {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 5px; border-radius: 999px;
+    background: var(--a-sunk); color: var(--a-muted); font-size: 0.8125rem; font-weight: 700; white-space: nowrap;
+  }
+  & .wg-run-dot {
+    width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+    border: 1.5px solid color-mix(in srgb, var(--c) 55%, var(--a-sunk)); color: #0C0D10;
+  }
+  & .wg-run.is-done { background: color-mix(in srgb, var(--c) 18%, var(--a-card)); color: var(--a-ink); }
+  & .wg-run.is-done .wg-run-dot { background: var(--c); border-color: var(--c); }
 
   /* ---- the day chips: one pill track, the picked day is lime ---- */
   & .plan-focus .pf-days {

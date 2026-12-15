@@ -50,8 +50,8 @@ async function addOne(page, [title, start, target]) {
   await page.click('.cd-sheet .hk-bigbtn'); await page.locator('.cd-sheet').waitFor({ state: 'detached' })
 }
 const cards = (page) => page.$$eval('.cd-card', (els) => els.map((e) => ({
-  title: e.querySelector('.cd-title').textContent, pct: e.querySelector('.cd-pct').textContent, days: e.querySelector('.cd-days').textContent,
-  lit: e.querySelectorAll('.cd-bar i.on').length, segs: e.querySelectorAll('.cd-bar i').length, top: e.querySelector('.cd-top').textContent,
+  title: e.querySelector('.cd-title').textContent, pct: e.querySelector('.cd-pct').textContent, days: [...e.querySelectorAll('.cd-days > *')].map((n) => n.textContent).join(' ').toUpperCase(),
+  full: e.querySelectorAll('.cd-bar i.f').length, dots: e.querySelectorAll('.cd-bar i').length, anim: getComputedStyle(e).animationName,
   aria: e.querySelector('.cd-bar').getAttribute('aria-valuenow'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, x: Math.round(e.getBoundingClientRect().left),
 })))
 
@@ -94,14 +94,18 @@ for (const [w, h, tag] of [[1440, 1100, 'desk']]) {
   let list = await cards(page)
   ok(list.length === 4, `${tag}: four cards after adding four (${list.length})`)
   ok(JSON.stringify(list.map((c) => c.title)) === JSON.stringify(SORTED), `${tag}: ordered by target day: ${list.map((c) => c.title).join(' | ')}`)
-  for (const [title, , , pct, days, lit] of FOUR) {
+  const DAYMS = 86400000, dayN = (k) => Math.round(Date.parse(`${k}T12:00:00Z`) / DAYMS)
+  const todayK = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(NOW))
+  for (const [title, st, tg, pct, days] of FOUR) {
     const c = list.find((x) => x.title === title)
-    ok(!!c && c.pct === `${pct}%` && c.days === days && c.lit === lit && c.segs === 20 && c.aria === String(pct) && c.top.startsWith('>_ LOADING'), `${tag}: ${title}: ${c?.pct}, ${c?.days}, ${c?.lit}/20 lit (want ${pct}%, ${days}, ${lit})`)
+    const total = dayN(tg) - dayN(st), gone = dayN(todayK) - dayN(st), weeks = Math.ceil(total / 7), full = Math.floor(gone / 7)
+    ok(!!c && c.pct === `${pct}%` && c.days === days.replace(/ DAYS$/, ' DAYS') && c.aria === String(pct) && c.dots === weeks && c.full === full, `${tag}: ${title}: ${c?.pct}, ${c?.days}, ${c?.full}/${c?.dots} weeks (want ${pct}%, ${days}, ${full}/${weeks})`)
   }
-  ok(list.every((c) => Math.abs(c.w - c.h) <= 1), `${tag}: every card is square (${list.map((c) => `${Math.round(c.w)}x${Math.round(c.h)}`).join(', ')})`)
+  ok(list.every((c) => /hk-rise/.test(c.anim)), `${tag}: every card arrives with the habit cards' rise animation (${list.map((c) => c.anim).join(', ')})`)
   const cols = new Set(list.map((c) => c.x)).size; ok(cols >= 3, `${tag}: ${cols} columns`)
-  const look = await page.$eval('.cd-card', (e) => { const cs = getComputedStyle(e); return { bg: cs.backgroundColor, color: cs.color, font: cs.fontFamily, shadow: cs.textShadow, radius: cs.borderRadius } })
-  ok(look.bg === 'rgb(10, 13, 10)' && look.color === 'rgb(91, 242, 106)' && /mono|Menlo|Consolas/i.test(look.font) && look.shadow !== 'none' && parseFloat(look.radius) >= 20, `${tag}: dark card, terminal green, monospace, glow, rounded (${look.bg}, ${look.color}, ${look.radius})`)
+  const look = await page.$eval('.cd-card', (e) => { const cs = getComputedStyle(e); const h = document.querySelector('.hk-card:not(.cd-card)'); return { bg: cs.backgroundColor, radius: cs.borderRadius, font: cs.fontFamily, habit: h ? { bg: getComputedStyle(h).backgroundColor, radius: getComputedStyle(h).borderRadius } : null } })
+  ok(!look.habit || (look.bg === look.habit.bg && look.radius === look.habit.radius), `${tag}: the card has the habit card's fill and radius (${look.bg}, ${look.radius})`)
+  ok(!/mono|Menlo|Consolas/i.test(look.font), `${tag}: no monospace face, the two-typeface rule holds (${look.font.slice(0, 40)})`)
   const fontLeak = await page.evaluate(() => getComputedStyle(document.querySelector('.hk-h1')).fontFamily); ok(!/mono/i.test(fontLeak), `${tag}: the heading outside the cards keeps the app font (${fontLeak.slice(0, 40)})`)
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `${tag}: no sideways overflow (${over}px)`)
   const sneaky = await page.$$eval('.cd-room *', (els) => els.filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length); ok(sneaky === 0, `${tag}: nothing in the room pokes past the window`)

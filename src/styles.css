@@ -12842,26 +12842,30 @@ main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-r
 .cp-body .nt-title, .cp-pane .cp-body h1:not([class]) { font-size: 22px; }
 
 /* ============================================================
-   COUNTDOWNS (2026-12-15), the fourth view of Habits & Goals. His phone-widget look: near-black
-   rounded squares, terminal green with a glow, a segmented bar. The monospace face is the system's own
-   (no font file is loaded) and applies only inside .cd-card, so the two-typeface rule holds everywhere else.
+   COUNTDOWNS (2026-12-15), the fourth view of Habits & Goals. Redesigned the same day (his report: the first
+   version, near-black terminal squares, did not fit the room and had no entrance). It now reuses .hk-card,
+   .hk-top, .hk-ico, .hk-tiles and the .hk-anim entrance, so it moves and looks like the habits next to it.
    ============================================================ */
 .cd-room { padding-bottom: 16px; }
-.cd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 640px) { .cd-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 260px)); gap: 16px; } }
-.hk .cd-card { --cd: #5BF26A; position: relative; aspect-ratio: 1; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; padding: 16px 16px 18px; border: 0; border-radius: 26px; background: #0A0D0A; color: var(--cd); font-family: ui-monospace, 'SF Mono', 'IBM Plex Mono', Menlo, Consolas, monospace; text-shadow: 0 0 10px color-mix(in oklab, var(--cd) 55%, transparent); min-width: 0; overflow: hidden; transition: transform 160ms var(--hk-ease, ease); }
-.hk .cd-card:active { transform: scale(0.97); }
-.hk .cd-card:focus-visible { outline: 2px solid var(--cd); outline-offset: 3px; }
-.cd-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: .06em; font-weight: 600; }
-.cd-pct { font-variant-numeric: tabular-nums; }
-.cd-title { font-size: clamp(19px, 5.4vw, 27px); line-height: 1.16; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.cd-days { font-size: 14px; letter-spacing: .08em; font-weight: 600; color: color-mix(in oklab, var(--cd) 72%, #0A0D0A); text-shadow: none; font-variant-numeric: tabular-nums; }
-.cd-bar { margin-top: auto; display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; padding: 3px; border: 1.5px solid color-mix(in oklab, var(--cd) 80%, #0A0D0A); height: 30px; }
-.cd-bar i { background: transparent; }
-.cd-bar i.on { background: var(--cd); box-shadow: 0 0 6px color-mix(in oklab, var(--cd) 60%, transparent); }
-.hk .cd-add { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 26px; border: 2px dashed var(--hk-line-2); background: none; color: var(--hk-muted); font-weight: 700; font-size: 13.5px; transition: transform 160ms var(--hk-ease, ease), background 160ms ease; }
+.hk .cd-card { cursor: pointer; transition: transform 140ms var(--hk-ease); }
+.hk .cd-card:active { transform: scale(0.985); }
+.hk .cd-card .hk-top { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.hk .cd-card .hk-name { cursor: pointer; }
+.hk .cd-card .hk-name:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 6px; }
+.hk .cd-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cd-days { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.cd-days b { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--c) var(--hk-cpct), #12100C); }
+.cd-days b.is-word { font-size: 20px; text-transform: capitalize; }
+.cd-days i { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hk-faint); margin-top: 3px; }
+.hk .cd-bar { gap: 3px; }
+.hk .cd-bar i.p { background: color-mix(in oklab, var(--c) 52%, var(--hk-dot)); }
+.cd-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--hk-muted); }
+.cd-pct { font-weight: 700; color: var(--hk-ink); font-variant-numeric: tabular-nums; }
+.hk .cd-add { min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; border: 1.5px dashed var(--hk-line-2); background: none; color: var(--hk-muted); font-weight: 700; font-size: 13.5px; transition: transform 140ms var(--hk-ease), background 160ms ease; }
 .hk .cd-add:hover { background: var(--hk-card); }
 .hk .cd-add:active { transform: scale(0.97); }
+.hk-anim .cd-add { animation: hk-rise 460ms var(--hk-ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@media (prefers-reduced-motion: reduce) { .hk-anim .cd-add { animation: none; } .hk .cd-add, .hk .cd-card { transition: none; } }
 .cd-days2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cd-days2:has(.cd-cal) { grid-template-columns: 1fr; }
 .cd-pick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; position: relative; }
@@ -12879,7 +12883,7 @@ main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-r
 .cd-calgrid button[aria-pressed="true"] { background: var(--hk-accent); color: var(--hk-accent-ink); }
 .cd-calgrid button:hover:not([aria-pressed="true"]) { background: var(--hk-card); }
 .cd-calnow { height: 32px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--hk-card); color: var(--hk-muted); font-weight: 700; font-size: 12.5px; }
-.cd-green { box-shadow: inset 0 0 0 2px #0A0D0A; }
+.cd-auto { box-shadow: inset 0 0 0 2px var(--hk-card); outline: 1.5px dashed var(--hk-line-2); outline-offset: 1px; }
 .cd-delete { width: 100%; height: 44px; border-radius: 14px; border: 0; background: none; color: var(--alert, #D9473B); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .cd-problem { color: var(--alert, #D9473B); }
 @media (prefers-reduced-motion: reduce) { .cd-card, .cd-add { transition: none; } }

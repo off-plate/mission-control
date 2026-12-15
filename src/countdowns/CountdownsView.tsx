@@ -1,29 +1,52 @@
-/* THE COUNTDOWNS VIEW of Habits & Goals (2026-12-15, his ask, from his phone-widget screenshot): one dark
-   terminal card per thing he is counting down to, ">_ LOADING 78%", the title, "75 DAYS" and a segmented bar
-   that fills as the days go. Tap a card to edit it or delete it; the tile at the end adds one.
-   The fonts and colours are local to .cd-card; nothing here leaks onto another page. */
+/* THE COUNTDOWNS VIEW of Habits & Goals (2026-12-15). One card per thing he counts down to, in the same card
+   language as every habit and goal (white card, coloured icon chip, a grid of dots that wipes in), with the days
+   left as the big number. The dots are one a week of the stretch. Tap a card to edit or delete; the tile at the end adds one. */
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import * as Icon from '../icons'
-import { PALETTE } from '../hkparts'
+import { PALETTE, colorFor } from '../hkparts'
 import type { Countdown } from '../types'
-import { addDays, isDay, leftWords, litSegments, pragueToday, percent } from './calc'
+import { addDays, daysBetween, daysLeft, isDay, leftWords, pragueToday, percent } from './calc'
 import { DatePick } from './DatePick'
 
-export const SEGMENTS = 20
+export const WEEKS_PER_ROW = 26
 
-function Card({ c, today, onOpen }: { c: Countdown; today: string; onOpen: () => void }) {
+const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const niceDay = (k: string) => dayFmt.format(new Date(`${k}T12:00:00Z`))
+
+/** One dot a week of the stretch: weeks already gone are full, the week we are in is half, today's week is ringed. */
+function weekDots(start: string, target: string, today: string) {
+  const total = Math.max(1, daysBetween(start, target))
+  const gone = Math.max(0, Math.min(total, daysBetween(start, today)))
+  const n = Math.max(1, Math.ceil(total / 7))
+  const done = gone >= total
+  return Array.from({ length: n }, (_, i) => {
+    const from = i * 7
+    const cls = done || gone >= from + 7 ? 'f' : gone > from ? 'p t' : gone === from && gone < total ? 't' : ''
+    return cls
+  })
+}
+
+function Card({ c, i, today, onOpen }: { c: Countdown; i: number; today: string; onOpen: () => void }) {
   const pct = percent(c.start, c.target, today)
-  const lit = litSegments(pct, SEGMENTS)
+  const dots = weekDots(c.start, c.target, today)
+  const d = daysLeft(c.target, today)
+  const unit = d === 1 ? 'day' : 'days'
   return (
-    <button className="cd-card" data-id={c.id} style={c.color ? { ['--cd' as string]: c.color } : undefined} onClick={onOpen} aria-label={`${c.title}, ${leftWords(c.target, today).toLowerCase()}, ${pct} percent. Edit`}>
-      <span className="cd-top"><span>{'>_ LOADING'}</span><span className="cd-pct">{pct}%</span></span>
-      <span className="cd-title">{c.title}</span>
-      <span className="cd-days">{leftWords(c.target, today)}</span>
-      <span className="cd-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}
-      </span>
-    </button>
+    <article className="hk-card cd-card" data-id={c.id} onClick={onOpen} style={{ ['--c' as string]: c.color ?? colorFor(c.id), ['--i' as string]: Math.min(i, 14) }}>
+      <div className="hk-top">
+        <span className="hk-ico"><Icon.Hourglass size={20} /></span>
+        <button className="hk-name" onClick={onOpen} aria-label={`${c.title}, ${leftWords(c.target, today).toLowerCase()}, ${pct} percent. Edit`}>
+          <span className="hk-title cd-title">{c.title}</span>
+          <span className="hk-sub">Lands <b>{niceDay(c.target)}</b></span>
+        </button>
+        <span className="cd-days" aria-hidden="true">{d > 0 ? <><b>{d}</b><i>{unit}</i></> : <b className="is-word">{leftWords(c.target, today).toLowerCase()}</b>}</span>
+      </div>
+      <div className="hk-tiles is-goal cd-bar" style={{ gridTemplateColumns: `repeat(${WEEKS_PER_ROW}, 1fr)` }} role="progressbar" aria-label="Weeks gone" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        {dots.map((k, j) => <i key={j} className={k} />)}
+      </div>
+      <div className="cd-foot"><span className="cd-pct">{pct}%</span><span>gone since {niceDay(c.start)}</span></div>
+    </article>
   )
 }
 
@@ -61,7 +84,7 @@ function CountdownSheet({ c, onClose, onSaved }: { c: Countdown | null; onClose:
         </div>
         <div className="hk-field"><label>Colour</label>
           <div className="hk-swatches">
-            <button className="cd-green" style={{ ['--c' as string]: '#5BF26A' }} aria-pressed={!color} aria-label="Terminal green" onClick={() => setColor(undefined)} />
+            <button className="cd-auto" style={{ ['--c' as string]: colorFor(c?.id ?? 'new') }} aria-pressed={!color} aria-label="Automatic colour" onClick={() => setColor(undefined)} />
             {PALETTE.slice(0, 9).map((p) => <button key={p} style={{ ['--c' as string]: p }} aria-pressed={color === p} aria-label="Colour" onClick={() => setColor(p)} />)}
           </div>
         </div>
@@ -85,9 +108,11 @@ export function CountdownsView({ newSignal, say, onSheet }: { newSignal: number;
   const open = sheet?.id ? countdowns.find((c) => c.id === sheet.id) ?? null : null
   return (
     <section className="cd-room" aria-label="Countdowns">
-      <div className="cd-grid">
-        {sorted.map((c) => <Card key={c.id} c={c} today={today} onOpen={() => setSheet({ id: c.id })} />)}
-        <button className="cd-add" onClick={() => setSheet({ id: null })}><Icon.Plus size={22} /><span>New countdown</span></button>
+      <div className="hk-anim">
+        <div className="hk-cards cd-grid">
+          {sorted.map((c, i) => <Card key={c.id} c={c} i={i} today={today} onOpen={() => setSheet({ id: c.id })} />)}
+          <button className="cd-add" style={{ ['--i' as string]: Math.min(sorted.length, 14) }} onClick={() => setSheet({ id: null })}><Icon.Plus size={22} /><span>New countdown</span></button>
+        </div>
       </div>
       {sheet && (sheet.id === null || open) && <CountdownSheet key={sheet.id ?? 'new'} c={open} onClose={() => setSheet(null)} onSaved={(t) => { setSheet(null); say(t) }} />}
     </section>

@@ -102,7 +102,7 @@ function loadMC(mc) {
   S.backlogExtra = 0;
   S.habits = mc.habits;
   S.routines = mc.routines.map(r => ({ ...r, steps: r.steps.map((st, i) => ({ id: r.id + '-s' + i, ...st, done: !!st.done })) }));
-  S.goals = mc.goals; S.quitting = mc.quitting;
+  S.goals = mc.goals; S.quitting = mc.quitting; S.countdowns = mc.countdowns || [];
   S.notes = mc.notes.items; S.folders = mc.notes.folders;
   S.people = mc.people; S.prospects = mc.prospects; S.invoices = mc.invoices || []; S.bills = mc.bills; S.ideas = mc.ideas;
   S.focus = { sessions: mc.focusToday.sessions, minutes: mc.focusToday.minutes };
@@ -2096,7 +2096,7 @@ function hkGrid(id, done, big) {
   for (let i = 0; i < 84; i++) { const v = hkVal(h, i), c = Math.floor(i / 7), w = i % 7; const cls = v == null ? '' : v >= 1 ? 'on' : v > 0 ? 'half' : 'miss'; s += `<circle class="dt ${cls}${i === HT ? ' hk-now' : ''}" cx="${c * g + g / 2}" cy="${w * g + g / 2}" r="${v == null ? r * .35 : r}"/>`; }
   return `<svg class="dts hk${big ? ' big' : ''}" viewBox="0 0 ${12 * g} ${7 * g}" width="100%" aria-hidden="true">${s}</svg>`;
 }
-const H_SEC = { habits: 'Habits', goals: 'Goals', quit: 'Quitting' };
+const H_SEC = { habits: 'Habits', goals: 'Goals', quit: 'Quitting', countdowns: 'Countdowns' };
 V.habits = {
   title: () => H_SEC[S.ui.hSeg || 'habits'],
   /* The same chip as Plan's, in the same left column: which section, and a picker for the other two. */
@@ -2105,8 +2105,8 @@ V.habits = {
   render(a, e) {
     if (a.seg && !e.segSet) { S.ui.hSeg = a.seg; e.segSet = 1; }
     const seg = S.ui.hSeg || 'habits';
-    const top = `<div class="seg" style="margin-bottom:12px">${[['habits', 'Habits'], ['goals', 'Goals'], ['quit', 'Quitting']].map(([id, l]) => `<button class="${seg === id ? 'on' : ''}" data-a="hSeg" data-x="${id}">${l}</button>`).join('')}</div>`;
-    return top + (seg === 'habits' ? habitsBody() : seg === 'goals' ? goalsBody() : quitBody());
+    const top = `<div class="seg" style="margin-bottom:12px">${[['habits', 'Habits'], ['goals', 'Goals'], ['quit', 'Quitting'], ['countdowns', 'Countdowns']].map(([id, l]) => `<button class="${seg === id ? 'on' : ''}" data-a="hSeg" data-x="${id}">${l}</button>`).join('')}</div>`;
+    return top + (seg === 'habits' ? habitsBody() : seg === 'goals' ? goalsBody() : seg === 'countdowns' ? countdownsBody() : quitBody());
   }
 };
 A.hSeg = (el, x) => { S.ui.hSeg = x; const e = top_(); renderTop(e); renderBody(e, true); };
@@ -2133,8 +2133,36 @@ function habitsBody() {
   <div class="sl">No set day</div>${nos.map(rcard).join('')}`;
 }
 A.hevySync = () => hevySync();
+
+/* ---------- countdowns (2026-12-15): his phone-widget look, one card per thing he counts down to ---------- */
+function countdownsBody() {
+  const cards = S.countdowns.map(c => `<button class="cdc" data-a="cdSheet" data-x="${c.id}" ${c.color ? `style="--cd:${esc(c.color)}"` : ''} aria-label="${esc(c.title)}, ${esc(c.left.toLowerCase())}, ${c.pct} percent. Edit"><span class="cdc-top"><span>&gt;_ LOADING</span><span class="cdc-pct">${c.pct}%</span></span><span class="cdc-title">${esc(c.title)}</span><span class="cdc-days">${esc(c.left)}</span><span class="cdc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}">${Array.from({ length: 20 }, (_, i) => `<i class="${i < c.lit ? 'on' : ''}"></i>`).join('')}</span></button>`).join('');
+  return `<div class="cdg">${cards}<button class="cdc-add" data-a="cdSheet" data-x="">${ico('plus')}<span>New countdown</span></button></div>`;
+}
+A.cdSheet = (el, id) => {
+  const c = id ? S.countdowns.find(x => x.id === id) : null; S.ui.cdEdit = c ? c.id : '';
+  const t = isoOff(0);
+  sheet('cdsheet', {
+    title: c ? 'Edit countdown' : 'New countdown', focus: '#cdn', live: false,
+    body: () => `<input class="fld" id="cdn" maxlength="60" placeholder="e.g. I'll buy a car" aria-label="Name" value="${esc(c ? c.title : '')}" data-enter="cdSave" autocomplete="off"><div class="hstack" style="margin-top:10px;gap:8px"><label class="cdf" style="flex:1"><span class="lb">Started</span><input class="fld" id="cds" type="date" aria-label="Started" value="${c ? c.start : t}"></label><label class="cdf" style="flex:1"><span class="lb">Lands on</span><input class="fld" id="cdt" type="date" aria-label="Lands on" value="${c ? c.target : ''}"></label></div>${c ? `<button class="key t sm red" style="margin-top:14px" data-a="cdDel">Delete countdown</button>` : ''}`,
+    foot: () => `<button class="key t" data-a="sheetX">Cancel</button><button class="key" data-a="cdSave">${c ? 'Save' : 'Add countdown'}</button>`
+  });
+};
+A.cdSave = () => {
+  const n = $('#cdn').value.trim(), s0 = $('#cds').value, t0 = $('#cdt').value;
+  if (!n) { toast('Give it a name'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s0) || !/^\d{4}-\d{2}-\d{2}$/.test(t0)) { toast('Pick both days'); return; }
+  if (t0 <= s0) { toast('The target day must come after the start day'); return; }
+  const id = S.ui.cdEdit;
+  if (id) B.store().updateCountdown(id, { title: n, start: s0, target: t0 }); else B.store().addCountdown({ title: n, start: s0, target: t0 });
+  closeSheet('cdsheet'); toast(id ? 'Countdown saved' : 'Countdown added');
+};
+A.cdDel = () => {
+  const id = S.ui.cdEdit, c = S.countdowns.find(x => x.id === id); if (!c) return;
+  B.store().deleteCountdown(id); closeSheet('cdsheet'); undoable('Removed ' + c.title, () => B.store().undoDelete());
+};
 /* The + follows the section: a goal on Goals, a quit on Quitting, a habit on Habits. */
-A.addHabitMenu = () => { const sec = S.ui.hSeg || 'habits'; if (sec === 'goals') return A.goalNew(); S.ui.hk = sec === 'quit' ? 1 : 0; A.habitNew(); };
+A.addHabitMenu = () => { const sec = S.ui.hSeg || 'habits'; if (sec === 'goals') return A.goalNew(); if (sec === 'countdowns') return A.cdSheet(null, ''); S.ui.hk = sec === 'quit' ? 1 : 0; A.habitNew(); };
 A.goalNew = () => { S.ui.gtf = 'quarter'; sheet('goalnew', {
   title: 'New goal', focus: '#gnm', live: false,
   body: () => `<input class="fld" id="gnm" placeholder="e.g. Read 2 books" aria-label="Goal" data-enter="goalSave" autocomplete="off"><div class="hstack" style="margin-top:10px;gap:8px"><input class="fld" id="gtg" inputmode="decimal" placeholder="Target" aria-label="Target" style="flex:1"><input class="fld" id="gun" placeholder="Unit, e.g. books" aria-label="Unit" style="flex:1.4" autocomplete="off"></div><div class="sl">Period</div><div class="chips">${[['weekly', 'This week'], ['monthly', 'This month'], ['quarter', 'This quarter'], ['half', 'Half year']].map(([t, l]) => `<button class="chip ${t === 'quarter' ? 'on' : ''}" data-a="gnTf" data-x="${t}">${l}</button>`).join('')}</div>`,

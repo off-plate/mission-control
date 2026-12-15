@@ -12840,3 +12840,53 @@ main > .page > *:nth-child(n+7), .hp-cards > *:nth-child(n+7), .tl-rungs > .tl-r
 .cp-rail .btn-sq-label { letter-spacing: 0; }
 .cp-body .hk-h1, .cp-body .rem-h1, .cp-body .ib-h1 { font-size: 22px; line-height: 1.15; }
 .cp-body .nt-title, .cp-pane .cp-body h1:not([class]) { font-size: 22px; }
+
+/* ============================================================
+   COUNTDOWNS (2026-12-15), the fourth view of Habits & Goals. His phone-widget look: near-black
+   rounded squares, terminal green with a glow, a segmented bar. The monospace face is the system's own
+   (no font file is loaded) and applies only inside .cd-card, so the two-typeface rule holds everywhere else.
+   ============================================================ */
+.cd-room { padding-bottom: 16px; }
+.cd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .cd-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 260px)); gap: 16px; } }
+.hk .cd-card { --cd: #5BF26A; position: relative; aspect-ratio: 1; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; padding: 16px 16px 18px; border: 0; border-radius: 26px; background: #0A0D0A; color: var(--cd); font-family: ui-monospace, 'SF Mono', 'IBM Plex Mono', Menlo, Consolas, monospace; text-shadow: 0 0 10px color-mix(in oklab, var(--cd) 55%, transparent); min-width: 0; overflow: hidden; transition: transform 160ms var(--hk-ease, ease); }
+.hk .cd-card:active { transform: scale(0.97); }
+.hk .cd-card:focus-visible { outline: 2px solid var(--cd); outline-offset: 3px; }
+.cd-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: .06em; font-weight: 600; }
+.cd-pct { font-variant-numeric: tabular-nums; }
+.cd-title { font-size: clamp(19px, 5.4vw, 27px); line-height: 1.16; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.cd-days { font-size: 14px; letter-spacing: .08em; font-weight: 600; color: color-mix(in oklab, var(--cd) 72%, #0A0D0A); text-shadow: none; font-variant-numeric: tabular-nums; }
+.cd-bar { margin-top: auto; display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; padding: 3px; border: 1.5px solid color-mix(in oklab, var(--cd) 80%, #0A0D0A); height: 30px; }
+.cd-bar i { background: transparent; }
+.cd-bar i.on { background: var(--cd); box-shadow: 0 0 6px color-mix(in oklab, var(--cd) 60%, transparent); }
+.hk .cd-add { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 26px; border: 2px dashed var(--hk-line-2); background: none; color: var(--hk-muted); font-weight: 700; font-size: 13.5px; transition: transform 160ms var(--hk-ease, ease), background 160ms ease; }
+.hk .cd-add:hover { background: var(--hk-card); }
+.hk .cd-add:active { transform: scale(0.97); }
+.cd-days2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cd-days2:has(.cd-cal) { grid-template-columns: 1fr; }
+.cd-pick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; position: relative; }
+.cd-pick > label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--hk-faint); font-weight: 700; }
+.cd-pickbtn { height: 46px; border-radius: 12px; border: 0; background: var(--hk-card-2); color: var(--hk-ink); font-size: 15px; font-weight: 600; text-align: left; padding: 0 14px; }
+.cd-pickbtn[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--hk-accent); }
+.cd-cal { margin-top: 4px; padding: 10px; border-radius: 16px; background: var(--hk-card-2); display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.cd-calhead { display: flex; align-items: center; gap: 4px; width: 100%; }
+.cd-calhead b { min-width: 0; font-size: 14px; flex: 0 1 auto; padding: 0 4px; white-space: nowrap; }
+.cd-sp { flex: 1; }
+.cd-calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: 100%; }
+.cd-calgrid .cd-wd { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--hk-faint); text-align: center; padding: 4px 0; font-weight: 700; }
+.cd-calgrid button { height: 36px; border-radius: 10px; border: 0; background: none; color: var(--hk-ink); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cd-calgrid button.is-today { box-shadow: inset 0 0 0 1.5px var(--hk-line-2); }
+.cd-calgrid button[aria-pressed="true"] { background: var(--hk-accent); color: var(--hk-accent-ink); }
+.cd-calgrid button:hover:not([aria-pressed="true"]) { background: var(--hk-card); }
+.cd-calnow { height: 32px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--hk-card); color: var(--hk-muted); font-weight: 700; font-size: 12.5px; }
+.cd-green { box-shadow: inset 0 0 0 2px #0A0D0A; }
+.cd-delete { width: 100%; height: 44px; border-radius: 14px; border: 0; background: none; color: var(--alert, #D9473B); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cd-problem { color: var(--alert, #D9473B); }
+@media (prefers-reduced-motion: reduce) { .cd-card, .cd-add { transition: none; } }
+
+/* Four named views no longer fit between the page tabs and the New button on a laptop: below 1800px only the
+   pressed view keeps its name, the others are icons (their aria-label stays). */
+@media (min-width: 900px) and (max-width: 1799px) {
+  .hk-views button[aria-pressed="false"] .hk-vlab { display: none; }
+  .hk-views button[aria-pressed="false"] { padding: 0 11px; }
+}

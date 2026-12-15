@@ -9,10 +9,11 @@ import type { PeopleSlice } from './people'
 import type { ProspectsSlice } from './prospects'
 import type { InvoicesSlice } from './invoices'
 import type { GymSlice } from './gym'
+import type { CountdownsSlice } from './countdowns'
 import type {
   ViewId, FocusSession, HabitSlip, HabitTick, RoutineDone, StepEntry, StepTick, RoutineCadence,
   AssistantEntry, CoachSession, DayTaskLog, Goal, Idea, IdeaCard, Reminder, ReminderList,
-  Person, PersonBond, PersonContact, Prospect, GymGoal, Invoice, InvoiceClient, InvoiceProfile,
+  Person, PersonBond, PersonContact, Prospect, GymGoal, Countdown, Invoice, InvoiceClient, InvoiceProfile,
   Note, NoteFolder, Routine, HabitDef, LedgerEntry, PageId, PlanState, Project, ReviewState, SpaceId, Task,
 } from '../types'
 
@@ -112,6 +113,8 @@ export interface PersistedState {
   /** The Health page's own permanent PR targets -- see types/gym.ts for why
    *  these are separate from the main Goals page's periodic ones. */
   gymGoals?: GymGoal[]
+  /** Habits & Goals > Countdowns: things he is counting down to. */
+  countdowns?: Countdown[]
   /** Invoices, the contacts he bills, and his own supplier row. */
   invoices?: Invoice[]
   invoiceClients?: InvoiceClient[]
@@ -197,6 +200,10 @@ export interface Store extends PersistedState {
   addGymGoal: GymSlice['addGymGoal']
   updateGymGoal: GymSlice['updateGymGoal']
   deleteGymGoal: GymSlice['deleteGymGoal']
+  countdowns: Countdown[]
+  addCountdown: CountdownsSlice['addCountdown']
+  updateCountdown: CountdownsSlice['updateCountdown']
+  deleteCountdown: CountdownsSlice['deleteCountdown']
   invoices: Invoice[]
   invoiceClients: InvoiceClient[]
   invoiceSupplier: InvoiceProfile | undefined

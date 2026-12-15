@@ -20,6 +20,7 @@ import { useInvoicesSlice } from './store/invoices'
 import { useInvoiceCloud } from './invoicecloud'
 import type { OutreachEvent, SheetRow } from './prospectcalc'
 import { useGymSlice } from './store/gym'
+import { useCountdownsSlice } from './store/countdowns'
 import { useConnectionsSlice } from './store/connections'
 import { useCoachSlice } from './store/coach'
 import { useAssistantSlice } from './store/assistant'
@@ -217,6 +218,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   graveyardRef.current = graveyard
   const gymSlice = useGymSlice(persisted, { armUndo, bury, digUp })
   const { gymGoals, setGymGoals } = gymSlice
+  const countdownsSlice = useCountdownsSlice(persisted, { armUndo, bury, digUp })
+  const { countdowns, setCountdowns } = countdownsSlice
   const invoicesSlice = useInvoicesSlice(persisted, { armUndo, bury, digUp })
   const { invoices, setInvoices, invoiceClients, setInvoiceClients, invoiceProfile, setInvoiceProfile } = invoicesSlice
   /* Every invoice row is mirrored into its own Supabase table (invoicecloud.ts). */
@@ -370,7 +373,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const tasksS = stamp('tasks', tasks), ideasS = stamp('ideas', ideas), goalsS = stamp('goals', goals), projectsS = stamp('projects', projects)
     const state: PersistedState = {
       version: 3, tasks: tasksS, habits, goals: goalsS, projects: projectsS, ledger, plan, review, assistantLog, coachSessions, routines, ideas: ideasS,
-      notes, noteFolders, ideaBoard, reminders, reminderLists, prompts, people, personBonds, personContacts, prospects, gymGoals, invoices, invoiceClients, invoiceProfile,
+      notes, noteFolders, ideaBoard, reminders, reminderLists, prompts, people, personBonds, personContacts, prospects, gymGoals, countdowns, invoices, invoiceClients, invoiceProfile,
       savedAt: Date.now(), lastWrite: { dev: deviceId(), name: deviceName(), at: Date.now() },
       weekKey: isoWeekKey(), records, fixes: 1, schema: STORAGE_KEY, removedSeeds, focusSessions,
       habitLog, routineLog, slips, stepLog, stepTicks, dayLog, dailyDone, dailySkipped, spaceGuessed, graveyard, twoLives, reels, tunes, reelFiles, lastRollDay: lastRollDay ?? localDateKey(),
@@ -413,7 +416,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (firstSave.current) { firstSave.current = false; flushLocal(); return }
     window.clearTimeout(localSaveTimer.current)
     localSaveTimer.current = window.setTimeout(flushLocal, 300)
-  }, [tasks, habits, goals, projects, ledger, plan, review, assistantLog, coachSessions, routines, ideas, notes, noteFolders, records, removedSeeds, focusSessions, habitLog, routineLog, slips, stepLog, stepTicks, dayLog, dailyDone, dailySkipped, graveyard, twoLives, reels, tunes, reelFiles, ideaBoard, reminders, reminderLists, prompts, people, personBonds, personContacts, prospects, gymGoals, invoices, invoiceClients, invoiceProfile, activeFocus])
+  }, [tasks, habits, goals, projects, ledger, plan, review, assistantLog, coachSessions, routines, ideas, notes, noteFolders, records, removedSeeds, focusSessions, habitLog, routineLog, slips, stepLog, stepTicks, dayLog, dailyDone, dailySkipped, graveyard, twoLives, reels, tunes, reelFiles, ideaBoard, reminders, reminderLists, prompts, people, personBonds, personContacts, prospects, gymGoals, countdowns, invoices, invoiceClients, invoiceProfile, activeFocus])
 
   /* ---- state that arrived from somewhere else ----
      Another tab of this browser, or this account on another device. Merged in,
@@ -470,6 +473,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (Array.isArray(p.personContacts)) setPersonContacts(p.personContacts)
     if (Array.isArray(p.prospects)) setProspects(p.prospects)
     if (Array.isArray(p.gymGoals)) setGymGoals(p.gymGoals)
+    if (Array.isArray(p.countdowns)) setCountdowns(p.countdowns)
     if (Array.isArray(p.invoices)) setInvoices(p.invoices)
     if (Array.isArray(p.invoiceClients)) setInvoiceClients(p.invoiceClients)
     if (Array.isArray(p.invoiceProfile)) setInvoiceProfile(p.invoiceProfile)
@@ -780,6 +784,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     prospects, addProspect: prospectsSlice.addProspect, updateProspect: prospectsSlice.updateProspect, deleteProspect: prospectsSlice.deleteProspect,
     logTouch: prospectsSlice.logTouch, removeTouch: prospectsSlice.removeTouch, applyOutreach: prospectsSlice.applyOutreach,
     gymGoals, addGymGoal: gymSlice.addGymGoal, updateGymGoal: gymSlice.updateGymGoal, deleteGymGoal: gymSlice.deleteGymGoal,
+    countdowns, addCountdown: countdownsSlice.addCountdown, updateCountdown: countdownsSlice.updateCountdown, deleteCountdown: countdownsSlice.deleteCountdown,
     invoices, invoiceClients, invoiceSupplier: invoiceProfile[0],
     saveInvoice: invoicesSlice.saveInvoice, patchInvoice: invoicesSlice.patchInvoice, deleteInvoice: invoicesSlice.deleteInvoice,
     saveInvoiceClient: invoicesSlice.saveInvoiceClient, deleteInvoiceClient: invoicesSlice.deleteInvoiceClient, saveInvoiceProfile: invoicesSlice.saveInvoiceProfile,

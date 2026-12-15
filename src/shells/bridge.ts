@@ -29,6 +29,7 @@ import {
   habitGate, habitTarget, isTimeFed, slipCount, slipDays, spaceFolderId,
   type ContactChannel, type PageId, type PersonTier, type SpaceId, type TaskCategory, type TouchStep, type ViewId,
 } from '../types'
+import { daysLeft as cdDaysLeft, leftWords as cdLeftWords, litSegments as cdLit, percent as cdPercent, pragueToday } from '../countdowns/calc'
 import { goalPace, goalPeriodKey, goalPeriodRange, isEstimated, localDateKey, taskMinutes, type GoalTf } from '../util'
 
 type Store = ReturnType<typeof useStore>
@@ -347,6 +348,11 @@ export function toMC(inp: ShellInput) {
     categories: { call: '#B5714F', admin: '#6C82A6', deep: '#8A6A4E', quick: '#5E9A96' },
     slots: SLOTS.map((sl) => ({ id: sl.id, label: sl.label, hours: sl.hint, capMin: (sl.to - sl.from) * 60 })),
     habits, habitGrid, routines, goals, quitting,
+    /* Habits & Goals > Countdowns: the same maths as the classic page (src/countdowns/calc.ts), sorted by target day. */
+    countdowns: [...s.countdowns].sort((a, c) => a.target.localeCompare(c.target) || a.createdAt - c.createdAt).map((c) => {
+      const t = pragueToday(), pct = cdPercent(c.start, c.target, t)
+      return { id: c.id, title: c.title, start: c.start, target: c.target, color: c.color ?? '', pct, left: cdLeftWords(c.target, t), daysLeft: cdDaysLeft(c.target, t), lit: cdLit(pct, 20) }
+    }),
     notes: { items: notes, folders, defaultFolder: { personal: dumpFolder('personal'), work: dumpFolder('work') }, aiActions: [] as string[] },
     people, prospectStages: [...SHEET_STATUSES] as string[], prospects, invoices,
     bills, ideas: s.ideaBoard.map((c) => ({ id: c.id, title: c.title, body: c.body ?? '', color: c.color, kind: 'Idea', done: !!c.doneAt, createdAt: c.createdAt, updatedAt: c.updatedAt })),
@@ -420,7 +426,7 @@ export function useShellBridge(skin: SkinId): { mc: MC; api: ShellApi } {
     // every second and is deliberately not a dependency (the shell counts down itself).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.tasks, s.habits, s.habitLog, s.routines, s.routineLog, s.goals, s.slips, s.focusSessions, s.notes, s.noteFolders, s.people, s.personContacts,
-      s.prospects, s.invoices, s.projects, s.ideaBoard, s.plan, s.ledger, s.gymGoals, s.activeFocus, s.dailyDone, s.dailySkipped, s.space, s.syncOrigin,
+      s.prospects, s.invoices, s.projects, s.ideaBoard, s.plan, s.ledger, s.gymGoals, s.countdowns, s.activeFocus, s.dailyDone, s.dailySkipped, s.space, s.syncOrigin,
       pomo.focusMin, pomo.breakMin, pomo.cyclesDone, cal, health, compass, weather, sync.phase, sync.lastSyncedAt, skin, day, gymReads],
   )
 

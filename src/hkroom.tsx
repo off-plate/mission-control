@@ -29,6 +29,7 @@ import { goalPace, goalPeriodKey, goalPeriodRange, localDateKey } from './util'
 import { ICONS, guessIcon, colorFor, fmt, HkRing, tileSize } from './hkparts'
 import { DAY, Item, Kind, PARTS, isHabitKind, keyAgo, short } from './hkroom/shared'
 import { DetailSheet, LogSheet, NewSheet } from './hkroom/sheets'
+import { CountdownsView } from './countdowns/CountdownsView'
 const partNow = () => { const h = new Date().getHours(); return h < 12 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3 }
 const partOf = (h: HabitDef) => { const i = PARTS.findIndex((p) => p.slot === h.daypart); return i < 0 ? 4 : i }
 const FILTERS: [string, string][] = [['all', 'All'], ...PARTS.map((p, i) => [`p${i}`, p.label] as [string, string]), ['goal', 'Goals'], ['quit', 'Quitting']]
@@ -45,7 +46,12 @@ export function HabitKitRoom({ start = 'all' }: { start?: string }) {
      Its choice is kept apart from the full page's, so neither one overwrites the other (2026-12-07 sidebar pass). */
   const inPane = useContext(InPane)
   const viewKey = inPane ? 'mc:hk-view-pane' : 'mc:hk-view'
-  const [view, setView] = useState<'cards' | 'list' | 'week'>(() => { try { return (localStorage.getItem(viewKey) as 'cards') || (inPane ? 'list' : 'cards') } catch { return inPane ? 'list' : 'cards' } })
+  const VIEWS = ['cards', 'list', 'week', 'countdowns'] as const
+  type View = typeof VIEWS[number]
+  const [view, setView] = useState<View>(() => { try { const v = localStorage.getItem(viewKey) as View; return VIEWS.includes(v) ? v : inPane ? 'list' : 'cards' } catch { return inPane ? 'list' : 'cards' } })
+  /* Countdowns is the fourth view; the page's New button adds a countdown there instead of a habit. */
+  const [cdNew, setCdNew] = useState(0)
+  const newThing = () => { if (view === 'countdowns') setCdNew((n) => n + 1); else setSheet({ kind: 'new' }) }
   useEffect(() => { try { localStorage.setItem(viewKey, view) } catch { /* private mode */ } }, [view, viewKey])
   const startFilter = start === 'goal' || start === 'quit' ? start : 'all'
   const [filter, setFilter] = useState(startFilter)
@@ -383,25 +389,27 @@ export function HabitKitRoom({ start = 'all' }: { start?: string }) {
         {/* On a wide screen the views sit here, named; on the phone they are the floating pill. */}
         <TopSlot className="hk-actions">
         <div className="hk-views" role="group" aria-label="View">
-          {(['cards', 'list', 'week'] as const).map((v) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
-              {v === 'cards' ? <Icon.AppsGrid size={16} /> : v === 'list' ? <Icon.Checklist size={16} /> : <Icon.Table size={16} />}
-              {{ cards: 'Cards', list: 'Checklist', week: 'Week' }[v]}
+          {VIEWS.map((v) => (
+            <button key={v} aria-pressed={view === v} aria-label={{ cards: 'Cards', list: 'Checklist', week: 'Week', countdowns: 'Countdowns' }[v]} onClick={() => setView(v)}>
+              {v === 'cards' ? <Icon.AppsGrid size={16} /> : v === 'list' ? <Icon.Checklist size={16} /> : v === 'week' ? <Icon.Table size={16} /> : <Icon.Hourglass size={16} />}
+              <span className="hk-vlab">{{ cards: 'Cards', list: 'Checklist', week: 'Week', countdowns: 'Countdowns' }[v]}</span>
             </button>
           ))}
         </div>
-        <button className="hk-newbtn" onClick={() => setSheet({ kind: 'new' })}><Icon.Plus size={16} />New</button>
-        <button className="hk-round is-plus" aria-label="New" onClick={() => setSheet({ kind: 'new' })}><Icon.Plus size={18} /></button>
+        <button className="hk-newbtn" onClick={newThing}><Icon.Plus size={16} />New</button>
+        <button className="hk-round is-plus" aria-label="New" onClick={newThing}><Icon.Plus size={18} /></button>
         </TopSlot>
       </div>
-      <div className="hk-chips" role="group" aria-label="Show">
+      {view !== 'countdowns' && <div className="hk-chips" role="group" aria-label="Show">
         {FILTERS.map(([k, l]) => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
-      </div>
+      </div>}
 
-      {items.length === 0 && <p className="hk-empty">Nothing here yet. Tap + to add a habit, a routine, a goal or something you are quitting.</p>}
+      {view === 'countdowns' && <CountdownsView newSignal={cdNew} say={(t) => { if (t) say(t) }} onSheet={() => setToast(null)} />}
+
+      {view !== 'countdowns' && items.length === 0 && <p className="hk-empty">Nothing here yet. Tap + to add a habit, a routine, a goal or something you are quitting.</p>}
 
       {/* Keyed on view and filter: switching either replays the entrance; a tick does not. */}
-      <div className="hk-anim" key={`${view}-${filter}`}>
+      {view !== 'countdowns' && <div className="hk-anim" key={`${view}-${filter}`}>
       {view === 'cards' && <>
         {pinned && <div className="hk-cards is-pinned">{Card({ it: pinned, next: true, i: 0 })}</div>}
         {sections.map((c) => (
@@ -452,21 +460,21 @@ export function HabitKitRoom({ start = 'all' }: { start?: string }) {
           ))}
         </div>
       )}
-      </div>
+      </div>}
 
       {/* THE PHONE'S DOCK (his ask, 2026-10-26): the three views on the left,
           and on the same line the filters, swiped sideways. In every view. */}
       <div className="hk-dock">
         <nav className="hk-pill" aria-label="View">
-          {(['cards', 'list', 'week'] as const).map((v) => (
-            <button key={v} aria-pressed={view === v} aria-label={{ cards: 'Cards', list: 'Checklist', week: 'Week' }[v]} onClick={() => setView(v)}>
-              {v === 'cards' ? <Icon.AppsGrid size={20} /> : v === 'list' ? <Icon.Checklist size={20} /> : <Icon.Table size={20} />}
+          {VIEWS.map((v) => (
+            <button key={v} aria-pressed={view === v} aria-label={{ cards: 'Cards', list: 'Checklist', week: 'Week', countdowns: 'Countdowns' }[v]} onClick={() => setView(v)}>
+              {v === 'cards' ? <Icon.AppsGrid size={20} /> : v === 'list' ? <Icon.Checklist size={20} /> : v === 'week' ? <Icon.Table size={20} /> : <Icon.Hourglass size={20} />}
             </button>
           ))}
         </nav>
-        <nav className="hk-jump" aria-label="Show" ref={jumpRef}>
+        {view !== 'countdowns' && <nav className="hk-jump" aria-label="Show" ref={jumpRef}>
           {FILTERS.map(([k, l]) => <button key={k} data-filter={k} aria-pressed={filter === k} onClick={() => { setFilter(k); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{l}</button>)}
-        </nav>
+        </nav>}
       </div>
 
       {sheet && (

@@ -6,7 +6,7 @@
    the gap (FLIP), on every switch. Every card can be saved to MyMind. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store'
-import { Band, Select } from './ui'
+import { Band } from './ui'
 import * as Icon from './icons'
 import { useCompassAccount } from './billspage'
 import { saveLinkToMyMind, unsaveLinkFromMyMind } from './supabase'
@@ -33,13 +33,17 @@ export function DoomPage() {
   const { doomNotes } = useStore()
   const signedIn = useCompassAccount()
   const digests = useMemo<Digest[]>(() => [...doomNotes].sort((a, b) => b.updatedAt - a.updatedAt).map(parseDigest), [doomNotes])
-  const [pick, setPick] = useState<string | null>(null)
   const [cat, setCat] = useState('all')
   const [saved, setSaved] = useState<Set<string>>(readSaved)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const cur = digests.find((d) => d.id === pick) ?? digests[0]
-  const items = useMemo(() => (cur ? cur.sections.flatMap((s) => s.items.map((it) => ({ ...it, cat: s.name }))) : []), [cur])
+  /* Every sync, newest first, in one feed: a reel seen in two syncs shows once (the newest). Only the latest sync's time is shown. */
+  const cur = digests[0]
+  const items = useMemo(() => {
+    const seen = new Set<string>()
+    return digests.flatMap((d) => d.sections.flatMap((s) => s.items.map((it) => ({ ...it, cat: s.name }))))
+      .filter((it) => { const k = it.url || `${it.author}|${it.title}`; if (seen.has(k)) return false; seen.add(k); return true })
+  }, [digests])
   const feed = useRef<HTMLDivElement>(null)
   const anims = useRef<Animation[]>([])
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -56,7 +60,7 @@ export function DoomPage() {
     })
     return els.filter((el) => !el.hidden)
   }
-  useLayoutEffect(() => { layout('all'); setCat('all') }, [cur?.id, items.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { layout('all'); setCat('all') }, [items.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (c: string) => {
     if (c === cat) return
@@ -103,17 +107,14 @@ export function DoomPage() {
   }
 
   /* The side list is this run's own mix, not a stored profile, so it cannot go stale. It is also the topic filter. */
-  const rows = (cur ? cur.sections.map((s) => ({ name: s.name, n: s.items.length })) : [])
+  const rows = [...items.reduce((m, it) => m.set(it.cat, (m.get(it.cat) ?? 0) + 1), new Map<string, number>())].map(([name, n]) => ({ name, n }))
     .map((c) => ({ ...c, pct: Math.round((c.n / (items.length || 1)) * 100) })).sort((a, b) => b.n - a.n)
 
   return (
     <div className="page dn-page">
       <Band
         title="Doomscrolling news"
-        actions={digests.length > 1 && cur ? (
-          <Select className="mm-sort" ariaLabel="Digest" value={cur.id} onChange={(v) => { setPick(v); setCat('all') }}
-            options={digests.map((d) => ({ value: d.id, label: when(d.at) }))} />
-        ) : undefined}
+        actions={cur ? <span className="dn-sync">Last sync {when(cur.at)}</span> : undefined}
       />
       {!cur && <div className="mm-empty">No digest yet. Run /doomscrolling-news in Claude Code and it appears here.</div>}
       {cur && items.length === 0 && <div className="mm-empty">The latest run found nothing worth your time.</div>}
@@ -125,7 +126,7 @@ export function DoomPage() {
               {items.map((it, i) => {
                 const on = !!it.url && saved.has(it.url)
                 return (
-                  <article key={`${cur.id}-${i}`} className={`dn-card${TONES[i % 3]}`} data-cat={it.cat}>
+                  <article key={it.url || i} className={`dn-card${TONES[i % 3]}`} data-cat={it.cat}>
                     {it.image && <div className="dn-thumb" aria-hidden="true"><img src={it.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget.parentElement as HTMLElement).hidden = true }} /></div>}
                     <div className="dn-meta">{it.author || it.cat}<em>{it.cat}</em></div>
                     <h3><Title text={it.title} /></h3>

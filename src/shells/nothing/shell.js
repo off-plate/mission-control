@@ -2136,8 +2136,12 @@ A.hevySync = () => hevySync();
 
 /* ---------- countdowns (2026-12-15): his phone-widget look, one card per thing he counts down to ---------- */
 function countdownsBody() {
-  const cards = S.countdowns.map(c => `<button class="cdc" data-a="cdSheet" data-x="${c.id}" ${c.color ? `style="--cd:${esc(c.color)}"` : ''} aria-label="${esc(c.title)}, ${esc(c.left.toLowerCase())}, ${c.pct} percent. Edit"><span class="cdc-top"><span>&gt;_ LOADING</span><span class="cdc-pct">${c.pct}%</span></span><span class="cdc-title">${esc(c.title)}</span><span class="cdc-days">${esc(c.left)}</span><span class="cdc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}">${Array.from({ length: 20 }, (_, i) => `<i class="${i < c.lit ? 'on' : ''}"></i>`).join('')}</span></button>`).join('');
-  return `<div class="cdg">${cards}<button class="cdc-add" data-a="cdSheet" data-x="">${ico('plus')}<span>New countdown</span></button></div>`;
+  const cards = S.countdowns.map(c => {
+    const gone = c.pct / 100, days = c.left.replace(/\D/g, '');
+    return `<div class="cd" role="button" tabindex="0" data-a="cdSheet" data-x="${c.id}" aria-label="${esc(c.title)}, ${esc(c.left.toLowerCase())}, ${c.pct} percent. Edit"><div class="hstack" style="align-items:flex-start"><div class="grow"><div class="rt" style="font-weight:700">${esc(c.title)}</div><div class="rs"><span>${esc(c.left.toLowerCase())}</span><span>${c.pct}% gone</span></div></div>${days ? dm(days, 2.6, { k: 'cdn' + c.id }) : ''}</div>
+    <div style="margin:12px 0 2px">${drow(24, Math.round(gone * 24), { gap: 13.2, r: 3.4, k: 'cdb' + c.id, fill: true })}</div></div>`;
+  }).join('');
+  return `${cards}<button class="cdc-add" data-a="cdSheet" data-x="">${ico('plus')}<span>New countdown</span></button>`;
 }
 A.cdSheet = (el, id) => {
   const c = id ? S.countdowns.find(x => x.id === id) : null; S.ui.cdEdit = c ? c.id : '';

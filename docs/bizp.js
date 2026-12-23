@@ -8,7 +8,7 @@
    Signed out they live in the demo blob (core.seed) and core.op runs on that copy.
    Transcripts are notes titled "Transcript: <client>, <day>"; the plan is the Off-Plate project's tasks.
    No client name lives in this file: the demo businesses are invented. */
-import { core } from './core.js?v=231859x'
+import { core } from './core.js?v=231932x'
 
 let X = null
 const SB = 'https://fhfempisopwsdkmvywbt.supabase.co'
@@ -139,7 +139,7 @@ function rows() {
   if (!ST.rows && !ST.loading && !ST.err) load()
   return ST.rows
 }
-async function dataMod() { if (!X.REAL.mod) X.REAL.mod = await import('./data.js?v=231859x'); return X.REAL.mod }
+async function dataMod() { if (!X.REAL.mod) X.REAL.mod = await import('./data.js?v=231932x'); return X.REAL.mod }
 async function load() {
   ST.loading = true
   try {
@@ -757,7 +757,7 @@ export function init(ctx) {
     bztable: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
     bzboard: '<rect x="3.5" y="4.5" width="5" height="15" rx="1.5"/><rect x="9.5" y="4.5" width="5" height="10" rx="1.5"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1.5"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="bizp.css?v=231859x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="bizp.css?v=231932x">')
   document.addEventListener('focusout', (e) => { const t = e.target; if (t && t.dataset && t.dataset.bzf) commitField(t.dataset.bzf, t.dataset.id, t.value) })
   document.addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.bzd) { setDraft(t.dataset.bzd, t.value); X.render() } })
   document.addEventListener('keydown', (e) => {

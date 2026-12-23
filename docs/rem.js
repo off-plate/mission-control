@@ -13,7 +13,7 @@
 
    Also: the right rail Reminders pane, and the due-time browser notifications (V1 reminderalerts),
    which run on every page while the app is open. */
-import { core } from './core.js?v=231859x'
+import { core } from './core.js?v=231932x'
 
 const COLORS = { red: '#C4151D', orange: '#B35400', amber: '#8A6200', green: '#00733F', teal: '#0B7285', blue: '#2453E6', purple: '#6B3FC7', brown: '#7A5230' }
 const colorOf = (c) => COLORS[c] || COLORS.blue
@@ -84,7 +84,7 @@ const SMART_ICON = { today: 'rtoday', scheduled: 'rsched', all: 'rall', flagged:
 export function init(ctx) {
   const { esc, I } = ctx
   Object.assign(ctx.P, ICO)
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="rem.css?v=231859x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="rem.css?v=231932x">')
 
   /* Transient UI state (not saved): ticked rows still fading out, the open time picker, armed deletes. */
   const fading = {}

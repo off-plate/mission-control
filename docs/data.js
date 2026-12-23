@@ -90,7 +90,7 @@ let OPS = null
 export async function ops() {
   if (OPS) return OPS
   const me = await who(); if (!me) throw new Error('Signed out')
-  const m = await import('./mcops.js?v=231932x')
+  const m = await import('./mcops.js?v=231938x')
   OPS = { m, uid: me.id, tools: m.makeTools(dbc, me.id) }
   return OPS
 }
@@ -207,7 +207,7 @@ export async function mymindOp(op) {
   const me = await who(); if (!me) return { ok: false, message: 'Signed out' }
   try {
     if (op.t === 'upd') {
-      const patch = {}; for (const k of ['done_at', 'trashed_at', 'folder']) if (k in op.patch) patch[k] = op.patch[k]
+      const patch = {}; for (const k of ['done_at', 'trashed_at', 'folder', 'title', 'description']) if (k in op.patch) patch[k] = op.patch[k]
       const { error } = await c.from('mc_mymind').update(patch).eq('id', op.id); return error ? { ok: false, message: error.message } : { ok: true }
     }
     if (op.t === 'del') {

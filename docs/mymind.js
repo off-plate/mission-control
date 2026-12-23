@@ -30,6 +30,31 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined })
 }
 
+/* X posts arrive titled just "X" (the server cannot read the page). X's public embed lookup answers the browser with the
+   author and the post's text, so the page fills them in itself and keeps them on the row when saving is allowed. */
+const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[^/]+(?:\/[^/]+)?\/status\/\d+/i
+const isX = (r) => X_POST.test(r.url || '')
+const bare = (r) => isX(r) && !r.description && /^(x|x\.com|twitter|twitter\.com)?$/i.test((r.title || '').trim())
+const xAsked = new Set()
+let xChain = Promise.resolve()
+function xFill(list) {
+  for (const r of list) {
+    if (!bare(r) || xAsked.has(r.id)) continue
+    xAsked.add(r.id)
+    xChain = xChain.then(async () => {
+      const res = await fetch('https://publish.x.com/oembed?omit_script=1&dnt=true&url=' + encodeURIComponent(r.url), { signal: AbortSignal.timeout(8000) })
+      if (!res.ok) return
+      const j = await res.json(), p = new DOMParser().parseFromString(j.html || '', 'text/html').querySelector('blockquote p')
+      if (p) p.querySelectorAll('br').forEach((b) => b.replaceWith(' '))
+      const text = (p ? p.textContent : '').replace(/(https?:\/\/t\.co\/\S+|pic\.twitter\.com\/\S+)/g, '').replace(/\s+/g, ' ').trim()
+      const who = String(j.author_name || '').replace(/:/g, '').trim() || 'X'
+      const patch = { title: text ? `${who}: ${text.length > 100 ? text.slice(0, 97).replace(/\s+\S*$/, '') + '...' : text}` : `Post by ${who}, no text`, description: (text || `Post by ${who} with a picture, video or link only.`).slice(0, 1000) }
+      Object.assign(r, patch); X.render()
+      if (real() && X.REAL.write) await X.REAL.mod.mymindOp({ t: 'upd', id: r.id, patch })
+    }).catch(() => {})
+  }
+}
+
 /* ---------- demo (invented) ---------- */
 function demoRows() {
   const now = Date.now(), items = [
@@ -53,6 +78,7 @@ function ensure() {
 export function warm() { if (X && real()) ensure() }
 const ROWS = () => (real() ? M.rows : M.demo)
 function need(list) {
+  xFill(list)
   if (!real()) return
   const p = list.map((r) => r.image_path).filter((x) => x && !M.asked.has(x)); if (!p.length) return
   p.forEach((x) => M.asked.add(x))
@@ -83,8 +109,8 @@ function view() {
 const esc = (s) => X.esc(String(s == null ? '' : s))
 function card(r, i) {
   const img = r.image_path && M.urls[r.image_path]
-  const ph = r.kind === 'text' ? esc((r.body || '').slice(0, 140)) : esc(r.site || 'Photo')
-  return `<button class="mmc" data-act="mm_open" data-v="${r.id}" data-k="c${r.id}" style="--i:${Math.min(i, 14)}">${img ? `<img class="mmi" src="${img}" alt="" loading="lazy">` : `<div class="mmi ph${r.kind === 'text' ? ' tx' : ''}">${ph}</div>`}<div class="mmt"><b>${esc(r.title || r.site)}</b><small>${r.kind === 'link' ? esc(r.site) : r.kind === 'image' ? 'Photo' : 'Text'}, ${ago(r.created_at)}</small></div></button>`
+  const post = isX(r) && !img && r.description, ph = r.kind === 'text' ? esc((r.body || '').slice(0, 140)) : post ? esc(r.description.slice(0, 180) + (r.description.length > 180 ? '...' : '')) : esc(r.site || 'Photo')
+  return `<button class="mmc" data-act="mm_open" data-v="${r.id}" data-k="c${r.id}" style="--i:${Math.min(i, 14)}">${img ? `<img class="mmi" src="${img}" alt="" loading="lazy">` : `<div class="mmi ph${r.kind === 'text' || post ? ' tx' : ''}">${ph}</div>`}<div class="mmt"><b>${esc(post ? r.title.split(':')[0] : r.title || r.site)}</b><small>${r.kind === 'link' ? esc(r.site) : r.kind === 'image' ? 'Photo' : 'Text'}, ${ago(r.created_at)}</small></div></button>`
 }
 function cols() { const m = document.querySelector('main'), w = (m ? m.clientWidth : 1000) - 68; return Math.max(1, Math.floor((w + 14) / (234 * (window.__u || 1)))) }
 function tMM() {

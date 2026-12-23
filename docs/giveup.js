@@ -1,7 +1,7 @@
 /* "I want to give up": the full screen that shows where you actually are. Reel on the left, counted status on the right.
    Ported from V1 (giveupstatus.ts, giveuppanel.tsx, the reel player): every figure is counted from the rows, none is chosen
    to be encouraging. The only writes are the reel library (set_reels, set_two_lives). It lives on document.body, outside the page morph, so the clip is never restarted by a redraw. */
-import { core } from './core.js?v=231938x'
+import { core } from './core.js?v=231946x'
 export const HORIZON = '2027-02-14'
 const TAU = Math.PI * 2
 const clamp01 = (n) => Math.max(0, Math.min(1, n))
@@ -332,7 +332,7 @@ function onInput(e) { if (e.target && e.target.id === 'gu-libt') libFresh() }
 /* opts.habitName: opened from a quitting habit, which sharpens the Tonight horizon (V1 GiveUpMode). */
 export function open(ctx, d, opts = {}) {
   X = ctx; data = d; habit = opts.habitName || ''; if (el) return
-  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=231938x">')
+  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=231946x">')
   if (X.P && !X.P.fxprev) Object.assign(X.P, { fxprev: '<path d="M18 6v12L9.5 12z" fill="currentColor" stroke="none"/><path d="M7 6v12" stroke-width="2.4"/>', fxnext: '<path d="M6 6v12l8.5-6z" fill="currentColor" stroke="none"/><path d="M17 6v12" stroke-width="2.4"/>', fxrep: '<path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>', fxshuf: '<path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.7 0 2.8-1.1 3.7-2.6M13.3 9.6C14.2 8.1 15.3 7 17 7h3M17 4l3 3-3 3M17 14l3 3-3 3"/>' })
   st.paused = false; st.lib = false
   pool = buildPool(); reorder(null)

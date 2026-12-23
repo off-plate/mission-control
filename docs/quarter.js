@@ -1,15 +1,16 @@
 /* Quarter: the page between Plan and Projects. Month columns; in each month the goals (big, broad) and the tasks are two
-   separate lists that never feed each other. Nothing new is stored for them: a month goal is a Habits & Goals record
-   (timeframe monthly, periodKey 2027-01), a task in a month is the same task with horizon monthly (commit_task).
+   separate lists that never feed each other. The tasks are this page's own (moneyStore.tasks, kept in the profile
+   settings): they are not in Plan or To do, and nothing from there shows here. A month goal is a Habits & Goals record
+   (timeframe monthly, periodKey 2027-01).
    A goal with a number is counted from a habit (goal.habitId), from outreach or Hevy floors (goal.feed), or by hand.
    Money is the second view, behind the switch: the Money page's own rows, one cycle (14th to 13th) per month.
 
    m is a month counted from January of the year on screen: 12 is January of the next one. */
-import { core } from './core.js?v=231952x'
-import { moneyStore } from './money.js?v=231952x'
-import { unpaidInvoices } from './inv.js?v=231952x'
-import { prospectStore } from './bizp.js?v=231952x'
-import { floorStore } from './body.js?v=231952x'
+import { core } from './core.js?v=240042x'
+import { moneyStore } from './money.js?v=240042x'
+import { unpaidInvoices } from './inv.js?v=240042x'
+import { prospectStore } from './bizp.js?v=240042x'
+import { floorStore } from './body.js?v=240042x'
 import * as MC from './money-calc.js'
 let C = null, YEAR = 2000
 const A = (a) => `x_quarter_${a}`
@@ -36,24 +37,23 @@ function opening() {
   const n = y * 4 + q + (days(t, end) < 14 ? 1 : 0)
   return { v: `q${(n % 4) + 1}`, y: Math.floor(n / 4) }
 }
-let Q = { money: false, tray: null, moved: {} }
-let ren = null, pickM = null, add = null, open = null, tq = '', txt = '', amt = '', src = null, srcO = null, amtG = null, amtV = ''
+let Q = { money: false, moved: {} }
+let ren = null, add = null, open = null, txt = '', amt = '', src = null, srcO = null, amtG = null, amtV = ''
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(Q)) } catch {} }
 const draw = () => { keep(); C.render() }
 
 /* ---------- reading ---------- */
 const B = () => core.blob() || {}
 const arr = (k) => (Array.isArray(B()[k]) ? B()[k] : [])
-const task = (id) => arr('tasks').find((t) => t.id === id)
+/* {id: {t: title, m: '2027-01', d: done, at}}; a deleted one stays as {x: 1} so another device cannot bring it back */
+const tasks = () => Object.entries(moneyStore.tasks()).filter(([, t]) => t && !t.x).map(([id, t]) => ({ id, title: String(t.t || ''), month: t.m, done: !!t.d, made: t.c || 0 })).sort((a, b) => a.made - b.made)
+const task = (id) => tasks().find((t) => t.id === id)
 const goal = (id) => arr('goals').find((g) => g.id === id)
-const proj = (t) => arr('projects').find((p) => p.id === t.projectId)
 const goalsOf = (tf, k) => arr('goals').filter((g) => g.timeframe === tf && g.periodKey === k)
 const goalsIn = (m) => goalsOf('monthly', key(m))
 const sorted = (l) => [...l.filter((t) => !t.done), ...l.filter((t) => t.done)]
-const tasksIn = (m) => sorted(arr('tasks').filter((t) => t.horizon === 'monthly' && t.horizonKey === key(m)))
-/* a week that is over no longer holds a task back */
-const waiting = () => { const wk = core.M.ops_goals.isoWeekKeyOf(core.today()); return arr('tasks').filter((t) => !t.done && t.list === 'backlog' && t.horizon !== 'monthly' && !(t.horizon === 'weekly' && String(t.horizonKey) >= wk)) }
-const monthOf = (t) => (t.horizon === 'monthly' && t.horizonKey ? idx(t.horizonKey) : null)
+const tasksIn = (m) => sorted(tasks().filter((t) => t.month === key(m)))
+const monthOf = (t) => idx(t.month)
 const gMonth = (g) => (g.timeframe === 'monthly' ? idx(g.periodKey) : null)
 const counts = (g) => g.target > 1
 const range = () => { const [a, n] = VIEWS[Q.v]; return Array.from({ length: n }, (_, i) => a + i) }
@@ -104,8 +104,8 @@ function near(m) {
 }
 const renF = (id, v) => `<form class="qrn" data-qr="${id}"><span class="pin"><input id="qR" maxlength="200" autocomplete="off" value="${esc(v)}" aria-label="Name"></span><button class="pill w press" type="submit">Save</button></form>`
 function taskRow(t, m) {
-  const arm = open === 'x:' + t.id, o = open === 't:' + t.id || arm, p = proj(t)
-  return `<div class="qti" data-k="qt-${t.id}"><div class="tr${t.done ? ' on' : ''}${flash === t.id ? ' flash' : ''}" data-drag="${t.id}" style="--c:transparent"><button class="qck press" data-act="${A('done')}" data-v="${t.id}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.title)}">${C.CK}</button>${ren === t.id ? renF(t.id, t.title) : `<span class="t"><span class="tl">${esc(t.title)}</span></span>`}<button class="ibs press" data-act="${A('open')}" data-v="t:${t.id}" aria-expanded="${o}" aria-label="Options for ${esc(t.title)}">${I('dots', 17)}</button></div>${o ? `<div class="qmenu"><div class="qmr"><span>Move to</span>${near(m).map((x) => `<button class="pill m press" data-act="${A('move')}" data-v="${t.id}|${x}">${mny(x)}</button>`).join('')}<button class="pill m press" data-act="${A('off')}" data-v="${t.id}">No month</button></div><div class="qmr"><span>Also in</span>${link('To do', 'todo', t.id)}${p ? link(esc(p.name), 'proj', p.id) : ''}</div><div class="qmr"><span>Change</span><button class="pill m press" data-act="${A('ren')}" data-v="${t.id}">Rename</button><button class="pill m press del${arm ? ' arm' : ''}" data-act="${A('tdel')}" data-v="${t.id}">${arm ? 'Press again to delete' : 'Delete task'}</button></div></div>` : ''}</div>`
+  const arm = open === 'x:' + t.id, o = open === 't:' + t.id || arm
+  return `<div class="qti" data-k="qt-${t.id}"><div class="tr${t.done ? ' on' : ''}${flash === t.id ? ' flash' : ''}" data-drag="${t.id}" style="--c:transparent"><button class="qck press" data-act="${A('done')}" data-v="${t.id}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.title)}">${C.CK}</button>${ren === t.id ? renF(t.id, t.title) : `<span class="t"><span class="tl">${esc(t.title)}</span></span>`}<button class="ibs press" data-act="${A('open')}" data-v="t:${t.id}" aria-expanded="${o}" aria-label="Options for ${esc(t.title)}">${I('dots', 17)}</button></div>${o ? `<div class="qmenu"><div class="qmr"><span>Move to</span>${near(m).map((x) => `<button class="pill m press" data-act="${A('move')}" data-v="${t.id}|${x}">${mny(x)}</button>`).join('')}</div><div class="qmr"><span>Change</span><button class="pill m press" data-act="${A('ren')}" data-v="${t.id}">Rename</button><button class="pill m press del${arm ? ' arm' : ''}" data-act="${A('tdel')}" data-v="${t.id}">${arm ? 'Press again to delete' : 'Delete task'}</button></div></div>` : ''}</div>`
 }
 const habits = () => arr('habits').filter((h) => !h.paused && !h.archivedAt)
 const SRC = { tick: 'Just tick it', hand: 'By hand', outreach: 'Off-Plate outreach', floors: 'Stairmaster floors in Hevy' }
@@ -156,10 +156,6 @@ function line(ms) {
 const CKS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
 
 /* ---------- adding ---------- */
-function offers() {
-  const q = fold(tags(txt).t), l = waiting().filter((x) => !q || fold(x.title).includes(q)).slice(0, q ? 5 : 4)
-  return (l.length ? `<span class="qol">From your To do</span>` : '') + l.map((x) => `<button type="button" class="qof press" data-act="${A('pull')}" data-v="${x.id}">${I('plus', 14)}<span>${esc(x.title)}</span></button>`).join('')
-}
 function goalHint() {
   const { t } = tags(txt), g = target(t)
   if (!g) return `<p class="qhn">${t ? 'Tick it when you get there' : 'Write a number to count it, like 25 gym visits'}</p>`
@@ -167,10 +163,10 @@ function goalHint() {
   return `<p class="qhn">${v === 'tick' ? 'Tick it when you get there' : `Counts up to <b class="num">${nd(g.n)}</b> ${v === 'hand' ? esc(g.unit) : ''}`}</p><div class="qsr"><span>Count it from</span>${srcPick('new', v)}</div>${srcList('new', v)}`
 }
 function form(m) {
-  const k = add.k, ph = { task: 'New task, or find one', goal: `What should ${mn(m)} bring?`, in: 'What is it from', out: 'What you pay', sal: '' }[k]
+  const k = add.k, ph = { task: 'New task', goal: `What should ${mn(m)} bring?`, in: 'What is it from', out: 'What you pay', sal: '' }[k]
   const said = k === 'in' ? (ledger().d.cycleIncome || []).map((x) => String(x.label || '')) : [], inv = k === 'in' ? unpaidInvoices().filter((i) => !said.some((l) => l.includes(i.number))).slice(0, 5) : []
   return `<form class="qad" data-qf="${m}" data-k="qf"><div class="qaf">${k === 'sal' ? '' : `<span class="pin"><input id="qT" autocomplete="off" spellcheck="false" maxlength="120" value="${esc(txt)}" placeholder="${ph}" aria-label="${ph}"></span>`}${k === 'in' || k === 'out' || k === 'sal' ? `<span class="pin qam"><input id="qA" inputmode="decimal" autocomplete="off" value="${esc(amt)}" placeholder="Kč${k === 'sal' ? ' a month' : ''}" aria-label="Amount in Kč"></span>` : ''}<button class="pill w press" type="submit">${k === 'sal' ? 'Save' : 'Add'}</button><button class="ibs press" type="button" data-act="${A('cancel')}" aria-label="Close">${I('x', 16)}</button></div>
-<div id="qOf">${k === 'task' ? offers() : k === 'goal' ? goalHint() : k === 'sal' ? `<p class="qhn">Used from ${mn(m)} on, until you change it</p>` : inv.length ? `<span class="qol">Not paid yet</span>` + inv.map((i) => `<button type="button" class="qof press" data-act="${A('inv')}" data-v="${m}|${esc(i.id)}">${I('plus', 14)}<span>${esc(i.client || i.number)}</span><b class="num">${kc(i.total)}</b></button>`).join('') : ''}</div></form>`
+<div id="qOf">${k === 'task' ? '' : k === 'goal' ? goalHint() : k === 'sal' ? `<p class="qhn">Used from ${mn(m)} on, until you change it</p>` : inv.length ? `<span class="qol">Not paid yet</span>` + inv.map((i) => `<button type="button" class="qof press" data-act="${A('inv')}" data-v="${m}|${esc(i.id)}">${I('plus', 14)}<span>${esc(i.client || i.number)}</span><b class="num">${kc(i.total)}</b></button>`).join('') : ''}</div></form>`
 }
 
 /* ---------- month columns ---------- */
@@ -204,14 +200,6 @@ function yearCol(q, i) {
 }
 
 /* ---------- To do panel: put waiting tasks into months ---------- */
-function tray() {
-  const q = fold(tq), l = waiting().filter((t) => !q || fold(t.title + ' ' + ((proj(t) || {}).name || '')).includes(q)), ms = range()
-  const groups = [...arr('projects').map((p) => [p, l.filter((t) => t.projectId === p.id)]), [null, l.filter((t) => !proj(t))]].filter((g) => g[1].length)
-  return `<aside class="card g qtr" data-k="qtray" data-drop="mo:x" style="--i:0"><div class="ch"><h2>To do</h2><span class="sub num">${waiting().length} waiting</span><button class="ibs press x" data-act="${A('tray')}" aria-label="Close To do">${I('x', 17)}</button></div>
-<label class="pin">${I('search', 16)}<input id="qS" autocomplete="off" spellcheck="false" value="${esc(tq)}" placeholder="Find a task or project" aria-label="Find a task or project"></label>
-<div class="qtl">${groups.map(([p, ts]) => `<div class="qtg" data-k="qtg-${p ? p.id : 'none'}"><h3>${esc(p ? p.name : 'No project')}</h3>${ts.map((t) => `<div class="tr" data-drag="${t.id}" style="--c:transparent"><span class="t"><span class="tl">${esc(t.title)}</span></span>${ms.length <= 3 ? `<span class="qmb">${ms.map((m) => `<button class="press" data-act="${A('move')}" data-v="${t.id}|${m}" aria-label="Put in ${mn(m)}: ${esc(t.title)}">${sh(m)}</button>`).join('')}</span>` : `<button class="pill m press qmo" data-act="${A('pickm')}" data-v="${t.id}" aria-expanded="${pickM === t.id}">Month</button>`}${ms.length > 3 && pickM === t.id ? `<span class="qmb all">${ms.map((m) => `<button class="press" data-act="${A('move')}" data-v="${t.id}|${m}" aria-label="${mn(m)}">${sh(m)}</button>`).join('')}</span>` : ''}</div>`).join('')}</div>`).join('') || `<p class="qno">${tq ? 'Nothing matches' : 'Every task has a month'}</p>`}</div></aside>`
-}
-
 /* ---------- money, behind the switch: the Money page's rows, one cycle per month ---------- */
 let memo = null
 const FOOD = /^(groceries|restaurants|eating out|transport|fuel)$/i
@@ -222,9 +210,10 @@ function ledger() {
   const s = moneyStore.get(), d = s.d; if (!d) return (memo = { d: null, err: s.err })
   const st = (d.profile && d.profile.settings) || {}, at = MC.activeCycleKey(d.profile), today = core.today(), rows = s.rv && s.rv.rows
   const from = MC.addMonthsToKey(today.slice(0, 7), -3) + '-01', to = today.slice(0, 7) + '-01'
-  const food = rows ? Math.round(rows.filter((r) => MC.isReal(r) && r.day >= from && r.day < to && r.amount < 0 && FOOD.test(r.category)).reduce((a, r) => a - r.amount, 0) / 3) : 0
+  const food = !rows && s.food != null ? s.food : rows ? Math.round(rows.filter((r) => MC.isReal(r) && r.day >= from && r.day < to && r.amount < 0 && FOOD.test(r.category)).reduce((a, r) => a - r.amount, 0) / 3) : 0
+  if (rows) setTimeout(() => moneyStore.keepFood(food), 0)
   const debts = d.debts.filter((x) => x.status === 'active').map((x) => ({ x, left: MC.debtView(x, d.transactions).remaining })).filter((x) => x.left > 0)
-  return (memo = { d, at, food, wait: !s.statement, noFood: s.noRows, salary: st.salaryFrom || {}, skips: st.skips || {}, carry: st.carryover || {}, dismissed: new Set(Object.values(st.skips || {}).flat()), debts, now: Math.round(debts.reduce((a, x) => a + x.left, 0)), sim: { bal: debts.map((x) => x.left), key: MC.addMonthsToKey(at, -1), by: {} } })
+  return (memo = { d, at, food, wait: !s.statement && s.food == null, noFood: s.noRows && s.food == null, salary: st.salaryFrom || {}, skips: st.skips || {}, carry: st.carryover || {}, dismissed: new Set(Object.values(st.skips || {}).flat()), debts, now: Math.round(debts.reduce((a, x) => a + x.left, 0)), sim: { bal: debts.map((x) => x.left), key: MC.addMonthsToKey(at, -1), by: {} } })
 }
 const itemsOf = (L, k) => { const c = MC.cycleForKey(k), skip = new Set(L.skips[k] || []); return MC.cycleChecklist(L.d.recurring, L.d.planned, L.d.debts, L.d.transactions, c, 0, L.dismissed).items.filter((i) => !skip.has(i.id) && i.source !== 'unreasonable') }
 /* the debt after a month: walked forward from today's balances with each payment and its interest; back from the payments made */
@@ -308,27 +297,25 @@ function tPage() {
   YEAR = Q.y
   const at = Q.v + Q.y + Q.money; if (seen && seen !== at) requestAnimationFrame(() => { const e = document.querySelector('main'); if (e) e.scrollTop = 0 })
   seen = at; setTimeout(feeds, 0)
-  if (Q.money) { const L = ledger(); if (!L.d) return L.err ? note(`Money could not be loaded: ${esc(L.err)}`, `<button class="pill w press" data-act="${A('retry')}">Try again</button>`) : note('Loading your money') }
-  const ms = range(), t = trayOn()
+  if (Q.money) { const L = ledger(); if (!L.d) return L.err ? note(`Money could not be loaded: ${esc(L.err)}`, `<button class="pill w press" data-act="${A('retry')}">Try again</button>`) : '<div class="in qp"></div>' }
+  const ms = range()
   const qs = []; for (let k = 0; k < ms.length; k += 3) qs.push(ms.slice(k, k + 3))
   const body = Q.v === 'y' ? `<div class="qblk">${yearLine()}<div class="qgr yr">${[0, 1, 2, 3].map(yearCol).join('')}</div></div>` : qs.map((x) => `<div class="qblk" data-k="qb-${x[0]}">${qs.length > 1 ? `<h2 class="qbn">Q${x[0] / 3 + 1}</h2>` : ''}${line(x)}<div class="qgr${Q.money ? ' qmn' : ''}">${x.map((m, i) => (Q.money ? moneyCol : monthCol)(m, i)).join('')}</div>${Q.money ? '' : wide('quarter', `${YEAR}-Q${x[0] / 3 + 1}`, 'For the whole quarter')}</div>`).join('') + (Q.money || ms.length !== 6 ? '' : wide('half', `${YEAR}-H${ms[0] ? 2 : 1}`, 'For the whole half year'))
-  return `<div class="in qp"><div class="qwr${t ? ' tr1' : ''}">${t ? tray() : ''}<div class="qbs">${Q.money ? sumBar(ms) : ''}${body}</div></div></div>`
+  return `<div class="in qp"><div class="qwr"><div class="qbs">${Q.money ? sumBar(ms) : ''}${body}</div></div></div>`
 }
-/* an empty stretch opens with his To do next to it, so there is something to plan with */
-const trayOn = () => !Q.money && (Q.tray == null ? Q.v !== 'y' && !range().some((m) => goalsIn(m).length || tasksIn(m).length) && waiting().length > 0 : Q.tray)
 const seg = (cls, label, l, act, now) => `<div class="seg g ${cls}" data-seg role="group" aria-label="${label}">${l.map(([k, n]) => `<button class="press" data-act="${A(act)}" data-v="${k}" aria-pressed="${now === k}">${n}</button>`).join('')}<i class="lens g"></i></div>`
 function slot() {
   if (!core.ready) return ''
   if (!Q.v) start()
-  const nav = (d, l) => `<button class="ibs press" data-act="${A('step')}" data-v="${d}" aria-label="${l}">${I(d < 0 ? 'prev' : 'next', 20)}</button>`, on = trayOn()
-  return `<div class="qnv">${nav(-1, 'Earlier')}${seg('qseg', 'Period', [['q1', 'Q1'], ['q2', 'Q2'], ['q3', 'Q3'], ['q4', 'Q4'], ['h1', 'H1'], ['h2', 'H2'], ['y', 'Year']], 'view', Q.v)}${nav(1, 'Later')}</div>` + seg('qsw', 'What to show', [['work', 'Work'], ['money', 'Money']], 'mode', Q.money ? 'money' : 'work') + (Q.money ? '' : `<button class="${on ? 'g' : 'pill w'} press qtb" data-act="${A('tray')}" aria-expanded="${on}"><i>Add from </i>To do</button>`)
+  const nav = (d, l) => `<button class="ibs press" data-act="${A('step')}" data-v="${d}" aria-label="${l}">${I(d < 0 ? 'prev' : 'next', 20)}</button>`
+  return `<div class="qnv">${nav(-1, 'Earlier')}${seg('qseg', 'Period', [['q1', 'Q1'], ['q2', 'Q2'], ['q3', 'Q3'], ['q4', 'Q4'], ['h1', 'H1'], ['h2', 'H2'], ['y', 'Year']], 'view', Q.v)}${nav(1, 'Later')}</div>` + seg('qsw', 'What to show', [['work', 'Work'], ['money', 'Money']], 'mode', Q.money ? 'money' : 'work')
 }
 const title = () => (Q.v ? `${VN[Q.v] ? VN[Q.v] + ' ' : ''}${Q.y}` : 'Quarter')
 /* the place he left it, for the rest of that day */
 function start() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch {}
   Q = { ...Q, moved: s.moved || {}, ...opening(), on: core.today() }
-  if (s.on === Q.on && VIEWS[s.v] && s.y) Object.assign(Q, { v: s.v, y: +s.y, money: !!s.money, tray: s.tray == null ? null : !!s.tray })
+  if (s.on === Q.on && VIEWS[s.v] && s.y) Object.assign(Q, { v: s.v, y: +s.y, money: !!s.money })
   YEAR = Q.y
 }
 
@@ -384,18 +371,18 @@ function undo(msg, fn) {
   const T = setInterval(() => { if (b.isConnected) e.classList.add('act', 'on') }, 200)
   setTimeout(() => { clearInterval(T); if (b.isConnected) { b.remove(); e.classList.remove('act', 'on') } }, 8000)
 }
+/* the page's own tasks: every change stamps the row, the newest stamp wins between devices */
+const save = (patch) => moneyStore.saveTasks(Object.fromEntries(Object.entries(patch).map(([id, t]) => [id, { ...t, at: Date.now() }])))
+const edit = (id, x) => { const t = moneyStore.tasks()[id]; return t ? save({ [id]: { ...t, ...x } }) : false }
 async function put(id, m) {
   const t = task(id); if (!t) return false
-  if (monthOf(t) !== m && !(await op('commit_task', { id, horizon: 'monthly', period_key: key(m) }))) return false
+  if (monthOf(t) !== m && !(await edit(id, { m: key(m) }))) return false
   lit(id); return true
 }
-async function takeOff(id) { const t = task(id); if (!t || !t.horizon) return; if (await op('commit_task', { id, horizon: null })) C.toast(`${cut(t.title)} is back in To do without a month`) }
-async function newTask(s, m) {
-  const { t, p } = tags(s); if (!t) return
-  const k = key(m), was = new Set(arr('tasks').map((x) => x.id)) // the year on screen can change while this is saved
-  if (!(await op('add_tasks', { items: [{ title: t, space: p ? p.space : 'personal', ...(p ? { project: core.M.tagOf(p) } : {}), horizon: 'monthly', period_key: k }] }))) return
-  const n = arr('tasks').find((x) => !was.has(x.id) && x.title === t); if (n) lit(n.id)
-  C.toast(`Added to ${mn(m)} and To do${p ? ' in ' + p.name : ''}`)
+const fresh = () => 'qt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+function newTask(s, m) {
+  const t = s.trim(), id = fresh(); if (!t) return
+  lit(id); return save({ [id]: { t: t.charAt(0).toUpperCase() + t.slice(1), m: key(m), d: 0, c: Date.now() } })
 }
 async function newGoal(s, m) {
   const { t, p } = tags(s); if (!t) return false
@@ -456,14 +443,13 @@ const focus = (id) => setTimeout(() => { const e = document.getElementById(id); 
 async function act(a, v) {
   const [x, y] = String(v || '').split('|')
   if (a !== 'src' && a !== 'srco') srcO = null
-  if (a === 'view') { Q.v = v; Q.tray = null; add = open = amtG = null }
+  if (a === 'view') { Q.v = v; add = open = amtG = null }
   else if (a === 'step') {
     const c = Q.v[0], n = c === 'q' ? 4 : c === 'h' ? 2 : 1, z = Q.y * n + (n > 1 ? +Q.v[1] - 1 : 0) + +v
-    Q.y = Math.floor(z / n); if (n > 1) Q.v = c + (mod(z, n) + 1); Q.tray = null; add = open = amtG = null
+    Q.y = Math.floor(z / n); if (n > 1) Q.v = c + (mod(z, n) + 1); add = open = amtG = null
   }
   else if (a === 'mode') { Q.money = v === 'money'; add = open = amtG = null }
   else if (a === 'retry') moneyStore.retry()
-  else if (a === 'tray') { Q.tray = !trayOn(); tq = '' }
   else if (a === 'open') open = open === v || open === 'x:' + x.slice(2) ? null : v
   else if (a === 'add') { add = { k: x, m: +y }; txt = amt = ''; src = null; open = amtG = null; if (x === 'sal') amt = String(salaryAt(key(+y)) || ''); focus(x === 'sal' ? 'qA' : 'qT') }
   else if (a === 'cancel') add = null
@@ -475,27 +461,23 @@ async function act(a, v) {
     if (x === 'new') { src = y; focus('qT') }
     else { const g = goal(x), f = y === 'outreach' || y === 'floors'; if (g && y !== srcOf(g) && (await op('set_goal_source', { id: x, source: y, ...(f ? counted(countOf(y, g.timeframe, g.periodKey).n) : {}) }))) C.toast(y === 'hand' ? `${cut(g.name)} is counted by hand` : `${cut(g.name)} counts from ${srcName(y)}`) }
   }
-  else if (a === 'pickm') pickM = pickM === v ? null : v
-  else if (a === 'pull') { const { m } = add; wipe(); if (await put(x, m)) C.toast(`${cut(task(x).title)} is in ${mn(m)}`); focus('qT') }
-  else if (a === 'move') { const t = task(x); open = pickM = null; if (t && (await put(x, +y))) C.toast(`${cut(t.title)} is in ${mn(+y)}`) }
-  else if (a === 'off') { open = null; await takeOff(x) }
-  else if (a === 'done') { const t = task(x); if (t) await op(t.done ? 'reopen_task' : 'complete_task', { id: x }) }
+  else if (a === 'move') { const t = task(x); open = null; if (t && (await put(x, +y))) C.toast(`${cut(t.title)} is in ${mn(+y)}`) }
+  else if (a === 'done') { const t = task(x); if (t) await edit(x, { d: t.done ? 0 : 1 }) }
   else if (a === 'bump') { await op('set_goal_progress', { id: x, by: +y }); if (+y > 0) { draw(); cheer(x) } }
   else if (a === 'reach') { const g = goal(x); await op('set_goal_progress', { id: x, set: g.current ? 0 : 1 }); draw(); cheer(x) }
   else if (a === 'see') { const e = document.querySelector(`[data-k="qg-${v}"]`); if (e) { lit(v); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } }
   else if (a === 'roll') {
     const m = +v, to = Math.max(m + 1, nowM()), from = key(m), ts = tasksIn(m).filter((q) => !q.done).map((t) => t.id), gs = []
-    for (const id of ts) await op('commit_task', { id, horizon: 'monthly', period_key: key(to) })
+    const all = (k) => { const T = moneyStore.tasks(); return save(Object.fromEntries(ts.filter((id) => T[id]).map((id) => [id, { ...T[id], m: k }]))) }
+    if (ts.length && !(await all(key(to)))) return draw()
     for (const g of goalsIn(m).filter((q) => !won(q) && !carried(q, to))) { const n = await moveGoal(g.id, to, true); if (n) gs.push([n, n !== g.id]) }
     Q.moved = { ...Q.moved, [from]: ts.length + gs.length }; keep(); flash = null
     /* an open goal of a month that is over cannot go back into it, it would be closed there at once */
-    undo(`${ts.length + gs.length} moved to ${mny(to)}`, async () => { for (const id of ts) await op('commit_task', { id, horizon: 'monthly', period_key: from }); for (const [id, copy] of gs) if (copy) await op('delete_goal', { id }); delete Q.moved[from] })
+    undo(`${ts.length + gs.length} moved to ${mny(to)}`, async () => { if (ts.length) await all(from); for (const [id, copy] of gs) if (copy) await op('delete_goal', { id }); delete Q.moved[from] })
   }
   else if (a === 'gmove') { open = null; await moveGoal(x, +y) }
-  else if (a === 'tdel') { if (open !== 'x:' + x) open = 'x:' + x; else { open = null; const t = structuredClone(task(x)); if (await op('delete_task', { id: x })) undo(`Deleted ${cut(t.title)}`, () => op('restore_task', { task: t })) } }
+  else if (a === 'tdel') { if (open !== 'x:' + x) open = 'x:' + x; else { open = null; const t = { ...moneyStore.tasks()[x] }; if (t.t && (await save({ [x]: { x: 1 } }))) undo(`Deleted ${cut(t.t)}`, () => save({ [x]: t })) } }
   else if (a === 'gdel') { if (open !== 'x:' + x) open = 'x:' + x; else { open = null; const g = goal(x); if (await op('delete_goal', { id: x })) C.toast(`Deleted ${cut(g.name)}`) } }
-  else if (a === 'todo') { const t = task(x); C.S.tq = t.title; keep(); C.S.p = 'plan' }
-  else if (a === 'proj') { keep(); C.S.p = 'projects' }
   else if (a === 'goals') { const g = goal(x), n = core.today(); if (g && g.timeframe === 'monthly') C.S.gl_off = { ...(C.S.gl_off || {}), monthly: (+g.periodKey.slice(0, 4) - +n.slice(0, 4)) * 12 + +g.periodKey.slice(5) - +n.slice(5, 7) }; C.S.hf = 'goals'; keep(); C.S.p = 'habits' }
   else if (a === 'inv') { const i = unpaidInvoices().find((q) => q.id === y); if (i && !busy) { busy = true; try { if (await addMoney('in', +x, `${i.client} ${i.number}`.trim(), Math.round(i.total))) add = null } finally { busy = false } } }
   else if (a === 'rm') await rmMoney(x, y)
@@ -536,20 +518,15 @@ globalThis.__mcQuarterDrop = async (id, d) => {
   const v = d.slice(3), g = goal(id), t = task(id)
   if (v !== 'x' && isPast(+v)) { if ((g ? gMonth(g) : t && monthOf(t)) !== +v) C.toast(`${mn(+v)} is over`) }
   else if (g) { if (v !== 'x') await moveGoal(id, +v) }
-  else if (t && v === 'x') { if (monthOf(t) != null) await takeOff(id) }
   else if (t && monthOf(t) !== +v && (await put(id, +v))) C.toast(`${cut(t.title)} is in ${mn(+v)}`)
   draw()
 }
-/* the month tag other pages show on a task */
-globalThis.__mcMonthTag = (t) => (t && t.horizon === 'monthly' && t.horizonKey ? `<span class="qmt">${MON[+t.horizonKey.slice(5) - 1]}</span>` : '')
-
 function wire() {
   document.addEventListener('input', (e) => {
     const id = e.target && e.target.id
-    if (id === 'qT') { txt = e.target.value; const o = document.getElementById('qOf'); if (o && add) { if (add.k === 'task') o.innerHTML = offers(); else if (add.k === 'goal') o.innerHTML = goalHint() } }
+    if (id === 'qT') { txt = e.target.value; const o = document.getElementById('qOf'); if (o && add) { if (add.k === 'goal') o.innerHTML = goalHint() } }
     else if (id === 'qA') amt = e.target.value
     else if (id === 'qG') amtV = e.target.value
-    else if (id === 'qS') { tq = e.target.value; C.render() }
   })
   document.addEventListener('submit', async (e) => {
     const d = (e.target && e.target.dataset) || {}; if (d.qf == null && !d.qr && !d.qg) return
@@ -557,7 +534,7 @@ function wire() {
     if (d.qf != null) return submit(+d.qf)
     if (d.qg) return submitAmount(d.qg)
     const id = d.qr, n = e.target.querySelector('input').value.trim(), g = goal(id), t = task(id), k = target(n); ren = null
-    if (n && t && n !== t.title) await op('update_task', { id, new_title: n })
+    if (n && t && n !== t.title) await edit(id, { t: n })
     if (n && g && n !== g.name) await op('edit_goal', { id, name: n, ...(counts(g) && !stepped(g) && k && (target(g.name) || {}).n === g.target ? { target: k.n } : {}) })
     draw()
   }, true)
@@ -573,8 +550,9 @@ function seed(b) {
   const { v, y } = opening(), a = (+v[1] - 1) * 3, k = (i) => `${y}-${String(a + i + 1).padStart(2, '0')}`
   const G = (id, i, name, target, unit, x = {}) => ({ id: 'qd-g' + id, space: 'personal', name, current: 0, target, unit, note: '', timeframe: 'monthly', category: 'life', periodKey: k(i), createdAt: core.today(), ...x })
   b.goals.push(G(1, 0, 'Reach out to 20 prospects', 20, 'prospects', { category: 'offplate', feed: 'outreach' }), G(2, 0, 'Redesign the studio website', 1, 'goal'), G(3, 0, 'Climb 200 floors', 200, 'floors', { category: 'health', feed: 'floors' }), G(4, 1, 'Sign two new clients', 1, 'goal'), G(5, 1, 'Read 300 pages', 300, 'pages'), G(6, 2, 'Run the spring half marathon', 1, 'goal'))
-  const T = (id, i, title) => ({ id: 'qd-t' + id, title, done: false, space: 'personal', list: 'backlog', horizon: 'monthly', horizonKey: k(i), addedAt: id })
-  b.tasks.push(T(1, 0, 'Write the new price list'), T(2, 0, 'Book a photographer'), T(3, 0, 'Clear out the inbox'), T(4, 1, 'Prepare the workshop outline'), T(5, 1, 'Call the accountant'), T(6, 2, 'Order race shoes'), T(7, 2, 'Plan the summer holiday'))
+  const T = (id, i, title) => [`qd-t${id}`, { t: title, m: k(i), d: 0, c: id, at: 1 }]
+  const put0 = () => (core.live || core.pending ? 0 : !moneyStore.ready ? setTimeout(put0, 100) : moneyStore.saveTasks(Object.fromEntries([T(1, 0, 'Write the new price list'), T(2, 0, 'Book a photographer'), T(3, 0, 'Clear out the inbox'), T(4, 1, 'Prepare the workshop outline'), T(5, 1, 'Call the accountant'), T(6, 2, 'Order race shoes'), T(7, 2, 'Plan the summer holiday')])))
+  setTimeout(put0, 0)
 }
 export function init(ctx) {
   C = ctx; wire(); core.seed(seed)

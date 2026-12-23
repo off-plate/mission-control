@@ -50,17 +50,49 @@ function demoData() {
 
 /* ---------- data access ---------- */
 const real = () => X.REAL.on
+/* The rows of the last visit stay in this browser, so the page is there at once; the fresh ones replace them. */
+const CK = 'mc-money-cache', whoami = () => JSON.stringify(X.REAL.me || '')
+const readCache = () => { try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.me === whoami() ? c : null } catch { return null } }
+const writeCache = () => { try { localStorage.setItem(CK, JSON.stringify({ me: whoami(), data: M.real, food: M.food })) } catch {} }
+const late = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('No answer')), 15000))])
+function fresh(data) {
+  const old = tasksOf(M.real); M.real = data; M.fresh = true
+  /* a device that saved from an older copy of the settings can drop Quarter tasks: put back what is newer here */
+  const now = tasksOf(data), lost = Object.fromEntries(Object.entries(old).filter(([id, t]) => !now[id] || (t.at || 0) > (now[id].at || 0)))
+  writeCache(); if (Object.keys(lost).length) saveTasks(lost)
+}
+function ensureRows() {
+  if (!M.real) { const c = readCache(); if (c && c.data) { M.real = c.data; M.food = c.food } }
+  if (M.fresh || M.loading || M.err) return
+  M.loading = true
+  late(X.REAL.mod.loadCompass()).then((r) => { if (r.ok) fresh(r.data); else M.err = r.message || r.reason }).catch((e) => { M.err = String((e && e.message) || e) }).then(() => { M.loading = false; X.render() })
+}
+/* ---------- the Quarter page's own tasks: a map by id in the profile settings, never in To do ---------- */
+const tasksOf = (d) => (d && d.profile && d.profile.settings && d.profile.settings.quarterTasks) || {}
+const setTasks = (d, patch) => { d.profile = d.profile || { settings: {} }; d.profile.settings = { ...(d.profile.settings || {}), quarterTasks: { ...tasksOf(d), ...patch } } }
+let held = {}, line = Promise.resolve()
+function saveTasks(patch) {
+  if (!real()) { ensure(); setTasks(D(), patch); X.render(); return Promise.resolve(true) }
+  held = { ...held, ...patch }; X.render()
+  const p = line.then(() => late(X.REAL.mod.moneyOp({ t: 'settings', patch: { quarterTasks: patch } }))).catch((e) => ({ ok: false, message: String((e && e.message) || e) })).then((r) => {
+    if (r.ok && M.real) { setTasks(M.real, patch); writeCache() }
+    for (const id of Object.keys(patch)) if (held[id] === patch[id]) delete held[id]
+    if (!r.ok) X.toast('Not saved: ' + r.message)
+    X.render(); return r.ok
+  })
+  line = p; return p
+}
 function ensure() {
   if (!real()) { if (!M.demo) M.demo = demoData(); return }
-  if (!M.real && !M.loading && !M.err) { M.loading = true; X.REAL.mod.loadCompass().then((r) => { M.loading = false; if (r.ok) M.real = r.data; else M.err = r.message || r.reason; X.render() }) }
+  ensureRows()
   if (!M.rev && !M.revLoading) {
     M.revLoading = true
-    X.REAL.mod.loadRevolut(addDays(todayISO(), -730)).then((r) => { M.revLoading = false; M.rev = r.ok ? { rows: r.rows, sync: r.sync, pockets: r.pockets, asOf: (r.sync && r.sync.range_to) || todayISO() } : { rows: null, sync: null, pockets: [], asOf: todayISO(), err: r.message } ; X.render() })
+    X.REAL.mod.loadRevolut(addDays(todayISO(), -730)).catch((e) => ({ ok: false, message: String((e && e.message) || e) })).then((r) => { M.revLoading = false; M.rev = r.ok ? { rows: r.rows, sync: r.sync, pockets: r.pockets, asOf: (r.sync && r.sync.range_to) || todayISO() } : { rows: null, sync: null, pockets: [], asOf: todayISO(), err: r.message } ; X.render() })
   }
 }
 const D = () => (real() ? M.real : M.demo && M.demo.data)
 const R = () => (real() ? M.rev : M.demo && M.demo.rev)
-async function reload() { const r = await X.REAL.mod.loadCompass(); if (r.ok) M.real = r.data }
+async function reload() { const r = await X.REAL.mod.loadCompass(); if (r.ok) fresh(r.data) }
 let writing = false // a double click on Paid recorded the payment twice
 async function write(op, local, msg) {
   if (writing) return false
@@ -437,8 +469,12 @@ const again = async (k) => {
 }
 /* what the Quarter page reads and writes: the same rows, the same save */
 export const moneyStore = {
-  get() { if (!X) return { d: null }; ensure(); return { d: D(), rv: R(), err: M.err, statement: !real() || !!M.rev, noRows: real() && !!M.rev && !M.rev.rows } },
+  get ready() { return !!X },
+  get() { if (!X) return { d: null }; ensure(); return { d: D(), rv: R(), err: M.err, statement: !real() || !!M.rev, food: real() ? M.food : null, noRows: real() && !!M.rev && !M.rev.rows } },
   retry() { M.err = ''; if (X) X.render() },
   write: (op, local, msg) => write(op, local, msg),
+  keepFood(n) { if (real() && M.food !== n) { M.food = n; if (M.real) writeCache() } },
+  tasks() { if (!X) return {}; if (real()) ensureRows(); else ensure(); return { ...tasksOf(D()), ...(real() ? held : {}) } },
+  saveTasks,
 }
-export function initMoney(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { again(e.detail).catch(() => {}) }); return { tMoney, slot, act } }
+export function initMoney(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { again(e.detail).catch(() => {}) }); return { tMoney, slot, act, warm: () => { if (real()) ensureRows() } } }

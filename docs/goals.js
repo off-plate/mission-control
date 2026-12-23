@@ -5,7 +5,7 @@
    Every change is a connector operation through core.op(); progress, periods and countdown maths come from
    the connector's own helpers (core.M.ops_goals, core.M.ops_countdowns), so the numbers match V1.
    UI state lives on S under gl_*. Actions are data-act="x_goals_<action>". */
-import { core } from './core.js?v=231952x'
+import { core } from './core.js?v=240027x'
 
 let C = null
 const S = () => C.S
@@ -105,6 +105,8 @@ async function run(name, args, okText) {
 /* V1 closes every goal whose period ended each time it opens; here once per page session, when one is due. */
 let ptBusy = false // a second Enter while the first is saving made two tasks
 let closedTried = '' // the day it last ran, so a page left open over New Year still closes them
+/* goals the Quarter page counts (goal.feed) */
+const fed = (g) => (g.habitId ? '' : { outreach: 'first contacts', floors: 'Hevy floors' }[g.feed] || '')
 function closeEnded(b) {
   const t = today()
   if (closedTried === t || !core.ready) return
@@ -156,7 +158,7 @@ function goalCard(b, g, i, off) {
   const pct = Math.min(100, Math.round((cur / Math.max(1, g.target)) * 100))
   const st = goalPace(cur, g.target, tf, !!hab && !isTimeFed(hab))
   const label = off > 0 ? 'Planned' : g.closed ? (g.closed.final >= g.target ? 'Reached' : `Ended at ${fmt(g.closed.final)}`) : st === 'done' ? 'Reached' : st === 'behind' ? 'Needs a push' : 'On pace'
-  const manual = !hab && !msm && !g.closed
+  const manual = !hab && !msm && !g.closed && !fed(g)
   const menu = s.gl_menu === g.id
   const arm = s.gl_arm === 'g:' + g.id
   const cat = CATS.find((c) => c[0] === g.category)
@@ -172,7 +174,7 @@ function goalCard(b, g, i, off) {
 ${menuHtml}
 <div class="big cond num">${fmt(cur)}<span class="sub glu"> of ${fmt(g.target)} ${esc(g.unit || '')}</span></div>
 ${ticksHtml(Math.min(cur, g.target), g.target)}
-<div class="row"><span class="sub">${pct}%${hab ? `, counts itself from ${esc(hab.name)}` : g.habitId ? ', its habit is gone' : msm ? ', one per milestone' : ''}</span>${manual ? `<span class="glpm"><button class="rb g press" data-act="${A('bump')}" data-v="${g.id}|-1" ${cur <= 0 ? 'disabled' : ''} aria-label="Less">${I('minus', 16)}</button><button class="rb g press glplus" data-act="${A('bump')}" data-v="${g.id}|1" ${cur >= g.target ? 'disabled' : ''} aria-label="More">${I('plus', 16)}</button></span>` : ''}</div>
+<div class="row"><span class="sub">${pct}%${fed(g) ? `, counts itself from ${fed(g)}` : hab ? `, counts itself from ${esc(hab.name)}` : g.habitId ? ', its habit is gone' : msm ? ', one per milestone' : ''}</span>${manual ? `<span class="glpm"><button class="rb g press" data-act="${A('bump')}" data-v="${g.id}|-1" ${cur <= 0 ? 'disabled' : ''} aria-label="Less">${I('minus', 16)}</button><button class="rb g press glplus" data-act="${A('bump')}" data-v="${g.id}|1" ${cur >= g.target ? 'disabled' : ''} aria-label="More">${I('plus', 16)}</button></span>` : ''}</div>
 ${g.why ? `<p class="gl-why">${esc(g.why)}</p>` : ''}${meta.length ? `<p class="sub gl-meta">${esc(meta.join(', '))}</p>` : ''}
 ${msHtml}${logHtml}</section>`
 }
@@ -425,7 +427,7 @@ function weekCard() {
   const adding = !!s.gl_wadd
   const add = adding ? `<div class="gwk-add"><span class="pin gl-pin"><input id="gl-wk-name" data-gld="wk_name" value="${dv('wk_name')}" autocomplete="off" maxlength="200" placeholder="Reach out to clients" aria-label="Goal for this week" data-glenter="wkadd"></span><div class="gl-logrow"><span class="pin gl-pin gl-num"><input data-gld="wk_n" value="${dv('wk_n')}" inputmode="numeric" autocomplete="off" placeholder="100" aria-label="How many" data-glenter="wkadd"></span><button class="pill w press" data-act="${A('wkadd')}">Add</button></div></div>` : ''
   const rows = rows0.map(({ g, cur }) => {
-    const auto = !!g.habitId, msm = G().milestoneMeasured(g)
+    const auto = !!g.habitId || !!fed(g), msm = G().milestoneMeasured(g)
     const start = base[g.id] ?? cur
     const share = Math.max(1, Math.ceil(Math.max(0, g.target - start) / daysLeft)), added = Math.max(0, cur - start)
     const left = Math.max(0, share - added), done = cur >= g.target
@@ -657,7 +659,7 @@ function seed(b) {
 
 export function init(ctx) {
   C = ctx
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="goals.css?v=231952x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="goals.css?v=240027x">')
   core.seed(seed)
   core.onReady(() => C.render())
   wire()

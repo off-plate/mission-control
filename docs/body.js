@@ -10,7 +10,7 @@
      numbers match get_gym. Goals change only through add_gym_goal, edit_gym_goal, delete_gym_goal.
    - Longevity is computed from the state row with the connector's streak and goal helpers.
    Signed out, all of it is invented demo data and nothing leaves the page. */
-import { core } from './core.js?v=231952x'
+import { core } from './core.js?v=240027x'
 
 let X = null
 const SB = 'https://fhfempisopwsdkmvywbt.supabase.co'
@@ -233,6 +233,30 @@ async function hevyAll(key) {
   const first = await hevyPage(key, 1), last = Math.min(60, first.pages), out = [...first.workouts]
   for (let p = 2; p <= last; p += 6) { const b = await Promise.all(Array.from({ length: Math.min(6, last - p + 1) }, (_, k) => hevyPage(key, p + k))); for (const x of b) out.push(...x.workouts) }
   return out
+}
+/* Stairmaster floors per day since a day, for the Quarter page. Hevy keeps floors in custom_metric. null = not known */
+const FL = { from: '', days: null, at: 0, busy: false, err: '' }
+const pragueDay = (iso) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(iso))
+const floorsOf = (ws) => { const by = {}; for (const w of ws) for (const e of w.exercises || []) if (/stair|floors/i.test(e.title || '')) for (const s of e.sets || []) { const n = Number(s.custom_metric) || 0; if (n) { const d = pragueDay(w.start_time); by[d] = (by[d] || 0) + n } } return by }
+export const floorStore = {
+  get(from) {
+    if (!X) return { days: null, at: 0, err: '' }
+    if (!real()) { loadHevy(); return { days: floorsOf(G.raw || []), at: Date.now(), err: '' } }
+    if (!hevyKey()) return { days: null, at: 0, err: 'nokey' }
+    if (!FL.busy && !FL.err && (!FL.days || from < FL.from)) this.reload(from)
+    return { days: FL.days && FL.from <= from ? FL.days : null, at: FL.at, err: FL.err }
+  },
+  async reload(from) {
+    if (!real() || !hevyKey() || FL.busy || !from) return
+    if (FL.from && FL.from < from) from = FL.from
+    FL.busy = true; FL.err = ''
+    try {
+      const out = []
+      for (let p = 1; p <= 40; p++) { const r = await hevyPage(hevyKey(), p); out.push(...r.workouts); const last = r.workouts[r.workouts.length - 1]; if (p >= r.pages || !last || pragueDay(last.start_time) < from) break }
+      Object.assign(FL, { from, days: floorsOf(out), at: Date.now() })
+    } catch (e) { FL.err = String((e && e.message) || e) }
+    FL.busy = false; X.render()
+  },
 }
 function parsed() {
   if (!core.ready) return null
@@ -702,7 +726,7 @@ function demoHevy() {
     if (r() > 0.36) continue
     const day = addDays(t, -i), [title, exs] = plans[n++ % 3], prog = (220 - i) / 220
     const start = new Date(`${day}T17:30:00`), mins = 50 + Math.round(r() * 30)
-    out.push({ title, start_time: start.toISOString(), end_time: new Date(start.getTime() + mins * 60000).toISOString(), exercises: exs.map(([name, w]) => ({ title: name, sets: w < 0 ? [{ duration_seconds: 900 }] : Array.from({ length: 3 + Math.floor(r() * 2) }, () => ({ weight_kg: w ? Math.round((w * (0.85 + prog * 0.25) + r() * 4) / 2.5) * 2.5 : null, reps: w ? 5 + Math.floor(r() * 5) : 6 + Math.floor(prog * 6 + r() * 3) })) })) })
+    out.push({ title, start_time: start.toISOString(), end_time: new Date(start.getTime() + mins * 60000).toISOString(), exercises: exs.map(([name, w]) => ({ title: name, sets: w < 0 ? [{ duration_seconds: 900, custom_metric: 20 }] : Array.from({ length: 3 + Math.floor(r() * 2) }, () => ({ weight_kg: w ? Math.round((w * (0.85 + prog * 0.25) + r() * 4) / 2.5) * 2.5 : null, reps: w ? 5 + Math.floor(r() * 5) : 6 + Math.floor(prog * 6 + r() * 3) })) })) })
   }
   return out
 }
@@ -737,7 +761,7 @@ function seedDemo() {
 export function init(ctx) {
   X = ctx
   ctx.P.edit = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="body.css?v=231952x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="body.css?v=240027x">')
   seedDemo()
   core.onReady(() => X.render())
   globalThis.__mcJarExt = { sections: () => { try { return jarSections() } catch (e) { console.error('body', e); return `<section class="card g" style="padding:22px"><p class="sub">This part of the Jar could not draw: ${esc(e && e.message)}</p></section>` } }, slot: () => navSlot('jar') }

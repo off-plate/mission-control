@@ -430,9 +430,15 @@ function act(a, v) {
 /* other devices write bills and debts too: read them again on wake and on Sync now */
 let synced = 0
 const again = async (k) => {
-  if (!real() || writing || k === 'change' || (X.S.p !== 'money' && k !== 'force') || (k === 'tick' && Date.now() - synced < 120000)) return
+  if (!real() || writing || k === 'change' || (X.S.p !== 'money' && X.S.p !== 'quarter' && k !== 'force') || (k === 'tick' && Date.now() - synced < 120000)) return
   synced = Date.now(); await reload()
   if (k !== 'tick') { const r = await X.REAL.mod.loadRevolut(addDays(todayISO(), -730)); if (r.ok) M.rev = { rows: r.rows, sync: r.sync, pockets: r.pockets, asOf: (r.sync && r.sync.range_to) || todayISO() } }
   X.render()
+}
+/* what the Quarter page reads and writes: the same rows, the same save */
+export const moneyStore = {
+  get() { if (!X) return { d: null }; ensure(); return { d: D(), rv: R(), err: M.err, statement: !real() || !!M.rev, noRows: real() && !!M.rev && !M.rev.rows } },
+  retry() { M.err = ''; if (X) X.render() },
+  write: (op, local, msg) => write(op, local, msg),
 }
 export function initMoney(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { again(e.detail).catch(() => {}) }); return { tMoney, slot, act } }

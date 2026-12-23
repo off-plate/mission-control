@@ -10,7 +10,7 @@
 
    For other pages: data-act="x_focus_start" data-v="<taskId>" starts a block on that task (its estimate is
    the length) and opens the Zone. A block already running is stopped first, its worked minutes banked. */
-import { core } from './core.js?v=231952x'
+import { core } from './core.js?v=240027x'
 
 let X = null
 const esc = (s) => X.esc(String(s == null ? '' : s))
@@ -552,7 +552,7 @@ function seed(b) {
 export function init(ctx) {
   X = ctx
   Object.assign(ctx.P, ICONS)
-  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=231952x">')
+  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=240027x">')
   core.seed(seed)
   core.onReady(() => { lastKey = ''; tick() })
   listen()

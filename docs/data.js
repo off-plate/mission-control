@@ -90,7 +90,7 @@ let OPS = null
 export async function ops() {
   if (OPS) return OPS
   const me = await who(); if (!me) throw new Error('Signed out')
-  const m = await import('./mcops.js?v=231952x')
+  const m = await import('./mcops.js?v=240027x')
   OPS = { m, uid: me.id, tools: m.makeTools(dbc, me.id) }
   return OPS
 }
@@ -180,7 +180,7 @@ export async function moneyOp(op) {
     if (op.t === 'settings') {
       const cur = await c.from('compass_profile').select('settings').eq('user_id', me.id).maybeSingle()
       if (cur.error) return { ok: false, message: cur.error.message }
-      const { error } = await c.from('compass_profile').upsert({ user_id: me.id, settings: (() => { const o = (cur.data && cur.data.settings) || {}, m = { ...o, ...op.patch }; for (const k of ['skips', 'carryover']) if (op.patch[k]) m[k] = { ...(o[k] || {}), ...op.patch[k] }; return m })(), updated_at: new Date().toISOString() })
+      const { error } = await c.from('compass_profile').upsert({ user_id: me.id, settings: (() => { const o = (cur.data && cur.data.settings) || {}, m = { ...o, ...op.patch }; for (const k of ['skips', 'carryover', 'salaryFrom']) if (op.patch[k]) m[k] = { ...(o[k] || {}), ...op.patch[k] }; return m })(), updated_at: new Date().toISOString() })
       if (error) return { ok: false, message: error.message }; return { ok: true }
     }
   } catch (e) { return { ok: false, message: String(e.message || e) } }

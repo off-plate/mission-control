@@ -1,0 +1,41 @@
+name: Morning news
+
+# Pulls one real EN and one real CZ AI-news headline each morning (Google News RSS,
+# no API key) and commits only that data file.
+# It must never build the site: docs/ is the live glass app, and a build here
+# deleted it on 2026-12-22.
+
+on:
+  schedule:
+    - cron: '0 5 * * *' # 05:00 UTC ~ 07:00 Prague, before the morning routine
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: morning-news
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch-morning-news.mjs
+      - run: cp public/data/morning.json docs/v1/data/morning.json
+      - name: Commit if changed
+        run: |
+          git config user.name "morning-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data/morning.json docs/v1/data/morning.json
+          if git diff --cached --quiet; then
+            echo "No change today."
+          else
+            git commit -m "morning news: $(date -u +%Y-%m-%d)"
+            git pull --rebase --autostash origin main || true
+            git push
+          fi

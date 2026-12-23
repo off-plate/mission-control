@@ -1,0 +1,69 @@
+/* Calendar page with his calendar feed (cal.js). The grid itself uses the built-in .cal styles. */
+.xcal .ctb .r{gap:calc(10px*var(--u))}
+.xcal .ctb .r .sub{margin-right:calc(4px*var(--u))}
+.xcal .pill.spin svg{animation:spin 900ms linear infinite}
+.xcal .pill[disabled]{opacity:.55;pointer-events:none}
+.cstrip{display:flex;align-items:center;gap:calc(14px*var(--u));padding:0 calc(18px*var(--u)) calc(12px*var(--u));min-height:0;flex-wrap:wrap}
+.cstrip:empty{display:none}
+.cstat{font-size:calc(13px*var(--u));color:var(--mute)}.cstat.bad{color:#ffb3aa}
+.cmeet{display:flex;align-items:center;gap:calc(10px*var(--u));min-width:0;flex:1 1 auto;padding:calc(6px*var(--u)) calc(6px*var(--u)) calc(6px*var(--u)) calc(8px*var(--u));border-radius:calc(999px*var(--u));background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.cmeet .cmw{flex:1;min-width:0;text-align:left;font-size:calc(14.5px*var(--u));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 calc(4px*var(--u))}
+.cmeet .pill{height:calc(34px*var(--u));flex:none}
+.cbadge{flex:none;display:inline-grid;place-items:center;height:calc(24px*var(--u));padding:0 calc(9px*var(--u));border-radius:calc(999px*var(--u));font-size:calc(12px*var(--u));font-weight:600;background:rgba(255,255,255,.12);color:var(--mute);white-space:nowrap}
+.cbadge.live{background:var(--acc);color:#151515}
+
+/* calendar entries on the grid */
+.cev.xev{cursor:pointer;background:rgba(169,200,242,.16);box-shadow:inset 0 0 0 1px rgba(169,200,242,.38),inset 1px 1px 0 -.5px rgba(255,255,255,.5)}
+.cev.xev b,.cev.xev span{pointer-events:none}
+.cev.xev.isnow{background:rgba(169,200,242,.3);box-shadow:inset 0 0 0 1.5px rgba(169,200,242,.85)}
+@media (hover:hover){.cev.xev:hover,.cev.rem[data-act]:hover{background:rgba(255,255,255,.18)}}
+.cev.rem[data-act]{cursor:pointer}
+.cev.xev:focus-visible,.cev.rem[data-act]:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.mch.cal{background:rgba(169,200,242,.16)}
+.mch em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+
+/* day view: grid on the left, that day's calendar entries on the right */
+.cday2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(calc(300px*var(--u)),38%)}
+.cgrid{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cag{display:flex;flex-direction:column;min-height:0;box-shadow:inset 1px 0 0 rgba(255,255,255,.12);padding:calc(14px*var(--u)) 0 0}
+.cagh{display:flex;align-items:center;gap:calc(10px*var(--u));padding:0 calc(18px*var(--u)) calc(10px*var(--u))}
+.cagh h3{margin:0;font-size:calc(16px*var(--u));font-weight:600}
+.cagl{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:grid;gap:calc(4px*var(--u));align-content:start;padding:0 calc(12px*var(--u)) calc(44px*var(--u));-webkit-mask:linear-gradient(#000,#000 calc(100% - 44px),transparent);mask:linear-gradient(#000,#000 calc(100% - 44px),transparent)}
+.cagl .sub{padding:calc(4px*var(--u)) calc(8px*var(--u))}
+.crow{display:grid;grid-template-columns:auto 1fr;gap:calc(4px*var(--u)) calc(12px*var(--u));padding:calc(10px*var(--u));border-radius:calc(16px*var(--u));align-items:start}
+.crow.live{background:rgba(169,200,242,.12);box-shadow:inset 0 0 0 1px rgba(169,200,242,.4)}
+@media (hover:hover){.crow:not(.live):hover{background:rgba(255,255,255,.05)}}
+.cwhen{font-size:calc(12.5px*var(--u));color:var(--mute);padding-top:2px;white-space:nowrap;min-width:calc(46px*var(--u))}
+.cwhat{display:grid;gap:2px;text-align:left;min-width:0}
+.cwhat b{font-weight:600;font-size:calc(14.5px*var(--u));line-height:1.3;overflow-wrap:anywhere}
+.cwhat small{font-size:calc(12.5px*var(--u));color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdo{grid-column:2;display:flex;align-items:center;gap:calc(6px*var(--u));flex-wrap:wrap}
+.cdo .pill{height:calc(30px*var(--u));padding:0 calc(12px*var(--u));font-size:calc(13px*var(--u))}
+.cdone{font-size:calc(12.5px*var(--u));color:var(--mute);display:inline-flex;align-items:center;gap:calc(5px*var(--u))}
+.cdone::before{content:"";width:calc(6px*var(--u));height:calc(6px*var(--u));border-radius:50%;background:#9fe3b4}
+a.pill{display:inline-flex;align-items:center;gap:calc(6px*var(--u));text-decoration:none}
+.clink{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px;display:inline-flex;align-items:center;gap:3px}
+.clink svg{flex:none;opacity:.7}
+
+/* event sheet */
+.csh-bg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,8,7,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade 200ms ease backwards}
+.csh{width:min(calc(500px*var(--u)),92vw);max-height:86dvh;overflow-y:auto;scrollbar-width:none;padding:calc(24px*var(--u));--r:calc(28px*var(--u));background:rgba(var(--gc),.6)!important;animation:pop 220ms var(--ease) backwards}
+.csh .pd{align-items:flex-start}
+.csh .pd h2{font-size:calc(21px*var(--u));line-height:1.25;overflow-wrap:anywhere}
+.csh .pd .cbadge{margin-top:calc(4px*var(--u))}
+.csh .ib{width:calc(34px*var(--u));height:calc(34px*var(--u));border-radius:50%;display:grid;place-items:center;color:var(--mute);flex:none}
+.cline{display:flex;gap:calc(10px*var(--u));align-items:center;margin:0 0 calc(12px*var(--u));font-size:calc(14.5px*var(--u));color:rgba(255,255,255,.88)}
+.cline.top{align-items:flex-start}.cline>svg{flex:none;color:var(--mute);margin-top:1px}
+.cpeople{display:flex;flex-wrap:wrap;gap:calc(6px*var(--u))}
+.cpeople span{padding:calc(4px*var(--u)) calc(10px*var(--u));border-radius:calc(999px*var(--u));background:rgba(255,255,255,.08);font-size:calc(13px*var(--u))}
+.cacts{display:flex;gap:calc(8px*var(--u));align-items:center;flex-wrap:wrap;margin-top:calc(18px*var(--u))}
+.cacts .pill{height:calc(40px*var(--u))}
+
+main.w2 .cday2{grid-template-columns:1fr}main.w2 .cag{box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+@media (prefers-reduced-motion:reduce){.csh,.csh-bg{animation:none}.xcal .pill.spin svg{animation:none}}
+.cev.xev.on b{text-decoration:none}.cev.xev.on{opacity:.5}
+
+/* side by side events: the title gets the room, the time is in the tooltip and the sheet */
+.cev>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev.nar{padding-left:calc(11px*var(--u));padding-right:calc(4px*var(--u))}.ev.nar span{display:none}.ev.nar b{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;font-size:calc(11.5px*var(--u));line-height:calc(14px*var(--u));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,1);overflow:hidden}
+/* narrow windows: titles wrap over the height the event has, instead of being cut after one word */
+main.w3 .cev,main.w4 .cev{padding-left:calc(11px*var(--u));padding-right:calc(4px*var(--u))}main.w3 .cev>span,main.w4 .cev>span{display:none}main.w3 .cev b,main.w4 .cev b{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;font-size:calc(11.5px*var(--u));line-height:calc(14px*var(--u));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,1)}

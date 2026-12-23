@@ -8,14 +8,14 @@
    Nothing here edits the calendar. The one thing it adds is "Write it up": a meeting note named for
    him (title and date, the people, a blank bullet), tied to the meeting by a hidden uid marker, made
    with the connector's add_note. Plan tasks and reminders stay on the grid as before. */
-import { core } from './core.js?v=231946x'
+import { core } from './core.js?v=231952x'
 
 const FN_URL = 'https://fhfempisopwsdkmvywbt.supabase.co/functions/v1/calendar?days=31'
 /* The publishable key, public by design (same value as data.js). The function only answers his session. */
 const ANON = 'sb_publishable_MDxQPm0SzLHFTnDqg-eyyQ_0yposnES'
 const CACHE_KEY = 'mc-calendar-read-v1'
 const STALE_MS = 120000, POLL_MS = 600000, CACHE_MAX_MS = 36 * 3600000, GRACE_MIN = 60
-const NOTE_SPACE = 'personal' // notes are one list, no work and personal split: same place as every other new note
+const NOTE_SPACE = 'work' // it is his work calendar; the Notes page shows one list, but a task made from the note takes this tag
 let PH = 56
 const CH0 = 6, CH1 = 24
 const EVC = '#a9c8f2' // calendar entries: the palette's blue, beside white (personal) and orange (work) tasks
@@ -61,7 +61,7 @@ export function init(ctx) {
     cpeople: '<circle cx="9" cy="9" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3 6"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=231946x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=231952x">')
   const S = () => ctx.S
   const REAL = ctx.REAL
 
@@ -84,7 +84,7 @@ export function init(ctx) {
   const dropCache = () => { try { localStorage.removeItem(CACHE_KEY) } catch { /* blocked */ } }
 
   async function readCalendar() {
-    const mod = REAL.mod || await import('./data.js?v=231946x')
+    const mod = REAL.mod || await import('./data.js?v=231952x')
     const tok = await mod.token()
     if (!tok) return { status: 'signed-out' }
     let r

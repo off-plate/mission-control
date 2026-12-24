@@ -112,7 +112,7 @@ let OPS = null
 export async function ops() {
   if (OPS) return OPS
   const me = await who(); if (!me) throw new Error('Signed out')
-  const m = await import('./mcops.js?v=241849x')
+  const m = await import('./mcops.js?v=241915x')
   OPS = { m, uid: me.id, tools: m.makeTools(dbc, me.id) }
   return OPS
 }

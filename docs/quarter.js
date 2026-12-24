@@ -6,11 +6,11 @@
    Money is the second view, behind the switch: the Money page's own rows, one cycle (14th to 13th) per month.
 
    m is a month counted from January of the year on screen: 12 is January of the next one. */
-import { core } from './core.js?v=240042x'
-import { moneyStore } from './money.js?v=240042x'
-import { unpaidInvoices } from './inv.js?v=240042x'
-import { prospectStore } from './bizp.js?v=240042x'
-import { floorStore } from './body.js?v=240042x'
+import { core } from './core.js?v=240107x'
+import { moneyStore } from './money.js?v=240107x'
+import { unpaidInvoices } from './inv.js?v=240107x'
+import { prospectStore } from './bizp.js?v=240107x'
+import { floorStore } from './body.js?v=240107x'
 import * as MC from './money-calc.js'
 let C = null, YEAR = 2000
 const A = (a) => `x_quarter_${a}`
@@ -57,7 +57,6 @@ const monthOf = (t) => idx(t.month)
 const gMonth = (g) => (g.timeframe === 'monthly' ? idx(g.periodKey) : null)
 const counts = (g) => g.target > 1
 const range = () => { const [a, n] = VIEWS[Q.v]; return Array.from({ length: n }, (_, i) => a + i) }
-const dates = (m) => arr('countdowns').filter((c) => String(c.target).startsWith(key(m))).sort((a, b) => a.target.localeCompare(b.target))
 const HUES = ['#5ab8ff', '#ff8a9e', '#8fe07a'], hue = (m) => (m == null ? '#fff' : HUES[mod(m, 3)]), tint = (m) => ['10,36,60', '66,22,34', '20,50,24'][mod(m, 3)]
 /* a goal fed by a habit is counted, a closed one keeps its last number */
 const cur = (g) => Number(core.M.ops_goals.goalNow(core.blob(), g)) || 0
@@ -175,8 +174,8 @@ const formIf = (k, m) => (add && add.m === m && add.k === k ? form(m) : '')
 const addR = (k, m, l, cls = '') => (k !== 'sal' && isPast(m) && !(Q.money && key(m) >= MC.activeCycleKey(ledger().d.profile)) ? '' : formIf(k, m) || `<button class="qar ${cls} press" data-act="${A('add')}" data-v="${k}|${m}|">${I('plus', 16)}${l}</button>`)
 const cyc = (m) => { const c = MC.cycleForKey(key(m)), e = new Date(c.end); e.setDate(e.getDate() - 1); const f = (d) => `${d.getDate()} ${MON[d.getMonth()].slice(0, 3)}`; return `${f(c.start)} to ${f(e)}` }
 function headOf(m) {
-  const w = Q.money ? '' : when(m)[0], t = Q.money ? cyc(m) : when(m)[1], ds = Q.money ? [] : dates(m)
-  return `<div class="qmh"><h2>${mn(m)}</h2>${t ? `<span class="qwn num${w === 'cur' ? ' cur' : ''}">${t}</span>` : ''}${ds.map((c) => `<span class="qdt2"><b class="num">${+c.target.slice(8)} ${sh(m)}</b>${esc(c.title)}</span>`).join('')}</div>`
+  const w = Q.money ? '' : when(m)[0], t = Q.money ? cyc(m) : when(m)[1]
+  return `<div class="qmh"><h2>${mn(m)}</h2>${t ? `<span class="qwn num${w === 'cur' ? ' cur' : ''}">${t}</span>` : ''}</div>`
 }
 /* a finished month keeps its goal; it is carried once a goal of that name runs in the next one */
 const carried = (g, to) => goalsIn(to).some((x) => !x.closed && x.space === g.space && fold(x.name) === fold(g.name))
@@ -194,7 +193,7 @@ function yearLine() {
 function yearCol(q, i) {
   return `<section class="card g qy" data-k="qy-${q}" style="--i:${i + 1}"><button class="qyo press" data-act="${A('view')}" data-v="q${q + 1}"><h2>Q${q + 1}</h2>${I('arrow', 18)}</button>${[0, 1, 2].map((k) => {
     const m = q * 3 + k, gs = goalsIn(m), n = tasksIn(m).length, c = Q.money ? calc(m) : null
-    const body = Q.money ? `<div class="qcv" role="img" aria-label="${kc(c.inn)} in, ${kc(c.out)} out"><i style="width:${part(c.inn, c.out)}%"></i></div><p class="num">${c.bare ? `<b>${kc(c.out)}</b> goes out` : c.left < 0 ? `<b>${kc(-c.left)}</b> to find` : `<b>${kc(c.left)}</b> left over`}</p>` : `${dates(m).map((d) => `<span class="qdt2"><b class="num">${+d.target.slice(8)} ${sh(m)}</b>${esc(d.title)}</span>`).join('')}${gs.map((g) => `<div class="qyg${won(g) ? ' won' : ''}"><i></i>${esc(g.name)}</div>`).join('')}${addR('goal', m, 'Goal')}`
+    const body = Q.money ? `<div class="qcv" role="img" aria-label="${kc(c.inn)} in, ${kc(c.out)} out"><i style="width:${part(c.inn, c.out)}%"></i></div><p class="num">${c.bare ? `<b>${kc(c.out)}</b> goes out` : c.left < 0 ? `<b>${kc(-c.left)}</b> to find` : `<b>${kc(c.left)}</b> left over`}</p>` : `${gs.map((g) => `<div class="qyg${won(g) ? ' won' : ''}"><i></i>${esc(g.name)}</div>`).join('')}${addR('goal', m, 'Goal')}`
     return `<div class="qyb" data-drop="mo:${m}" style="--mc:${hue(m)}"><div class="qyh"><h3>${mn(m)}</h3>${!Q.money && n ? `<span class="sub num">${num(n, 'task', 'tasks')}</span>` : ''}</div>${body}</div>`
   }).join('')}</section>`
 }

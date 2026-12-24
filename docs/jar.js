@@ -2,7 +2,7 @@
    compiled verbatim), never stored. Read only: nothing on this page writes. Signed out it shows invented demo data. */
 import { momentumRun, momentumNow, chainOf, rollUp, stateFor, WEIGHTS, TASK_TARGET, FOCUS_TARGET_MIN, HARD_MIN_DAYS, OUTREACH_TARGET, CEILING } from './jar-calc.js'
 
-import * as GU from './giveup.js?v=240042x'
+import * as GU from './giveup.js?v=240107x'
 let X = null
 const J = { data: null, demo: null, loading: false, err: '', run: null, key: '' }
 const WINDOW = 120

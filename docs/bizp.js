@@ -8,7 +8,7 @@
    Signed out they live in the demo blob (core.seed) and core.op runs on that copy.
    Transcripts are notes titled "Transcript: <client>, <day>"; the plan is the Off-Plate project's tasks.
    No client name lives in this file: the demo businesses are invented. */
-import { core } from './core.js?v=240136x'
+import { core } from './core.js?v=241849x'
 
 let X = null
 const SB = 'https://fhfempisopwsdkmvywbt.supabase.co'
@@ -30,8 +30,8 @@ const BOARD_ALWAYS = [TALKING, WON, LOST]
 const LEGACY = { reach: 'Ready to contact', contacted: 'Contacted', talking: TALKING, won: WON, lost: LOST, 'Audit to review': 'Audited', 'Build: ideas to review': 'Build', 'Build: building': 'Build', 'Email to prepare': 'Ready to contact', 'In conversation': TALKING }
 const normStage = (s) => (typeof s === 'string' && s.trim() ? LEGACY[s.trim()] || s.trim() : 'Prospect')
 const stageRank = (s) => { const i = SHEET.indexOf(s); return i >= 0 ? i : SHEET.indexOf(TALKING) - 0.5 }
-const isDead = (s) => s === LOST || s === REJECTED || s === DROPPED
-const isOpen = (p) => !NOT_OPEN.includes(p.stage)
+const isDead = (s) => s === LOST || s === REJECTED || s.startsWith(DROPPED) // 'Dropped: AI slop site' too
+const isOpen = (p) => !NOT_OPEN.includes(p.stage) && !isDead(p.stage)
 const inSequence = (p) => isOpen(p) && stageRank(p.stage) >= stageRank('Ready to contact')
 const SOURCES = [['found', 'Found them'], ['inbound', 'They reached out'], ['friend', 'Friend'], ['referral', 'Friend of a friend'], ['met', 'Met in person']]
 const STEPS = [['work', 'Work email'], ['reminder', 'Reminder'], ['personal', 'Personal email'], ['call', 'Call'], ['visit', 'Visit']]
@@ -102,7 +102,18 @@ function quietDays(p, now = Date.now()) {
 }
 const laterOn = (p, t = today()) => { const d = sheetDay(p.sheet && p.sheet.followUpOn); return d && d > t ? d : null }
 const nextText = (p) => (p.next && p.next.text) || (p.sheet && p.sheet.nextStep) || ''
-const whoseTurn = (p) => (p.next ? p.next.on : p.sheet && p.sheet.nextOn === 'them' ? 'client' : 'me')
+/* his own choice on the card wins; then a reply newer than the last sync; then what the sync read in Gmail (who wrote last).
+   Nothing known = the client's turn, unless their reply is the last thing on the card. It used to say "me" for everybody. */
+const whoseTurn = (p) => {
+  if (p.next) return p.next.on
+  const s = p.sheet || {}, rep = (p.replied && p.replied.day) || '', seen = sheetDay(s.lastTouchAt) || sheetDay(s.lastReplyAt) || ''
+  if (s.nextOn && rep <= seen) return s.nextOn === 'them' ? 'client' : 'me'
+  if (s.emailsSent && rep <= seen && p.stage !== WON) return 'client' // the sync read the conversation and he owes nothing
+  if (rep) return p.touches.some((t) => t.day > rep) ? 'client' : 'me'
+  return p.stage === WON || p.stage === OFFER ? 'me' : 'client'
+}
+/* they wrote last and he has not answered: the only meaning of "to answer" in Business */
+const owesReply = (p) => !isDead(p.stage) && p.stage !== WON && whoseTurn(p) === 'me' && !!((p.replied && p.replied.day) || (p.sheet && p.sheet.lastReplyAt)) && !(p.sheet && sheetDay(p.sheet.followUpOn) && !/^Answer /.test(p.sheet.nextStep || ''))
 const onMe = (p) => whoseTurn(p) === 'me'
 /* one meaning of "waiting on you" for the Today count, the board and the client */
 const waitsOnMe = (p) => onMe(p) && !laterOn(p)
@@ -139,11 +150,13 @@ function rows() {
   if (!ST.rows && !ST.loading && !ST.err) load()
   return ST.rows
 }
-async function dataMod() { if (!X.REAL.mod) X.REAL.mod = await import('./data.js?v=240136x'); return X.REAL.mod }
+async function dataMod() { if (!X.REAL.mod) X.REAL.mod = await import('./data.js?v=241849x'); return X.REAL.mod }
 async function load() {
   ST.loading = true
   try {
-    const r = await (await dataMod()).loadProspects()
+    const dm = await dataMod()
+    if (!ST.rows) await dm.applySheetSnapshot().catch(() => {}) // a sync since the last visit
+    const r = await dm.loadProspects()
     if (r.ok) { ST.rows = r.rows.map(norm1); ST.err = ''; ST.at = Date.now() } else ST.err = r.message || 'Could not load the prospects'
   } catch (e) { ST.err = String((e && e.message) || e) }
   ST.loading = false
@@ -295,17 +308,17 @@ function pToday() {
   const t = today(), liveR = R.filter(isLive), M = clientMeetings(R.filter((p) => colOf(p)))
   const todays = M.filter((m) => m.e.day === t).sort((a, b) => (a.e.start ?? 0) - (b.e.start ?? 0))
   const mine = liveR.filter(waitsOnMe).sort(byUrgency)
-  const replies = R.filter((p) => p.replied && colOf(p))
+  const replies = R.filter((p) => p.replied && colOf(p) && owesReply(p))
   const open = notes().filter((n) => isTranscript(n) && !n.done)
   const q = liveR.filter((p) => !laterOn(p, t) && quietDays(p) >= 7).length
   const calMsg = !ST.cal ? '<li class="bzp-empty">Reading the calendar.</li>' : ST.cal.status !== 'ok' ? '<li class="bzp-empty">The calendar is not loaded on this device.</li>' : ''
   const meet = `<ul class="bzp-list">${calMsg}${todays.map(({ e, p }) => meetRow(e, p)).join('')}${ST.cal && ST.cal.status === 'ok' && !todays.length ? '<li class="bzp-empty">No client meetings today.</li>' : ''}</ul>`
-  const wait = `<ul class="bzp-list">${mine.map((p) => `<li class="bzp-row mine"><div class="bzp-main">${clink(p)}<span class="bzp-sub">${esc(nextText(p) || 'No next step yet')}</span></div>${quiet(p)}${who(p)}</li>`).join('') || '<li class="bzp-empty">Nothing is waiting on you.</li>'}</ul>`
-  const rep = `<ul class="bzp-list">${replies.map((p) => `<li class="bzp-row"><div class="bzp-main">${plink(p)}<span class="bzp-sub">${esc(p.replied.subject || 'Reply')}, ${fmtDay(p.replied.day)}</span></div><span class="bzp-acts"><button class="pill m press bzp-sm" data-act="x_bizp_reply" data-v="${esc(p.id)}|accept">Responded waiting</button><button class="pill m press bzp-sm" data-act="x_bizp_reply" data-v="${esc(p.id)}|dismiss">Not a real reply</button></span></li>`).join('') || '<li class="bzp-empty">No replies waiting.</li>'}</ul>`
+  const wait = `<ul class="bzp-list">${mine.map((p) => `<li class="bzp-row mine"><div class="bzp-main">${clink(p)}<span class="bzp-sub">${esc(nextText(p) || 'No next step yet')}</span></div>${quiet(p)}${who(p)}</li>`).join('') || '<li class="bzp-empty">Nothing to do for a client right now.</li>'}</ul>`
+  const rep = `<ul class="bzp-list">${replies.map((p) => `<li class="bzp-row"><div class="bzp-main">${plink(p)}<span class="bzp-sub">${esc(p.replied.subject || 'Reply')}, ${fmtDay(p.replied.day)}</span></div><span class="bzp-acts"><button class="pill m press bzp-sm" data-act="x_bizp_reply" data-v="${esc(p.id)}|accept">Responded waiting</button><button class="pill m press bzp-sm" data-act="x_bizp_reply" data-v="${esc(p.id)}|dismiss">Not a real reply</button></span></li>`).join('') || '<li class="bzp-empty">Every reply is answered.</li>'}</ul>`
   const trs = `<ul class="bzp-list">${open.map((n) => `<li class="bzp-row"><div class="bzp-main"><span class="bzp-nm">${esc(n.title.replace('Transcript: ', ''))}</span></div><button class="pill m press bzp-sm" data-act="x_bizp_recap" data-v="${esc(n.id)}">Mark recap sent</button></li>`).join('') || '<li class="bzp-empty">Every transcript has its recap.</li>'}</ul>`
-  return `<div class="in bzp">${stats([[todays.length, 'meetings'], [mine.length, 'waiting on you', mine.length ? 'info' : ''], [replies.length, 'replies'], [q, q === 1 ? 'client gone quiet' : 'clients gone quiet', q ? 'hot' : '']])}
-<div class="bzp-grid bzp-now"><div class="bzp-stack">${sec(4, 'Meetings today', todays.length, meet)}${sec(5, 'Waiting on you', mine.length, wait)}</div>
-<div class="bzp-stack">${sec(6, 'Replies to answer', replies.length, rep)}${sec(7, 'Transcripts without a recap', open.length, trs)}</div></div>${overlay()}</div>`
+  return `<div class="in bzp">${stats([[todays.length, 'meetings'], [mine.length, 'your move', mine.length ? 'info' : ''], [replies.length, 'to answer'], [q, q === 1 ? 'client gone quiet' : 'clients gone quiet', q ? 'hot' : '']])}
+<div class="bzp-grid bzp-now"><div class="bzp-stack">${sec(4, 'Meetings today', todays.length, meet)}${sec(5, 'Your move', mine.length, wait)}</div>
+<div class="bzp-stack">${sec(6, 'They wrote, you answer', replies.length, rep)}${sec(7, 'Transcripts without a recap', open.length, trs)}</div></div>${overlay()}</div>`
 }
 function meetRow(e, p) {
   const ready = (p.prep || []).includes(e.uid)
@@ -759,7 +772,7 @@ export function init(ctx) {
     bztable: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
     bzboard: '<rect x="3.5" y="4.5" width="5" height="15" rx="1.5"/><rect x="9.5" y="4.5" width="5" height="10" rx="1.5"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1.5"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="bizp.css?v=240136x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="bizp.css?v=241849x">')
   document.addEventListener('focusout', (e) => { const t = e.target; if (t && t.dataset && t.dataset.bzf) commitField(t.dataset.bzf, t.dataset.id, t.value) })
   document.addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.bzd) { setDraft(t.dataset.bzd, t.value); X.render() } })
   document.addEventListener('keydown', (e) => {
@@ -790,7 +803,7 @@ export function init(ctx) {
     const el = e.target.closest('[data-bzdrag]')
     if (el && !e.target.closest('input,textarea,a')) startDrag(e, el)
   })
-  globalThis.__mcBizp = { rows, overlay, loading, open: (id) => act("open", id), live, _st: ST }
+  globalThis.__mcBizp = { owesReply, rows, overlay, loading, open: (id) => act("open", id), live, _st: ST }
   return {
     pages: {
       btoday: { title: 'Today', render: pToday, slot: slotPaste, side: { ws: 'biz', label: 'Today', icon: 'today', at: 1.1 } },

@@ -21,10 +21,32 @@ export async function verify(email, code) {
   return error ? error.message : null
 }
 export async function token() { const { data } = await c.auth.getSession(); return data.session ? data.session.access_token : null }
+/* The database returns at most 1,000 rows per read. Read page by page, or the rest is silently missing (2026-12-24: 387 businesses were). */
+async function allProspects(id) {
+  const rows = []
+  for (;;) {
+    const { data, error } = await c.from('mc_prospects').select('data').eq('owner', id).order('id').range(rows.length, rows.length + 999)
+    if (error) return { data: null, error }
+    rows.push(...(data || []))
+    if (!data || data.length < 1000) return { data: rows, error: null }
+  }
+}
+/* A client sync leaves the whole Sheet as one snapshot. Put it on the cards here, so this app does not wait for the phone app to do it. */
+export async function applySheetSnapshot() {
+  const me = await who(); if (!me) return
+  const { data: s, error } = await c.from('mc_prospect_sheet').select('rows,synced_at').is('applied_at', null).maybeSingle()
+  if (error || !s || !Array.isArray(s.rows) || !s.rows.length) return
+  const o = await ops()
+  const r = await commitBlob((b) => {
+    const dead = new Set((b.graveyard || []).filter((t) => t && !t.undone).map((t) => t.k))
+    b.prospects = o.m.applySheet(b.prospects || [], s.rows, Date.now(), (id) => dead.has('prospects:' + id)).prospects
+  })
+  if (r.ok) await c.from('mc_prospect_sheet').update({ applied_at: new Date().toISOString() }).eq('synced_at', s.synced_at)
+}
 /* The Off-Plate pipeline cards (read only): one row per business, the card is in data. */
 export async function loadProspects() {
   const me = await who(); if (!me) return { ok: false, message: 'Signed out' }
-  const { data, error } = await c.from('mc_prospects').select('data').eq('owner', me.id)
+  const { data, error } = await allProspects(me.id)
   if (error) return { ok: false, message: error.message }
   return { ok: true, rows: (data || []).map((x) => x.data).filter((p) => p && p.name) }
 }
@@ -90,7 +112,7 @@ let OPS = null
 export async function ops() {
   if (OPS) return OPS
   const me = await who(); if (!me) throw new Error('Signed out')
-  const m = await import('./mcops.js?v=240136x')
+  const m = await import('./mcops.js?v=241849x')
   OPS = { m, uid: me.id, tools: m.makeTools(dbc, me.id) }
   return OPS
 }
@@ -238,7 +260,7 @@ export async function loadJarExtras() {
   const me = await who(); if (!me) return { ok: false, reason: 'signed-out' }
   const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10)
   const [pr, we, ac, cp] = await Promise.all([
-    c.from('mc_prospects').select('data').eq('owner', me.id),
+    allProspects(me.id),
     c.from('zepp_wellness').select('day,sleep_secs,steps').gte('day', since).order('day', { ascending: true }).limit(1000),
     c.from('zepp_activities').select('start_date,start_date_local,moving_time').gte('start_date', since).order('start_date', { ascending: true }).limit(1000),
     loadCompass(),

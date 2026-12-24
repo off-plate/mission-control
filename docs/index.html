@@ -13,25 +13,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="room.webp" fetchpriority="high">
-<link rel="modulepreload" href="data.js?v=240136x">
-<link rel="modulepreload" href="core.js?v=240136x">
-<link rel="modulepreload" href="plan.js?v=240136x">
-<link rel="modulepreload" href="biz.js?v=240136x">
-<link rel="modulepreload" href="jar.js?v=240136x">
-<link rel="modulepreload" href="mymind.js?v=240136x">
-<link rel="modulepreload" href="hab.js?v=240136x">
-<link rel="modulepreload" href="goals.js?v=240136x">
-<link rel="modulepreload" href="focus.js?v=240136x">
-<link rel="modulepreload" href="body.js?v=240136x">
-<link rel="modulepreload" href="rem.js?v=240136x">
-<link rel="modulepreload" href="cal.js?v=240136x">
-<link rel="modulepreload" href="nts.js?v=240136x">
-<link rel="modulepreload" href="bizp.js?v=240136x">
-<link rel="modulepreload" href="inv.js?v=240136x">
-<link rel="modulepreload" href="mcops.js?v=240136x">
-<link rel="modulepreload" href="money.js?v=240136x">
-<link rel="modulepreload" href="news.js?v=240136x">
-<link rel="modulepreload" href="pages2.js?v=240136x">
+<link rel="modulepreload" href="data.js?v=241849x">
+<link rel="modulepreload" href="core.js?v=241849x">
+<link rel="modulepreload" href="plan.js?v=241849x">
+<link rel="modulepreload" href="biz.js?v=241849x">
+<link rel="modulepreload" href="jar.js?v=241849x">
+<link rel="modulepreload" href="mymind.js?v=241849x">
+<link rel="modulepreload" href="hab.js?v=241849x">
+<link rel="modulepreload" href="goals.js?v=241849x">
+<link rel="modulepreload" href="focus.js?v=241849x">
+<link rel="modulepreload" href="body.js?v=241849x">
+<link rel="modulepreload" href="rem.js?v=241849x">
+<link rel="modulepreload" href="cal.js?v=241849x">
+<link rel="modulepreload" href="nts.js?v=241849x">
+<link rel="modulepreload" href="bizp.js?v=241849x">
+<link rel="modulepreload" href="inv.js?v=241849x">
+<link rel="modulepreload" href="mcops.js?v=241849x">
+<link rel="modulepreload" href="money.js?v=241849x">
+<link rel="modulepreload" href="news.js?v=241849x">
+<link rel="modulepreload" href="pages2.js?v=241849x">
 <link rel="preconnect" href="https://fhfempisopwsdkmvywbt.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" media="print" onload="this.media='all'">
@@ -109,7 +109,7 @@ svg{display:block;flex:none}
 @media (hover:hover) and (pointer:fine){.g:hover::before,.g:hover::after,.chips button:hover::before,.chips button:hover::after,.pill:hover::before,.pill:hover::after,.sel>button:hover::before,.sel>button:hover::after{opacity:1}}
 .chips button[aria-pressed=true]::before,.chips button[aria-pressed=true]::after,.pill.w::before,.pill.w::after,.hc.on::before{display:none}
 
-.shell{display:grid;height:100vh;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw,0px) var(--rail);transition:grid-template-columns 420ms var(--drawer)}
+.shell{display:grid;height:100vh;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw,0px) var(--rail)}
 .shell[data-side=full]{--sw:calc(262px*var(--u))}.shell[data-side=mini]{--sw:calc(88px*var(--u))}.shell[data-side=off]{--sw:0px}
 .shell{--pk:1}.shell[data-side=mini],.shell[data-side=off]{--pk:1.2}
 .shell.open{--pw:max(300px,calc((100vw - var(--sw) - var(--rail)) / 4 * var(--pk)))}
@@ -124,20 +124,20 @@ main::-webkit-scrollbar{display:none}
 
 /* ===== left menu ===== */
 .side{grid-column:1;grid-row:1;height:100vh;padding:calc(14px*var(--u)) 0 calc(14px*var(--u)) calc(14px*var(--u));overflow:hidden}
-.sp{height:100%;width:calc(var(--sw) - calc(14px*var(--u)));--r:calc(30px*var(--u));display:flex;flex-direction:column;padding:calc(16px*var(--u)) calc(12px*var(--u));transition:width 420ms var(--drawer),transform 420ms var(--drawer),opacity 260ms ease}
-.shell[data-side=off] .sp{width:calc(248px*var(--u));opacity:0;transform:translateX(calc(-100% - 24px)) scale(.97);transition:transform 380ms var(--drawer),opacity 240ms ease 60ms}
-.sh{display:flex;align-items:center;gap:calc(12px*var(--u));padding:calc(8px*var(--u)) calc(9px*var(--u));margin-bottom:calc(12px*var(--u));min-height:calc(58px*var(--u));flex:none;overflow:hidden;transition:padding 420ms var(--drawer)}
+.sp{height:100%;width:calc(var(--sw) - calc(14px*var(--u)));--r:calc(30px*var(--u));display:flex;flex-direction:column;padding:calc(16px*var(--u)) calc(12px*var(--u));contain:layout style}
+.shell[data-side=off] .sp{width:calc(248px*var(--u));opacity:0;transform:translateX(calc(-100% - 24px))}
+.sh{display:flex;align-items:center;gap:calc(12px*var(--u));padding:calc(8px*var(--u)) calc(9px*var(--u));margin-bottom:calc(12px*var(--u));min-height:calc(58px*var(--u));flex:none;overflow:hidden}
 .logo{width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(14px*var(--u));flex:none;display:grid;place-items:center;background:#fff;color:#151515;font-weight:800;font-stretch:62%;font-size:calc(22px*var(--u))}
-.lbl,.si .n{white-space:nowrap;transition:opacity 260ms ease 90ms,filter 300ms ease 60ms,transform 380ms var(--drawer)}
+.lbl,.si .n{white-space:nowrap;transition:opacity 180ms ease 60ms}
 .shell[data-side=mini] .si{padding-left:calc(15px*var(--u));padding-right:calc(15px*var(--u))}.shell[data-side=mini] .sh{padding-left:calc(4px*var(--u));padding-right:calc(4px*var(--u))}
-.shell[data-side=mini] .lbl,.shell[data-side=mini] .si .n{opacity:0;filter:blur(4px);transform:translateX(-8px);pointer-events:none;transition:opacity 140ms ease,filter 180ms ease,transform 260ms var(--drawer)}
+.shell[data-side=mini] .lbl,.shell[data-side=mini] .si .n{opacity:0;pointer-events:none;transition:opacity 100ms ease}
 .sh .lbl b{display:block;font-weight:600;line-height:1.15}
 .sh .lbl small{color:var(--mute);font-size:calc(13px*var(--u))}
 .sh .tog{margin-left:auto}
 .ib{width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mute)}
 @media (hover:hover){.ib:hover{background-color:rgba(255,255,255,.07);color:#fff}}
 .sn{position:relative;display:grid;gap:calc(4px*var(--u))}
-.si{position:relative;z-index:1;display:flex;align-items:center;gap:calc(14px*var(--u));height:calc(48px*var(--u));padding:0 calc(20px*var(--u));overflow:hidden;width:100%;transition:color 160ms ease,background-color 160ms ease,padding 420ms var(--drawer);border-radius:calc(16px*var(--u));color:var(--mute);font-weight:500;text-align:left;white-space:nowrap}
+.si{position:relative;z-index:1;display:flex;align-items:center;gap:calc(14px*var(--u));height:calc(48px*var(--u));padding:0 calc(20px*var(--u));overflow:hidden;width:100%;transition:color 160ms ease,background-color 160ms ease;border-radius:calc(16px*var(--u));color:var(--mute);font-weight:500;text-align:left;white-space:nowrap}
 .si[aria-current=page]{color:#fff}
 @media (hover:hover){.si:not([aria-current]):hover{color:#fff}}
 .si .ic{transition:transform 160ms var(--ease)}.si:active .ic{transform:scale(.9)}
@@ -250,8 +250,8 @@ main.w2 .cal .cev span{display:none}
 main.w2 .mch i+span{display:none}main.w2 .mch{padding:0;height:calc(6px*var(--u));width:calc(6px*var(--u));border-radius:50%;background:var(--c,#fff)}main.w2 .mch i{display:none}
 main.w2 .mg .mc{min-height:calc(64px*var(--u));padding:calc(6px*var(--u)) 3px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:3px}main.w2 .mg .mc>b{width:calc(28px*var(--u));margin:0 calc(100% - calc(28px*var(--u))) 2px 0}
 main.w2 .mg .more{display:none}
-.menu-open{width:0;margin-right:calc(-18px*var(--u));opacity:0;transform:scale(.7);overflow:hidden;pointer-events:none;transition:width 420ms var(--drawer),margin 420ms var(--drawer),opacity 200ms ease,transform 380ms var(--drawer)}
-.shell[data-side=off] .menu-open{width:calc(50px*var(--u));margin-right:0;opacity:1;transform:none;pointer-events:auto;transition:width 420ms var(--drawer),margin 420ms var(--drawer),opacity 240ms ease 160ms,transform 420ms var(--spring) 120ms}
+.menu-open{width:0;margin-right:calc(-18px*var(--u));opacity:0;transform:scale(.7);overflow:hidden;pointer-events:none}
+.shell[data-side=off] .menu-open{width:calc(50px*var(--u));margin-right:0;opacity:1;transform:none;pointer-events:auto;transition:opacity 200ms ease 80ms,transform 280ms var(--ease) 60ms}
 
 /* ===== shared bits ===== */
 .card{--r:calc(30px*var(--u));padding:calc(22px*var(--u))}
@@ -586,8 +586,11 @@ main.w2 .pp .since,main.w2 .pp .hb{display:none}
 .rail .live{position:absolute;top:calc(9px*var(--u));right:calc(9px*var(--u));width:calc(7px*var(--u));height:calc(7px*var(--u));border-radius:50%;background:var(--acc)}
 .rail .sep{flex:1}
 .pane{grid-column:3;grid-row:1;height:100vh;overflow:hidden;padding:calc(14px*var(--u)) 0}
-.pn{height:100%;width:max(calc(300px*var(--u)),calc((100vw - var(--sw) - var(--rail)) / 4 * var(--pk)));--r:calc(30px*var(--u));display:flex;flex-direction:column;padding:calc(20px*var(--u));opacity:0;transform:translateX(30px);transition:opacity 240ms ease,transform 420ms var(--drawer)}
+.pn{height:100%;width:max(calc(300px*var(--u)),calc((100vw - var(--sw) - var(--rail)) / 4 * var(--pk)));--r:calc(30px*var(--u));display:flex;flex-direction:column;padding:calc(20px*var(--u));opacity:0;transform:translateX(30px);transition:opacity 200ms ease,transform 280ms var(--drawer)}
 .open .pn{opacity:1;transform:none}
+/* a panel slides: the layout is already final, only finished layers move (slide() in the script). Nothing here may animate size of the page */
+@media (min-width:901px){.shell.moving .side{overflow:visible;position:relative;z-index:5}.shell.moving .rail{position:relative;z-index:4}
+ .shell.moving .pane{overflow:visible;position:relative;z-index:3}.shell.moving:not(.open) .pn{position:absolute;right:0;top:calc(14px*var(--u));bottom:calc(14px*var(--u));height:auto}}
 .p-h{display:flex;align-items:center;gap:calc(12px*var(--u));margin-bottom:calc(16px*var(--u))}
 .p-h h2{margin:0;font-size:calc(34px*var(--u))}
 .p-h .ib{margin-left:auto}
@@ -823,12 +826,12 @@ main.w2 .today{grid-template-columns:1fr}main.w2 .hero h1{font-size:calc(56px*va
 #v2dlg .row2{display:flex;gap:calc(8px*var(--u));justify-content:flex-end}
 </style>
 <link rel="stylesheet" href="money.css">
-<link rel="stylesheet" href="mymind.css?v=240136x">
-<link rel="stylesheet" href="pages2.css?v=240136x">
-<link rel="stylesheet" href="news.css?v=240136x">
-<link rel="stylesheet" href="biz.css?v=240136x">
-<link rel="stylesheet" href="jar.css?v=240136x">
-<link rel="stylesheet" href="quarter.css?v=240136x">
+<link rel="stylesheet" href="mymind.css?v=241849x">
+<link rel="stylesheet" href="pages2.css?v=241849x">
+<link rel="stylesheet" href="news.css?v=241849x">
+<link rel="stylesheet" href="biz.css?v=241849x">
+<link rel="stylesheet" href="jar.css?v=241849x">
+<link rel="stylesheet" href="quarter.css?v=241849x">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="fx"></defs></svg>
@@ -911,14 +914,14 @@ setInterval(()=>{const k=wallKey();if(k!==S.wall){S.wall=k;setWall();const sh=$(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const k=wallKey();if(k!==S.wall){S.wall=k;setWall()}}})
 const wallAttr=()=>String(S.wall).startsWith('c:')?'custom':S.wall
 function wallThumbBtn(slot,k){const on=WS[slot]===k;return `<span class="wtw"><button class="wt press" data-act="wpick" data-v="${slot}:${k}" aria-pressed="${on}" aria-label="${String(k).startsWith('c:')?'Uploaded wallpaper':WALLB[k]+' wallpaper'}" style="background-image:url('${wallThumb(k)}')"></button>${String(k).startsWith('c:')?`<button class="wx press" data-act="wdel" data-v="${String(k).slice(2)}" aria-label="Remove this wallpaper">${I('x',12)}</button>`:''}</span>`}
-const BUILD='build 01:36'
+const BUILD='build 18:49'
 const AIP={groq:{label:'Groq',ep:'https://api.groq.com/openai/v1/chat/completions',model:'openai/gpt-oss-120b',ks:'mc-groq-key',ph:'gsk_…',url:'https://console.groq.com/keys',quiet:{include_reasoning:false,reasoning_effort:'low'}},
  zai:{label:'Z.ai (GLM)',ep:'https://fhfempisopwsdkmvywbt.supabase.co/functions/v1/zai-chat',model:'glm-5.3-flash',ks:'mc-zai-key',ph:'Z.ai API key…',url:'https://z.ai/model-api',quiet:{reasoning_effort:'low'}}}
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch(e){return false}}
 const aiProv=()=>lsGet('mc-ai-provider')==='zai'?'zai':'groq',aiKey=()=>lsGet(AIP[aiProv()].ks)
 async function aiEstimate(title,work){const key=aiKey();if(!key)return null
  try{const pv=aiProv(),c=AIP[pv];let h={Authorization:'Bearer '+key,'Content-Type':'application/json'}
-  if(pv==='zai'){const m=REAL.mod||await import('./data.js?v=240136x');REAL.mod=m;const t=m.token?await m.token():null;h={...(t?{Authorization:'Bearer '+t}:{}),'x-zai-key':key,'Content-Type':'application/json'}}
+  if(pv==='zai'){const m=REAL.mod||await import('./data.js?v=241849x');REAL.mod=m;const t=m.token?await m.token():null;h={...(t?{Authorization:'Bearer '+t}:{}),'x-zai-key':key,'Content-Type':'application/json'}}
   const body={model:c.model,temperature:.2,response_format:{type:'json_object'},messages:[{role:'system',content:'You estimate how long a personal task realistically takes for one focused person, including the usual friction (finding things, small interruptions). Reply as JSON: {"minutes": <integer 5-480>}. Round to a sensible 5-minute step. No text outside the JSON.'},{role:'user',content:'Task: '+title+'\nKind of work: '+(work?'work':'personal')}]}
   let r=await fetch(c.ep,{method:'POST',headers:h,body:JSON.stringify({...body,...c.quiet})});if(r.status===400)r=await fetch(c.ep,{method:'POST',headers:h,body:JSON.stringify(body)})
   if(!r.ok)return null;const d=await r.json();let raw=d.choices?.[0]?.message?.content||'';raw=raw.replace(/<think>[\s\S]*?<\/think>/gi,'');const o=raw.search(/<(think|thinking|reasoning)\b/i);if(o!==-1)raw=raw.slice(0,o)
@@ -1041,14 +1044,19 @@ function filterFor(w,h,r,kind){
  fx.appendChild(f);made.set(key,id);return id
 }
 const ro=CHROMIUM?new ResizeObserver(es=>{if(document.querySelector('.shell.moving'))return;es.forEach(e=>refract(e.target))}):null
-function freezeMain(apply,revert){const sh=$('.shell'),m=$('main');if(!sh||!m){apply();return}
- /* measure the final layout once, pin main to that width for the slide, so the page behind never re-flows per frame */
- sh.style.transition='none';apply();widthClass();const w=m.getBoundingClientRect().width;revert();sh.offsetWidth
- m.style.width=w+'px';m.style.justifySelf='start';sh.style.transition='';sh.offsetWidth;apply()}
-function unfreezeMain(){const m=$('main');if(m){m.style.width='';m.style.justifySelf=''}}
-function setSide(v){const sh=$('.shell');if(!sh||S.side===v)return;S.side=v;save();hideTip(true)
- const was=sh.dataset.side;sh.classList.add('moving');trackLenses();freezeMain(()=>{sh.dataset.side=v},()=>{if(was===undefined)delete sh.dataset.side;else sh.dataset.side=was});clearTimeout(setSide.t)
- setSide.t=setTimeout(()=>{unfreezeMain();sh.classList.remove('moving');if(ro)$$(REFR).forEach(refract);etchSoon();placeLenses();widthClass()},460)}
+/* Panels: put the page in its final layout once, then slide the finished layers from where they were.
+   Never animate grid columns or main's width here: that lays out and repaints the whole page on every frame. */
+const SLIDE={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};let slideT=0,slideA=[]
+function slide(apply,after){const sh=$('.shell'),m=$('main'),sp=$('.sp'),mob=matchMedia('(max-width:900px)').matches
+ const still=mob||matchMedia('(prefers-reduced-motion:reduce)').matches||!m||!sp
+ const m0=still?0:m.getBoundingClientRect().left,s0=still?0:sp.getBoundingClientRect(),o0=still?0:getComputedStyle(sp).opacity
+ slideA.forEach(a=>a.cancel());slideA=[];sh.classList.add('moving');apply();widthClass();placeLenses(true)
+ if(!still){const dx=m0-m.getBoundingClientRect().left,s1=sp.getBoundingClientRect(),cs=getComputedStyle(sp),o1=cs.opacity,base=s1.left-new DOMMatrix(cs.transform).m41
+  if(Math.abs(dx)>1)slideA.push(m.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],SLIDE))
+  if(Math.abs(s0.right-s1.right)>1){const w=(o1==='0'?s0:s1).width+'px',x=l=>`translateX(${l-base}px)`
+   slideA.push(sp.animate(o0!=='1'||o1!=='1'?[{width:w,transform:x(s0.left),opacity:o0},{width:w,transform:x(s1.left),opacity:o1}]:[{width:s0.width+'px'},{width:s1.width+'px'}],SLIDE))}}
+ clearTimeout(slideT);slideT=setTimeout(()=>{slideA=[];sh.classList.remove('moving');after&&after();if(ro)$$(REFR).forEach(refract);etchSoon();widthClass();placeLenses(true)},mob?460:still?0:300)}
+function setSide(v){const sh=$('.shell');if(!sh||S.side===v)return;S.side=v;save();hideTip(true);slide(()=>{sh.dataset.side=v})}
 let tipT=0,tipLast=0
 function hideTip(now){const t=document.getElementById('stip');if(!t)return;clearTimeout(tipT);t.classList.remove('on');if(now)tipLast=0}
 document.addEventListener('pointerover',e=>{const t=document.getElementById('stip');if(!t)return
@@ -1163,7 +1171,7 @@ function pane(){
   <div class="plbl" ${ix()}>Working on</div>${cand.map(t=>`<button class="opt press" ${ix()} data-act="zsel" data-v="${t.id}" aria-pressed="${S.zoneSel===t.id}"><span>${esc(t.t)}</span><small>${dur(t.m)}</small></button>`).join('')}`}
  if(id==='settings')b=settingsPane(ix)
  if(id==='habits')b=ROUT.map(r=>`<div class="plbl" ${ix()}>${r.n}, ${rDone(r)} of ${r.s.length}</div>${r.s.map((s,i)=>{const k=sk(r.id,i);return `<button class="prow press${S.steps[k]?' on':''}" ${ix()} data-act="step" data-v="${k}">${CK}<span class="t"><span class="tl">${esc(s)}</span></span></button>`}).join('')}`).join('')
- if(id==='reminders'&&REAL.on){const lab=r=>{if(!r.at)return '';const d=r.at.slice(0,10),t=r.at.slice(11,16),i=DAYS.findIndex(x=>x.k===d);return (i>=0?(i===TODAY?'Today':i===TODAY+1?'Tomorrow':DAYS[i].k.slice(5).replace('-','/')):d.slice(5).replace('-','/'))+(t&&t!=='01:36'?', '+t:'')}
+ if(id==='reminders'&&REAL.on){const lab=r=>{if(!r.at)return '';const d=r.at.slice(0,10),t=r.at.slice(11,16),i=DAYS.findIndex(x=>x.k===d);return (i>=0?(i===TODAY?'Today':i===TODAY+1?'Tomorrow':DAYS[i].k.slice(5).replace('-','/')):d.slice(5).replace('-','/'))+(t&&t!=='18:49'?', '+t:'')}
   b=REAL.rem.length?REAL.rem.map(r=>`<div class="prow${r.d?' on':''}" ${ix()}><span style="display:contents">${CK}<span class="t"><span class="tl">${esc(r.t)}</span>${lab(r)?`<span class="m">${lab(r)}</span>`:''}</span></span></div>`).join(''):`<p class="sub" ${ix()}>No reminders.</p>`
   b+=`<p class="sample" ${ix()}>Reminders can be changed in the original Mission Control for now.</p>`}
  else if(id==='reminders')b=`<form class="pin" ${ix()} data-form="rem"><input id="remIn" placeholder="New reminder" autocomplete="off"><button class="go" aria-label="Add">${I('plus',16)}</button></form>
@@ -1202,7 +1210,7 @@ const retLeft=()=>(S.ret||[]).filter(id=>allT().some(t=>t.id===id)&&!S.done[id]&
 function retBar(){const n=retLeft().length
  if(!n||S.rdis===tkey())return ''
  return `<div class="ret"><span>${n===1?'1 thing you did not finish is back on the list.':n+' things you did not finish are back on the list.'}</span><div class="ract"><button class="pill m press" data-act="yd">See yesterday</button><button class="pill m press" data-act="retshow">Show me</button><button class="pill w press" data-act="replan">Replan ${n===1?'it':'all '+n} for today</button><button class="ibs press" data-act="retx" aria-label="Dismiss">${I('x',14)}</button></div></div>`}
-let ydm=null;import('./daily.js?v=240136x').then(m=>{ydm=m;if(S.yd)render()}).catch(()=>{})
+let ydm=null;import('./daily.js?v=241849x').then(m=>{ydm=m;if(S.yd)render()}).catch(()=>{})
 function ydSheet(){
  if(!ydm)return `<div class="dr"><div class="drs"><p class="sub" style="padding:40px">Loading…</p></div></div>`
  const yy=DAYS[TODAY-1],m=REAL.on?(REAL.ym||(REAL.ym=ydm.yModel(REAL.raw,yy.k,yy.date))):ydm.yDemo(yy.date)
@@ -1257,7 +1265,7 @@ function calEv(k){
   list.filter(t=>S.pl[t.id].sec==='any').forEach(t=>ad.push({id:t.id,t:t.t,s:0,m:0,c:WCOL(t.sp),on:!!S.done[t.id],kind:'task'}))
   if(!REAL.on)SAMPLE.filter(e=>e.d===i).forEach((e,j)=>ev.push({id:'s'+i+j,t:e.t,s:e.s,m:e.m,c:WCOL(e.sp),on:i<TODAY,kind:'event'}))}
  if(REAL.on)REAL.rem.filter(r=>r.at.slice(0,10)===k).forEach(r=>{const tm=r.at.slice(11,16)
-  if(tm&&tm!=='01:36'){const s=+tm.slice(0,2)*60+ +tm.slice(3,5);ev.push({id:r.id,t:r.t,s,m:30,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})}
+  if(tm&&tm!=='18:49'){const s=+tm.slice(0,2)*60+ +tm.slice(3,5);ev.push({id:r.id,t:r.t,s,m:30,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})}
   else ad.push({id:r.id,t:r.t,s:0,m:0,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})})
  const ov=[];for(let j=ev.length-1;j>=0;j--){const e=ev[j];if(e.s>=1440){ev.splice(j,1);ov.push(e)}else if(e.s+e.m>1440)e.m=1440-e.s}
  if(ov.length)ad.push({id:'ov'+k,t:ov.length+(ov.length>1?' more tasks':' more task'),s:0,m:ov.reduce((a,e)=>a+e.m,0),c:'rgba(255,255,255,.9)',on:false,kind:'task',over:1,n:ov.length})
@@ -1377,7 +1385,7 @@ function pBond(a){const inp=document.getElementById('pbW'),other=S.pbto;if(!othe
  S.pbto=null;S.pbq='';S.pbw='';toast('Connected');render()}
 function pUnbond(id){const x=pBonds().find(y=>y.id===id);if(!x)return
  pHold('Connection removed',[id],()=>{const L=pBonds(),i=L.findIndex(y=>y.id===id);if(i>=0)L.splice(i,1)},()=>{const L=pBonds();if(!L.some(y=>y.id===id))L.push(x)},{t:'unbond',id,pair:[x.a,x.b].sort().join()})}
-let NDM=null;import('./namedays.js?v=240136x').then(m=>{NDM=m;if(S.p==='people')render()}).catch(()=>{})
+let NDM=null;import('./namedays.js?v=241849x').then(m=>{NDM=m;if(S.p==='people')render()}).catch(()=>{})
 function ndNext(p){const n=NDM&&NDM.nameDayFor(p.n,p.nd);if(!n)return null;const t=dkey(new Date()),days=NDM.daysUntil(n.day,t);return {name:n.name,days,date:addD(parseK(t),days)}}
 function pLinks(sel,L){const by=new Map(L.map(p=>[p.id,p])),mine=pBonds().filter(b=>(b.a===sel.id||b.b===sel.id)&&by.has(b.a===sel.id?b.b:b.a))
  const rows=mine.map(b=>{const o=by.get(b.a===sel.id?b.b:b.a),w=(b.a===sel.id?b.bToA:b.aToB)||'';return `<div><button class="pname press" data-act="psel" data-v="${o.id}">${esc(o.n)}</button><small>${esc(w)}</small><button class="prm press" data-act="punbond" data-v="${b.id}" aria-label="Remove connection to ${esc(o.n)}" title="Remove">${I('x',13)}</button></div>`}).join('')
@@ -1512,8 +1520,7 @@ function render(){
  litR=null;if(litOn&&!litOn.isConnected)litOff()
  if(wasDrawer!==S.drawer){const sh=$('.shell');sh.offsetWidth;sh.classList.toggle('drawer',S.drawer)}
  document.documentElement.dataset.wall=wallAttr();document.documentElement.dataset.ws=S.ws
- if(wasOpen!==!!S.pane){const sh=$('.shell');if(oldPane)$('.pane').innerHTML=oldPane;sh.classList.add('moving');trackLenses();sh.offsetWidth;freezeMain(()=>sh.classList.toggle('open',!!S.pane),()=>sh.classList.toggle('open',!S.pane))
-  clearTimeout(render.t);render.t=setTimeout(()=>{unfreezeMain();sh.classList.toggle('moving',false);if(!S.pane)$('.pane').innerHTML='<div class="pn g"></div>';if(ro)$$(REFR).forEach(refract);etchSoon();widthClass();placeLenses()},460)}
+ if(wasOpen!==!!S.pane){const sh=$('.shell');if(oldPane)$('.pane').innerHTML=oldPane;sh.offsetWidth;slide(()=>sh.classList.toggle('open',!!S.pane),()=>{if(!S.pane)$('.pane').innerHTML='<div class="pn g"></div>'})}
  if(same){$('main').scrollTop=st;$$('.in').forEach(e=>e.classList.remove('in'));const a=$('#agl');if(a)a.scrollTop=ags;const c=$('#calSc');if(c&&css!=null)c.scrollTop=css}
  else{const c=$('#calSc');if(c)c.scrollTop=44}
  lastPage=key
@@ -1552,7 +1559,7 @@ document.addEventListener('dblclick',e=>{const bd=e.target.closest&&e.target.clo
 document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('#ideaTx');if(!t||REAL.on)return;const it=S.ideas.find(i=>i.id===S.iopen);if(it){it.t=t.textContent;const k=document.querySelector(`.stk[data-st="${it.id}"] .tx`);if(k)k.textContent=it.t;save()}})
 document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('#ideaTx');if(!t||REAL.on)return;const id=S.iopen,it=S.ideas.find(i=>i.id===id);if(it&&!it.t.trim())setTimeout(()=>{S.iopen=null;act('idel',id)},120)})
 const mro=new ResizeObserver(()=>widthClass())
-function widthClass(){const m=$('main');if(!m)return;mro.disconnect();mro.observe(m);const u=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||1;if(window.__u&&window.__u!==u)setTimeout(()=>render(),0);window.__u=u;PH=56*u;const w=m.clientWidth/u;m.classList.toggle('w5',w>=1850);m.classList.toggle('w1',w<1180);m.classList.toggle('wc',w<1180||w<1850&&innerHeight/u<1010);m.classList.toggle('w2',w<760);m.classList.toggle('w3',w<1000);m.classList.toggle('w4',w<900);if(document.querySelector('.shell.moving'))placeLenses(true)}
+function widthClass(){const m=$('main');if(!m)return;mro.disconnect();mro.observe(m);const u=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||1;if(window.__u&&window.__u!==u)setTimeout(()=>render(),0);window.__u=u;PH=56*u;const w=m.clientWidth/u;m.classList.toggle('w5',w>=1850);m.classList.toggle('w1',w<1180);m.classList.toggle('wc',w<1180||w<1850&&innerHeight/u<1010);m.classList.toggle('w2',w<760);m.classList.toggle('w3',w<1000);m.classList.toggle('w4',w<900);}
 
 function setWall(){if(wallNow===S.wall)return;const w=$('#wall');if(wallNow==null){w.style.backgroundImage=`url("${wallUrl(S.wall)}")`;wallNow=S.wall;return}
  const n=w.cloneNode();n.id='';n.classList.add('next');n.style.backgroundImage=`url("${wallUrl(S.wall)}")`;w.after(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.remove('next')));setTimeout(()=>{w.style.backgroundImage=n.style.backgroundImage;n.remove();etchAll()},560);wallNow=S.wall}
@@ -1575,8 +1582,6 @@ function placeLenses(snap){
  {const tl=$('.tabs .lens');if(tl)tl.style.opacity=$('.tabs [aria-current=page]')?'':'0'}
  lensTo($('.tabs .lens'),$('.tabs [aria-current=page]'),'X','tabs',snap)
 }
-/* while a sidebar or the pane slides the cards change width every frame: keep each lens glued to its button, no spring */
-function trackLenses(){const end=performance.now()+560;(function f(){placeLenses(true);if(performance.now()<end)requestAnimationFrame(f)})()}
 function ticksUp(){}
 function placeFlb(){const f=$('#flb'),b=$('.sel>button');if(!f||!b||f.dataset.leaving)return;const r=b.getBoundingClientRect();f.style.top=(r.bottom+8)+'px';f.style.right=(innerWidth-r.right)+'px'}
 addEventListener('resize',()=>{placeFlb();if(PL)PL.placeMenus()})
@@ -1635,7 +1640,7 @@ function act(a,v){
  else if(a==='del'){if(S.delArm!==v){S.delArm=v;clearTimeout(act.dt);act.dt=setTimeout(()=>{S.delArm=null;render()},3500)}else{const t=allT().find(x=>x.id===v);S.delArm=null;S.gone[v]=1;delete S.pl[v];delete S.done[v];S.added=S.added.filter(x=>x.id!==v);S.open=null;if(REAL.on)REAL.dels.add(v);toast(`Deleted ${t?(t.t.length>34?t.t.slice(0,34)+'…':t.t):'the task'}`)}}
  else if(a==='aiprov'){lsSet('mc-ai-provider',v==='zai'?'zai':'groq')}
  else if(a==='signin'){signInDlg();return}
- else if(a==='signout'){(async()=>{const m=REAL.mod||await import('./data.js?v=240136x');await m.signOut();location.reload()})();return}
+ else if(a==='signout'){(async()=>{const m=REAL.mod||await import('./data.js?v=241849x');await m.signOut();location.reload()})();return}
  else if(a==='reload'){location.reload();return}
  else if(a==='full'){S.pane=null;S.p=v;S.open=null;S.drawer=false}
  else if(a.slice(0,3)==='px_'){PX.act(a.slice(3),v)}
@@ -1846,7 +1851,7 @@ function startTick(){clearInterval(tick);tick=setInterval(()=>{if(!S.run){clearI
 setInterval(()=>{const c=$('#clock'),d=new Date();if(c)c.textContent=hm(d.getHours()*60+d.getMinutes())},10000)
 addEventListener('resize',()=>requestAnimationFrame(placeLenses))
 document.fonts?.ready.then(()=>placeLenses())
-document.addEventListener('transitionend',e=>{if(e.target.classList?.contains('shell')||e.target.classList?.contains('sp'))placeLenses()})
+
 addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==S.p&&(PAGES.some(x=>x[0]===p)||BPAGES.some(x=>x[0]===p)||p==='calendar'||p==='notes'||p==='ideas'||p==='day'||modPage(p))){goHash(p);render.back=true;render()}})
 window.claude?.hot?.snapshot?.(()=>({...S,run:false,cmd:false}))
 
@@ -1857,13 +1862,13 @@ const IOPEN=()=>S.iopen&&IDS().find(x=>x.id===S.iopen)
 const REAL={ppl:[],cds:[],runs:[],ideas:[],rem:[],notes:[],on:false,state:'demo',msg:'',base:{},write:localStorage.getItem('v2-write')!=='0',mod:null,me:null,goals:[],dels:new Set()}
 let mm=null
 const MONEY={tMoney:()=>mm?mm.tMoney():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>mm?mm.slot():'',act:(a,v)=>{if(mm)mm.act(a,v)}}
-import('./money.js?v=240136x').then(m=>{mm=m.initMoney({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on)mm.warm();if(S.p==='money'||S.p==='quarter')render()}).catch(e=>console.error('money.js',e))
+import('./money.js?v=241849x').then(m=>{mm=m.initMoney({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on)mm.warm();if(S.p==='money'||S.p==='quarter')render()}).catch(e=>console.error('money.js',e))
 let px=null
 const PX={tNotes:()=>px?px.tNotes():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',tIdeas:()=>px?px.tIdeas():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slotNotes:()=>px?px.slotNotes():'',slotIdeas:()=>px?px.slotIdeas():'',act:(a,v)=>{if(px)px.act(a,v)}}
-import('./pages2.js?v=240136x').then(m=>{px=m.initPages2({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='notes'||S.p==='ideas')render()}).catch(e=>console.error('pages2.js',e))
+import('./pages2.js?v=241849x').then(m=>{px=m.initPages2({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='notes'||S.p==='ideas')render()}).catch(e=>console.error('pages2.js',e))
 let nw=null
 const NEWS={tNews:()=>nw?nw.tNews():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>nw?nw.slot():'',act:(a,v)=>{if(nw)nw.act(a,v)}}
-import('./news.js?v=240136x').then(m=>{nw=m.initNews({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='news')render()}).catch(e=>console.error('news.js',e))
+import('./news.js?v=241849x').then(m=>{nw=m.initNews({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='news')render()}).catch(e=>console.error('news.js',e))
 let bzm=null
 /* ===== page modules =====
    Each file in MODLIST exports init(ctx) and returns any of:
@@ -1875,7 +1880,7 @@ let bzm=null
      weekCard()  html for Plan's This week card, or null
      act(a, v)   actions written as data-act="x_<module>_<action>"
    ctx: S (getter), REAL, I, P, CK, esc, dur, render, toast, core (getter), save, go(page), DAYS, TODAY */
-const MODV='240136x'
+const MODV='241849x'
 const MODLIST=['quarter','hab','goals','focus','body','rem','cal','nts','bizp','inv']
 const MODS={}
 let modsLeft=MODLIST.length
@@ -1892,7 +1897,7 @@ const modPage=id=>{for(const n of MODLIST){const pg=MODS[n]&&MODS[n].pages&&MODS
 const modSide=ws=>MODLIST.flatMap(n=>Object.entries((MODS[n]&&MODS[n].pages)||{}).filter(([,pg])=>pg.side&&pg.side.ws===ws).map(([id,pg])=>[id,pg.side.label||pg.title,pg.side.icon||'notes',pg.side.at==null?99:pg.side.at,!!pg.side.hide]))
 /* the shared data core (core.js): every page module changes data through it */
 let CORE=null
-setTimeout(()=>import('./core.js?v=240136x').then(m=>{CORE=m.initCore({REAL,render:()=>render(),toast:x=>toast(x),setBar:()=>setBar(),refresh:refreshReal})}).catch(e=>console.error('core.js',e)),400)
+setTimeout(()=>import('./core.js?v=241849x').then(m=>{CORE=m.initCore({REAL,render:()=>render(),toast:x=>toast(x),setBar:()=>setBar(),refresh:refreshReal})}).catch(e=>console.error('core.js',e)),400)
 if(/[?&]mctest/.test(location.search))window.__mc={wall:()=>wallKey(),core:()=>CORE,S:()=>S,REAL,render:()=>render(),pl:()=>PL}
 /* ===== Plan, Projects and Day (plan.js): tasks read from the row and changed only through core.op ===== */
 let PL=null
@@ -1990,13 +1995,13 @@ async function refreshReal(){if(!REAL.on||!REAL.mod)return true;if(CORE&&CORE.pe
  if(!pushing&&!diffReal().length&&!REAL.dels.size)applyReal(r);else{REAL.raw=r.data;REAL.stamp=r.stamp}
  mcSync('change');render();return !!(r.data.lastWrite&&r.data.lastWrite.dev===globalThis.__mcDev)}
 const BIZ={tBiz:()=>bzm?bzm.tBiz():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',act:(a,v)=>{if(bzm)bzm.act(a,v)}}
-import('./biz.js?v=240136x').then(m=>{bzm=m.initBiz({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x),mod:async()=>{const m2=REAL.mod||await import('./data.js?v=240136x');REAL.mod=m2;return m2}});if(S.p==='bov')render()}).catch(e=>console.error('biz.js',e))
+import('./biz.js?v=241849x').then(m=>{bzm=m.initBiz({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x),mod:async()=>{const m2=REAL.mod||await import('./data.js?v=241849x');REAL.mod=m2;return m2}});if(S.p==='bov')render()}).catch(e=>console.error('biz.js',e))
 let jr=null
 const JAR={tJar:()=>jr?jr.tJar():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>jr?jr.slot():'',act:(a,v)=>{if(jr)jr.act(a,v)}}
-import('./jar.js?v=240136x').then(m=>{jr=m.initJar({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='jar')render()}).catch(e=>console.error('jar.js',e))
+import('./jar.js?v=241849x').then(m=>{jr=m.initJar({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='jar')render()}).catch(e=>console.error('jar.js',e))
 let mym=null
 const MYMIND={tMM:()=>mym?mym.tMM():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>mym?mym.slot():'',act:(a,v)=>{if(mym)mym.act(a,v)}}
-import('./mymind.js?v=240136x').then(m=>{mym=m.initMyMind({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on&&mym.warm)mym.warm();if(S.p==='mm')render()}).catch(e=>console.error('mymind.js',e))
+import('./mymind.js?v=241849x').then(m=>{mym=m.initMyMind({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on&&mym.warm)mym.warm();if(S.p==='mm')render()}).catch(e=>console.error('mymind.js',e))
 const workedOn=(d,list)=>REAL.on?list.filter(t=>S.done[t.id]).reduce((a,t)=>a+(t.a??t.m),0):(d===TODAY?fmin():0)
 const taskMin=t=>t.subtasks&&t.subtasks.length?t.subtasks.reduce((a,x)=>a+(x.estimateMin||0),0):(t.estimateMin||30)
 function weekCard(){
@@ -2052,7 +2057,7 @@ function applyReal(r){
 }
 async function initReal(){
  try{
-  REAL.mod=await Promise.race([import('./data.js?v=240136x'),new Promise((_,j)=>setTimeout(()=>j(new Error('The data module is slow to load')),8000))])
+  REAL.mod=await Promise.race([import('./data.js?v=241849x'),new Promise((_,j)=>setTimeout(()=>j(new Error('The data module is slow to load')),8000))])
   const r=await REAL.mod.load()
   if(r.ok){applyReal(r);return}
   if(S.real){S.pl=structuredClone(DEF.pl);S.done=structuredClone(DEF.done);S.added=[];S.real=false}
@@ -2109,7 +2114,7 @@ function signInDlg(){
  q('#v2x').onclick=()=>d.remove();d.addEventListener('mousedown',e=>{if(e.target===d)d.remove()})
  addEventListener('keydown',function esc_(e){if(e.key==='Escape'){d.remove();removeEventListener('keydown',esc_)}})
  q('#v2go').onclick=async()=>{
-  const mod=REAL.mod||await import('./data.js?v=240136x');REAL.mod=mod;const em=q('#v2e').value
+  const mod=REAL.mod||await import('./data.js?v=241849x');REAL.mod=mod;const em=q('#v2e').value
   if(!sent){q('#v2m').textContent='Sending…';const er=await mod.sendCode(em);if(er){q('#v2m').textContent=er;return}
    sent=true;q('#v2c').style.display='';q('#v2m').textContent='Code sent. Check your email.';q('#v2go').textContent='Sign in';q('#v2c').focus()}
   else{q('#v2m').textContent='Checking…';const er=await mod.verify(em,q('#v2c').value);if(er){q('#v2m').textContent=er;return}

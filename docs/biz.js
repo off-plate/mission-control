@@ -20,8 +20,8 @@ const normStage = (s) => (typeof s === 'string' && s.trim() ? LEGACY[s.trim()] |
 const stageRank = (s) => { const i = SHEET.indexOf(s); return i >= 0 ? i : SHEET.indexOf(TALKING) - 0.5 }
 const PRE = new Set(['Proposed', 'Approved', 'Prospect', 'Audit to create'])
 const rank = (s) => (PRE.has(s) ? -1 : stageRank(s))
-const isDead = (s) => s === LOST || s === REJECTED || s === DROPPED
-const isOpen = (p) => !NOT_OPEN.includes(p.stage)
+const isDead = (s) => s === LOST || s === REJECTED || s.startsWith(DROPPED) // 'Dropped: AI slop site' too
+const isOpen = (p) => !NOT_OPEN.includes(p.stage) && !isDead(p.stage)
 const inSequence = (p) => isOpen(p) && stageRank(p.stage) >= stageRank('Ready to contact')
 const GAP_DAYS = 2
 const ISO = /^\d{4}-\d{2}-\d{2}/
@@ -32,7 +32,9 @@ const nextStep = (p) => { if (!inSequence(p)) return null; const done = new Set(
 const ageDays = (p, today) => { const last = p.touches.map((t) => t.day).sort().slice(-1)[0]; return Math.max(0, Math.round((noon(today) - noon(last || keyOf(p.createdAt))) / DAY)) }
 const isReady = (p, today) => { if (!isOpen(p) || !p.touches.length) return false; const n = nextStep(p); return n !== null && n !== 'work' && ageDays(p, today) >= GAP_DAYS }
 
-const BUCKETS = [['won', 'Won'], ['talking', 'Talking'], ['later', 'On hold'], ['chasing', 'Chasing'], ['ready', 'Demo built, to send'], ['build', 'Ready for a demo'], ['audited', 'Audited, not built'], ['prospect', 'Not audited yet'], ['out', 'Dropped']]
+const BUCKETS = [['won', 'Won'], ['talking', 'Talking'], ['later', 'On hold'], ['chasing', 'Reminders running'], ['ready', 'Ready to email'], ['build', 'Demo to build'], ['audited', 'Audited'], ['quiet', 'No answer'], ['prospect', 'To audit'], ['out', 'Dropped']]
+/* the battery holds only the businesses being worked on, so it stays slim however long the list of names gets */
+const ASIDE = ['quiet', 'prospect', 'out']
 const BNAME = Object.fromEntries(BUCKETS)
 const hit = (v, fallback) => (v ? sheetDay(v) || '' : fallback ? '' : null)
 
@@ -46,6 +48,7 @@ function facts(p) {
   else if (dead) bucket = 'out'
   else if (st === ON_HOLD) bucket = 'later'
   else if (st === TALKING || st === MEETING || st === OFFER) bucket = 'talking'
+  else if (st === WATCHING) bucket = 'quiet'
   else if (r >= rank('Contacted')) bucket = 'chasing'
   else if (st === 'Ready to contact') bucket = 'ready'
   else if (st === 'Build') bucket = 'build'
@@ -83,7 +86,7 @@ function model() {
   const today = keyOf(Date.now()), weekFrom = addDays(today, -6)
   const all = B.rows.map(facts)
   const order = BUCKETS.map((b) => b[0])
-  const cells = [...all].sort((a, b) => order.indexOf(a.bucket) - order.indexOf(b.bucket) || a.p.name.localeCompare(b.p.name))
+  const cells = all.filter((f) => !ASIDE.includes(f.bucket)).sort((a, b) => order.indexOf(a.bucket) - order.indexOf(b.bucket) || a.p.name.localeCompare(b.p.name))
   const inBucket = (id) => all.filter((f) => f.bucket === id)
   const inWeek = (d) => !!d && d >= weekFrom && d <= today
   const latest = (ds) => ds.filter(Boolean).sort().slice(-1)[0] || null
@@ -94,21 +97,21 @@ function model() {
     { l: 'Businesses found', tone: 'found', rows: all.map((f) => ({ p: f.p })), last: null },
     meter('Businesses audited', 'audited', 'a2'), meter('Demos built', 'demo', 'a2'), meter('Audits sent, reached out', 'sent', 'a1'),
     { l: 'Reminders sent', tone: 'rem', v: remindTotal, scale: Math.max(remindTotal, sentCount * 2, 1), rows: remindRows.map((f) => ({ p: f.p, note: f.reminders === 1 ? '1 reminder' : f.reminders + ' reminders', day: latest(f.remindDays) })), last: latest(remindRows.flatMap((f) => f.remindDays)) },
-    meter('Replies', 'replied', 'rep'), meter('Won', 'won', 'won'), 'gap',
+    meter('Businesses that replied', 'replied', 'rep'), meter('Won', 'won', 'won'), 'gap',
     { l: 'Dropped', tone: 'out', rows: dropped.map((f) => ({ p: f.p, note: f.p.lostReason || f.p.stage })), last: null },
   ]
   const wk = (l, key) => ({ l, rows: all.filter((f) => inWeek(f[key])).map((f) => ({ p: f.p, day: f[key] })) })
   const week = [wk('Audits made', 'audited'), wk('Demos built', 'demo'), wk('Audits sent', 'sent'), { l: 'Reminders sent', rows: all.flatMap((f) => f.remindDays.filter(inWeek).map((d) => ({ p: f.p, day: d, note: 'Reminder' }))) }, wk('Replies', 'replied'), wk('Won', 'won')]
   const moved = new Set(week.flatMap((w) => w.rows.map((r) => r.p.id))).size
-  const inPlay = all.filter((f) => f.bucket !== 'out' && f.bucket !== 'won').length
+  const inPlay = cells.filter((f) => f.bucket !== 'won').length
   const open = all.filter((f) => !laterOn(f.p, today) && f.bucket !== 'out')
   const sinceSent = (f) => { const d = sheetDay(f.p.sheet && f.p.sheet.lastSentAt) || latest(f.p.touches.map((t) => t.day)); return d ? Math.round((noon(today) - noon(d)) / DAY) : -1 }
   const nx = (re, f) => re.test((f.p.sheet && f.p.sheet.nextStep) || '')
   const next = [
-    { l: 'Replies to answer', rows: open.filter((f) => f.p.replied || (f.p.sheet && f.p.sheet.nextOn === 'me' && f.p.sheet.lastReplyAt && f.bucket === 'talking')).map((f) => ({ p: f.p, day: f.replied, note: nextText(f.p) || undefined })) },
+    { l: 'They wrote, you answer', rows: open.filter((f) => store() && store().owesReply(f.p)).map((f) => ({ p: f.p, day: f.replied, note: nextText(f.p) || undefined })) },
     { l: 'Follow-ups due', rows: open.filter((f) => { const d = sheetDay(f.p.sheet && f.p.sheet.followUpOn); return !!d && d <= today }).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet.followUpOn), note: nextText(f.p) || undefined })) },
     { l: 'Contact later', rows: all.filter((f) => f.bucket !== 'out' && (f.p.stage === ON_HOLD || !!laterOn(f.p, today))).sort((a, b) => (sheetDay(a.p.sheet && a.p.sheet.followUpOn) || '9999').localeCompare(sheetDay(b.p.sheet && b.p.sheet.followUpOn) || '9999') || a.p.name.localeCompare(b.p.name)).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet && f.p.sheet.followUpOn), note: nextText(f.p) || undefined })) },
-    { l: 'Reminders due', rows: open.filter((f) => !f.p.replied && (isReady(f.p, today) || (inSequence(f.p) && f.p.stage !== WATCHING && f.reminders < 2 && sinceSent(f) >= GAP_DAYS && !!(f.p.sheet && f.p.sheet.lastSentAt)))).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet && f.p.sheet.lastSentAt) || latest(f.p.touches.map((t) => t.day)) })) },
+    { l: 'Reminders due', rows: open.filter((f) => f.bucket === 'chasing' && !f.p.replied && (f.p.sheet && f.p.sheet.nextStep ? nx(/due/i, f) : isReady(f.p, today) || (inSequence(f.p) && f.p.stage !== WATCHING && f.reminders < 2 && sinceSent(f) >= GAP_DAYS && !!(f.p.sheet && f.p.sheet.lastSentAt)))).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet && f.p.sheet.lastSentAt) || latest(f.p.touches.map((t) => t.day)) })) },
     { l: 'Last reminder due', rows: open.filter((f) => nx(/^Email 4 due/, f)).map((f) => ({ p: f.p, day: sheetDay(f.p.sheet.lastSentAt), note: 'Personal email, nobody replied' })) },
     { l: 'Last reminder coming', rows: open.filter((f) => nx(/^Email 4 on /, f)).map((f) => ({ p: f.p, day: f.p.sheet.nextStep.slice(-10), note: 'Personal email, nobody replied' })) },
     { l: 'Reminders coming', rows: open.filter((f) => nx(/^Email [23] on /, f)).map((f) => ({ p: f.p, day: f.p.sheet.nextStep.slice(-10), note: f.p.sheet.nextStep.slice(0, 7) })) },
@@ -130,7 +133,8 @@ export function tBiz() {
   if (!B.rows) return store() ? store().loading() : `<div class="in bz"><section class="card g" style="padding:22px;--i:1"><p class="sub">Loading</p></section></div>`
   const m = model(), N = Math.max(1, m.all.length), pick = B.pick
   const cells = m.cells.map((f, i) => `<button class="bz-c is-${f.bucket}${pick === f.bucket ? ' hl' : ''}" data-act="biz_pick" data-v="${f.bucket}" title="${esc(f.p.name + ': ' + f.p.stage)}" aria-label="${esc(f.p.name + ', ' + BNAME[f.bucket])}" tabindex="-1" style="--k:${Math.min(i, 120)}"></button>`).join('')
-  const legend = BUCKETS.map(([id, n]) => `<button class="bz-lg press" data-act="biz_pick" data-v="${id}" aria-pressed="${pick === id}"><i class="is-${id}"></i>${n}<em>${m.inBucket(id).length}</em></button>`).join('')
+  const lg = ([id, n]) => `<button class="bz-lg press" data-act="biz_pick" data-v="${id}" aria-pressed="${pick === id}"><em>${m.inBucket(id).length}</em><span><i class="is-${id}"></i>${n}</span></button>`
+  const legend = BUCKETS.filter((b) => !ASIDE.includes(b[0])).map(lg).join(''), aside = BUCKETS.filter((b) => ASIDE.includes(b[0])).map(lg).join('')
   const picked = pick ? `<ul class="bz-rows">${m.inBucket(pick).sort((a, b) => a.p.name.localeCompare(b.p.name)).map((f) => listRow({ p: f.p, note: nextText(f.p) || f.p.stage }, m.today)).join('') || '<li class="bz-empty">None right now.</li>'}</ul>` : ''
   const meters = m.meters.map((x, i) => {
     if (x === 'gap') return '<div class="bz-gap"></div>'
@@ -142,8 +146,8 @@ export function tBiz() {
   const sheet = B.list ? `<div class="bz-scrim" data-act="biz_close" data-v="scrim"><div class="bz-sheet g" data-act="biz_noop" role="dialog" aria-modal="true" aria-label="${esc(B.list.title)}"><div class="bz-sh"><h3>${esc(B.list.title)} <span class="num">${B.list.count || B.list.rows.length}</span></h3><button class="ib press" data-act="biz_close" data-v="x" aria-label="Close">${X.I('x', 17)}</button></div><ul class="bz-rows">${[...B.list.rows].sort((a, b) => (b.day || '').localeCompare(a.day || '') || a.p.name.localeCompare(b.p.name)).map((r) => listRow(r, m.today)).join('') || '<li class="bz-empty">None yet.</li>'}</ul></div></div>` : ''
   return `<div class="in bz">
 <section class="card g bz-batt" style="--i:1"><div class="bz-bh"><h2>Pipeline</h2><div class="bz-read"><span><b class="num">${m.inPlay}</b>in play</span><span><b class="num">${m.moved}</b>moved in the last 7 days</span>${m.inBucket('won').length ? `<span class="won"><b class="num">${m.inBucket('won').length}</b>won</span>` : ''}</div></div>
-<div class="bz-bt"><div class="bz-cells${pick ? ' focus' : ''}" style="--rows:${Math.max(4, Math.ceil(m.all.length / 40))};--rowsn:${Math.max(8, Math.ceil(m.all.length / 18))}">${cells || '<span class="sub">No businesses yet. They arrive with the next sync.</span>'}</div><i class="bz-cap"></i></div>
-<div class="bz-legend" role="group" aria-label="Where they stand">${legend}</div>${picked}</section>
+<div class="bz-bt"><div class="bz-cells${pick ? ' focus' : ''}" style="--rows:${Math.min(5, Math.max(3, Math.ceil(m.cells.length / 40)))};--rowsn:${Math.min(8, Math.max(4, Math.ceil(m.cells.length / 18)))}">${cells || '<span class="sub">No businesses yet. They arrive with the next sync.</span>'}</div><i class="bz-cap"></i></div>
+<div class="bz-legend" role="group" aria-label="Where they stand">${legend}<span class="bz-aside" role="group" aria-label="Not in the battery">${aside}</span></div>${picked}</section>
 <div class="bz-grid"><section class="card g bz-since" style="--i:2"><div class="bz-sh2"><h2>Since start</h2>${m.start ? `<span class="bz-chip">${new Date(noon(m.start)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}</div><div class="bz-meters">${meters}</div></section>
 <div class="bz-side"><section class="card g" style="--i:3"><div class="bz-sh2"><h2>This week</h2><span class="bz-chip">${fmtDay(m.weekFrom)} to ${fmtDay(m.today)}</span></div><div class="bz-ks">${wk}</div></section>
 <section class="card g" style="--i:4"><div class="bz-sh2"><h2>Next steps</h2></div><div class="bz-ks">${nxt}</div></section></div></div>${sheet}${store() ? store().overlay() : ''}</div>`

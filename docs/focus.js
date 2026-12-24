@@ -10,7 +10,7 @@
 
    For other pages: data-act="x_focus_start" data-v="<taskId>" starts a block on that task (its estimate is
    the length) and opens the Zone. A block already running is stopped first, its worked minutes banked. */
-import { core } from './core.js?v=240107x'
+import { core } from './core.js?v=240136x'
 
 let X = null
 const esc = (s) => X.esc(String(s == null ? '' : s))
@@ -552,14 +552,14 @@ function seed(b) {
 export function init(ctx) {
   X = ctx
   Object.assign(ctx.P, ICONS)
-  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=240107x">')
+  if (!document.querySelector('link[href^="focus.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="focus.css?v=240136x">')
   core.seed(seed)
   core.onReady(() => { lastKey = ''; tick() })
   listen()
   setInterval(tick, 500)
   layer()
   return {
-    pages: { focus: { title: 'Focus', render: historyPage, slot: historySlot, side: { ws: 'life', label: 'Focus', icon: 'zone', at: 7 } } },
+    pages: { focus: { title: 'Focus', render: historyPage, slot: historySlot, side: { ws: 'life', label: 'Focus', icon: 'zone', at: 7, hide: true } } },
     pane: (id) => (id === 'zone' ? zonePane() : null),
     act,
     /* For the shell: is a focus or break block live right now (the rail's dot). */

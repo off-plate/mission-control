@@ -4,7 +4,7 @@
    is a connector operation through core.op(..., { server: true }): create_invoice, update_invoice,
    set_invoice_status, delete_invoice, save_invoice_contact. Signed out, the same pure functions
    (core.M.ops_invoices) run on an invented demo copy. */
-import { core } from './core.js?v=240107x'
+import { core } from './core.js?v=240136x'
 
 /* ---------- V1 src/qr.ts and src/invoicecalc.ts, transpiled unchanged ---------- */
 const ECC_PER_BLOCK = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26];
@@ -1012,7 +1012,7 @@ export function init(ctx) {
     ivgrid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
     ivbars: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="inv.css?v=240107x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="inv.css?v=240136x">')
   core.seed(seedDemo)
   document.addEventListener('input', onInput)
   document.addEventListener('pointerdown', onDown, true)
@@ -1027,6 +1027,7 @@ export function init(ctx) {
   }, true)
   const left = () => setTimeout(() => { if (POP && !isMine()) closePops() }, 0)
   for (const ev of ['click', 'keydown', 'popstate', 'hashchange']) addEventListener(ev, left)
-  const pg = (ws) => ({ title: 'Invoices', render: page, slot, side: { ws, label: 'Invoices', icon: 'inv', at: ws === 'biz' ? 1 : 4 } })
-  return { pages: { invoices: pg('life'), binvoices: pg('biz') }, act: (a, v) => { act(a, v) } }
+  /* Invoices live in Business only; `invoices` is the old Life address and lands there (goHash) */
+  const pg = { title: 'Invoices', render: page, slot }
+  return { pages: { invoices: pg, binvoices: { ...pg, side: { ws: 'biz', label: 'Invoices', icon: 'inv', at: 1 } } }, act: (a, v) => { act(a, v) } }
 }

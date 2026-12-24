@@ -32,7 +32,7 @@ const nextStep = (p) => { if (!inSequence(p)) return null; const done = new Set(
 const ageDays = (p, today) => { const last = p.touches.map((t) => t.day).sort().slice(-1)[0]; return Math.max(0, Math.round((noon(today) - noon(last || keyOf(p.createdAt))) / DAY)) }
 const isReady = (p, today) => { if (!isOpen(p) || !p.touches.length) return false; const n = nextStep(p); return n !== null && n !== 'work' && ageDays(p, today) >= GAP_DAYS }
 
-const BUCKETS = [['won', 'Won'], ['talking', 'Talking'], ['later', 'On hold'], ['chasing', 'Reminders running'], ['ready', 'Ready to email'], ['build', 'Demo to build'], ['audited', 'Audited'], ['quiet', 'No answer'], ['prospect', 'To audit'], ['out', 'Dropped']]
+const BUCKETS = [['won', 'Won'], ['talking', 'Talking'], ['later', 'On hold'], ['chasing', 'Reminders running'], ['ready', 'Ready to email'], ['build', 'Demo to build'], ['quiet', 'No answer'], ['prospect', 'To audit'], ['out', 'Dropped']]
 /* the battery holds only the businesses being worked on, so it stays slim however long the list of names gets */
 const ASIDE = ['quiet', 'prospect', 'out']
 const BNAME = Object.fromEntries(BUCKETS)
@@ -51,8 +51,7 @@ function facts(p) {
   else if (st === WATCHING) bucket = 'quiet'
   else if (r >= rank('Contacted')) bucket = 'chasing'
   else if (st === 'Ready to contact') bucket = 'ready'
-  else if (st === 'Build') bucket = 'build'
-  else if (st === 'Audited') bucket = 'audited'
+  else if (st === 'Build' || st === 'Audited') bucket = 'build' // a finished audit is ready for its demo, whatever its score
   else bucket = 'prospect'
   const lost = st === LOST, past = (to) => !dead && r >= rank(to)
   const touchRem = p.touches.filter((t) => t.step === 'reminder' || t.step === 'personal')

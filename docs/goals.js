@@ -5,7 +5,7 @@
    Every change is a connector operation through core.op(); progress, periods and countdown maths come from
    the connector's own helpers (core.M.ops_goals, core.M.ops_countdowns), so the numbers match V1.
    UI state lives on S under gl_*. Actions are data-act="x_goals_<action>". */
-import { core } from './core.js?v=242304x'
+import { core } from './core.js?v=242327x'
 
 let C = null
 const S = () => C.S
@@ -659,7 +659,7 @@ function seed(b) {
 
 export function init(ctx) {
   C = ctx
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="goals.css?v=242304x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="goals.css?v=242327x">')
   core.seed(seed)
   core.onReady(() => C.render())
   wire()

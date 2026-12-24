@@ -1349,7 +1349,7 @@ export function init(ctx) {
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     chk: '<path d="M5 12.5l4.2 4.2L19 7"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="nts.css?v=242304x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="nts.css?v=242327x">')
   wire()
   const hook = () => { const c = X.core; if (!c) { setTimeout(hook, 150); return } c.seed(seed); c.onReady(() => X.render()) }
   hook()

@@ -112,7 +112,7 @@ let OPS = null
 export async function ops() {
   if (OPS) return OPS
   const me = await who(); if (!me) throw new Error('Signed out')
-  const m = await import('./mcops.js?v=242254x')
+  const m = await import('./mcops.js?v=242304x')
   OPS = { m, uid: me.id, tools: m.makeTools(dbc, me.id) }
   return OPS
 }
@@ -294,6 +294,12 @@ export async function loadNews() {
 }
 /* Saving a reel to MyMind: one write each way, both gated by "Allow saving" in the page. Same table and function as the MyMind page. */
 const keyOf = (url) => { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./, '') + u.pathname.replace(/\/+$/, '') }
+/* the Instagram pages in MyMind now, so a story saved from another device or by Claude shows as saved on the News page */
+export async function mymindSaved() {
+  const me = await who(); if (!me) return { ok: false }
+  const { data, error } = await c.from('mc_mymind').select('url_key').eq('owner', me.id).is('trashed_at', null).like('url_key', 'instagram.com/%').order('created_at', { ascending: false }).limit(1000)
+  return error ? { ok: false } : { ok: true, keys: (data || []).map((r) => r.url_key) }
+}
 export async function mymindUnsave(url) {
   const me = await who(); if (!me) return { ok: false, message: 'Signed out' }
   try {

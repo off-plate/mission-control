@@ -5,6 +5,9 @@
 let X = null
 const N = { notes: null, demo: null, loading: false, err: '', saved: null, busy: null }
 const real = () => X.REAL.on
+const keyOf = (url) => { try { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./, '') + u.pathname.replace(/\/+$/, '') } catch { return '' } }
+/* MyMind itself says what is saved; this browser's own list only until it has answered, and for links that are not Instagram */
+const isSaved = (url) => (N.keys && keyOf(url).startsWith('instagram.com/') ? N.keys.has(keyOf(url)) : N.saved.has(url))
 const esc = (s) => X.esc(String(s == null ? '' : s))
 const SAVED_KEY = 'doom-saved-v1'
 const readSaved = () => { try { return new Set(JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')) } catch { return new Set() } }
@@ -48,6 +51,14 @@ function ensure() {
   if (!N.saved) N.saved = readSaved()
   if (!real()) { if (!N.demo) N.demo = demo(); return }
   if (!N.notes && X.REAL.raw) { const raw = X.REAL.raw, ids = new Set((raw.noteFolders || []).filter((f) => f && String(f.name || '').trim().toLowerCase() === 'doomscrolling news').map((f) => f.id)); N.notes = (raw.notes || []).filter((x) => x && ids.has(x.folderId)).map((x) => ({ id: x.id, body: String(x.body || ''), updatedAt: x.updatedAt || 0 })) }
+  if (!N.asked && X.REAL.mod && X.REAL.mod.mymindSaved) {
+    N.asked = true
+    X.REAL.mod.mymindSaved().then((r) => {
+      if (!r.ok || N.busy) return
+      N.keys = new Set(r.keys)
+      X.render()
+    }).catch(() => {})
+  }
   if (!N.notes && !N.loading) { N.loading = true; Promise.resolve().then(() => X.REAL.mod.loadNews()).then((r) => { N.loading = false; if (r.ok) N.notes = r.notes; else N.err = r.message || r.reason; X.render() }).catch((e) => { N.loading = false; N.err = String((e && e.message) || e); X.render() }) }
 }
 const NOTES = () => (real() ? N.notes : N.demo)
@@ -77,7 +88,7 @@ export function tNews() {
   let lead = false
   const cards = items.map((it, i) => {
     const on = cat === 'all' || it.cat === cat, isLead = on && !lead; if (isLead) lead = true
-    const saved = !!it.url && N.saved.has(it.url)
+    const saved = !!it.url && isSaved(it.url)
     return `<article class="nc${isLead ? ' lead' : ''}" data-k="${esc(it.url || i)}" data-cat="${esc(it.cat)}" ${on ? '' : 'hidden'} style="--i:${Math.min(i, 10)}">${isLead && it.image ? `<div class="nthumb"><img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.hidden=true"></div>` : ''}<div class="nmeta">${esc(it.author || it.cat)}<em>${esc(it.cat)}</em></div><h3>${title(it.title)}</h3>${it.summary ? `<p>${esc(it.summary)}</p>` : ''}<div class="nfoot"><span class="ntag">${isLead ? 'Lead story' : ''}</span><span class="nacts"><button class="nib press${saved ? ' on' : ''}" data-act="news_save" data-v="${esc(it.url)}" ${it.url ? '' : 'disabled'} aria-pressed="${saved}" aria-label="${saved ? 'Remove from MyMind' : 'Save to MyMind'}">${X.I('mm', 17)}</button>${it.url ? `<a class="nib go" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open reel">${X.I('arrow', 17)}</a>` : ''}</span></div></article>`
   }).join('')
   const HUES = [212, 322, 140, 28, 262, 178, 350, 62, 236, 100, 300, 12]
@@ -119,8 +130,8 @@ function choose(c) {
 }
 async function save(url) {
   if (!url || N.busy) return
-  const was = N.saved.has(url), it = model().items.find((x) => x.url === url)
-  const local = () => { was ? N.saved.delete(url) : N.saved.add(url); try { localStorage.setItem(SAVED_KEY, JSON.stringify([...N.saved])) } catch {} }
+  const was = isSaved(url), it = model().items.find((x) => x.url === url)
+  const local = () => { was ? N.saved.delete(url) : N.saved.add(url); if (N.keys) was ? N.keys.delete(keyOf(url)) : N.keys.add(keyOf(url)); try { localStorage.setItem(SAVED_KEY, JSON.stringify([...N.saved])) } catch {} }
   if (!real()) { local(); X.render(); X.toast(was ? 'Removed from MyMind (demo)' : 'Saved to MyMind (demo)'); return }
   if (!X.REAL.write) { X.toast('Saving is off. Use Allow saving in the bar to save to MyMind.'); return }
   N.busy = url
@@ -133,4 +144,4 @@ export function act(a, v) {
   if (a === 'cat') { const cur = X.S.nc || 'all'; choose(cur === v ? 'all' : v); return 'async' }
   if (a === 'save') { save(v); return 'async' }
 }
-export function initNews(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { if (e.detail === 'change' && real()) N.notes = null }); return { tNews, slot, act } }
+export function initNews(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { if (e.detail === 'change' && real()) { N.notes = null; N.asked = false } }); return { tNews, slot, act } }

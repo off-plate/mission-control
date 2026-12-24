@@ -102,8 +102,8 @@ function model() {
   ]
   const wk = (l, key) => ({ l, rows: all.filter((f) => inWeek(f[key])).map((f) => ({ p: f.p, day: f[key] })) })
   const week = [wk('Audits made', 'audited'), wk('Demos built', 'demo'), wk('Audits sent', 'sent'), { l: 'Reminders sent', rows: all.flatMap((f) => f.remindDays.filter(inWeek).map((d) => ({ p: f.p, day: d, note: 'Reminder' }))) }, wk('Replies', 'replied'), wk('Won', 'won')]
-  const moved = new Set(week.flatMap((w) => w.rows.map((r) => r.p.id))).size
-  const inPlay = cells.filter((f) => f.bucket !== 'won').length
+  /* the two big numbers: the same rows as the lines further down, so they can never disagree */
+  const audited = meters.find((x) => x.l === 'Businesses audited').rows.length, demosWeek = week.find((x) => x.l === 'Demos built').rows.length
   const open = all.filter((f) => !laterOn(f.p, today) && f.bucket !== 'out')
   const sinceSent = (f) => { const d = sheetDay(f.p.sheet && f.p.sheet.lastSentAt) || latest(f.p.touches.map((t) => t.day)); return d ? Math.round((noon(today) - noon(d)) / DAY) : -1 }
   const nx = (re, f) => re.test((f.p.sheet && f.p.sheet.nextStep) || '')
@@ -120,7 +120,7 @@ function model() {
     { l: 'Audits to make', rows: all.filter((f) => f.p.stage === 'Audit to create').map((f) => ({ p: f.p })) },
   ].filter((w) => w.rows.length)
   const auditDays = all.map((f) => f.audited).filter(Boolean).sort(), touchDays = all.flatMap((f) => f.p.touches.map((t) => t.day)).sort()
-  return { today, weekFrom, all, cells, inBucket, meters, week, next, moved, inPlay, start: auditDays[0] || touchDays[0] || null }
+  return { today, weekFrom, all, cells, inBucket, meters, week, next, audited, demosWeek, start: auditDays[0] || touchDays[0] || null }
 }
 const days = (rows) => [...new Set(rows.map((r) => r.day).filter(Boolean))].sort().map(fmtDay).join(', ')
 function listRow(r, today) {
@@ -145,7 +145,7 @@ export function tBiz() {
   const nxt = m.next.map((w, i) => `<button class="bz-k press" data-act="biz_list" data-v="n${i}"><span>${w.l}${w.rows.some((r) => r.day) ? `<small>${days(w.rows.slice(0, 4))}</small>` : ''}</span><b class="num">${w.rows.length}</b></button>`).join('') || '<p class="sub">Nothing is waiting on you.</p>'
   const sheet = B.list ? `<div class="bz-scrim" data-act="biz_close" data-v="scrim"><div class="bz-sheet g" data-act="biz_noop" role="dialog" aria-modal="true" aria-label="${esc(B.list.title)}"><div class="bz-sh"><h3>${esc(B.list.title)} <span class="num">${B.list.count || B.list.rows.length}</span></h3><button class="ib press" data-act="biz_close" data-v="x" aria-label="Close">${X.I('x', 17)}</button></div><ul class="bz-rows">${[...B.list.rows].sort((a, b) => (b.day || '').localeCompare(a.day || '') || a.p.name.localeCompare(b.p.name)).map((r) => listRow(r, m.today)).join('') || '<li class="bz-empty">None yet.</li>'}</ul></div></div>` : ''
   return `<div class="in bz">
-<section class="card g bz-batt" style="--i:1"><div class="bz-bh"><h2>Pipeline</h2><div class="bz-read"><span><b class="num">${m.inPlay}</b>in play</span><span><b class="num">${m.moved}</b>moved in the last 7 days</span>${m.inBucket('won').length ? `<span class="won"><b class="num">${m.inBucket('won').length}</b>won</span>` : ''}</div></div>
+<section class="card g bz-batt" style="--i:1"><div class="bz-bh"><h2>Pipeline</h2><div class="bz-read"><span><b class="num">${m.audited}</b>${m.audited === 1 ? 'business' : 'businesses'} audited</span><span><b class="num">${m.demosWeek}</b>${m.demosWeek === 1 ? 'demo' : 'demos'} built in the last 7 days</span>${m.inBucket('won').length ? `<span class="won"><b class="num">${m.inBucket('won').length}</b>won</span>` : ''}</div></div>
 <div class="bz-bt"><div class="bz-cells${pick ? ' focus' : ''}" style="--rows:${Math.min(5, Math.max(3, Math.ceil(m.cells.length / 40)))};--rowsn:${Math.min(8, Math.max(4, Math.ceil(m.cells.length / 18)))}">${cells || '<span class="sub">No businesses yet. They arrive with the next sync.</span>'}</div><i class="bz-cap"></i></div>
 <div class="bz-legend" role="group" aria-label="Where they stand">${legend}<span class="bz-aside" role="group" aria-label="Not in the battery">${aside}</span></div>${picked}</section>
 <div class="bz-grid"><section class="card g bz-since" style="--i:2"><div class="bz-sh2"><h2>Since start</h2>${m.start ? `<span class="bz-chip">${new Date(noon(m.start)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}</div><div class="bz-meters">${meters}</div></section>

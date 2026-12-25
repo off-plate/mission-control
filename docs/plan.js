@@ -388,9 +388,8 @@ function rowMenu(t) {
   if (S().pl_open !== t.id) return ''
   const tid = t.id, del = `<button class="pill m press del${S().delArm === tid ? ' arm' : ''}" data-act="del" data-v="${tid}">${S().delArm === tid ? 'Sure? Delete it' : 'Delete'}</button>`
   if (t.done) return `<div class="tr-menu">${del}</div>`
-  const isNext = nextUp() && nextUp().id === tid
   const mv = S().pl_mv === tid
-  let out = `<div class="tr-menu">${!isNext && onDay(t) ? `<button class="pill m press" data-act="pl_next" data-v="${tid}">Make it next up</button>` : ''}<button class="pill m press" data-act="pl_edit" data-v="${tid}">Edit</button><button class="pill m press" data-act="pl_bd" data-v="${tid}">Break it down</button><button class="pill m press" data-act="pl_addstep" data-v="${tid}">Add a step</button>${subs(t).length ? '' : `<button class="pill m press" data-act="pl_estnow" data-v="${tid}">Estimate the time</button>`}<button class="pill m press" data-act="pl_mv" data-v="${tid}" aria-expanded="${mv}">Move and file${C.I('down', 13)}</button>${del}</div>`
+  let out = `<div class="tr-menu"><button class="pill m press" data-act="pl_edit" data-v="${tid}">Edit</button><button class="pill m press" data-act="pl_bd" data-v="${tid}">Break it down</button><button class="pill m press" data-act="pl_addstep" data-v="${tid}">Add a step</button>${subs(t).length ? '' : `<button class="pill m press" data-act="pl_estnow" data-v="${tid}">Estimate the time</button>`}<button class="pill m press" data-act="pl_mv" data-v="${tid}" aria-expanded="${mv}">Move and file${C.I('down', 13)}</button>${del}</div>`
   if (mv) {
     const g = (label, body) => (body ? `<div class="pmv-g"><span class="plbl">${label}</span><div>${body}</div></div>` : '')
     const cur = t.slot || 'any'
@@ -420,13 +419,6 @@ function todoRow(t) {
 const slotRank = (t) => { const i = SLOTS.findIndex((x) => x[0] === t.slot); return i < 0 ? 4 : i }
 const dayList = () => scoped().filter((t) => onDay(t))
 const dayOpen = () => dayList().filter((t) => !t.done).sort((a, b) => slotRank(a) - slotRank(b) || (a.at || '99').localeCompare(b.at || '99'))
-function nextUp() { const o = dayOpen(), pick = (S().pl_next || {})[planDay()]; return o.find((t) => t.id === pick) || o[0] || null }
-function nextStrip() {
-  const t = nextUp(), list = dayList(), isT = planDay() === today()
-  if (!t) return ''
-  const p = projOf(t), meta = [dur(taskMin(t)) + (isEst(t) ? '' : ', no estimate'), p ? '#' + tagOf(p) : '', t.at ? t.at : t.slot ? BUCKETS.find((x) => x[0] === t.slot)[1] : 'Anytime', subs(t).length ? `${subs(t).filter((x) => x.done).length} of ${subs(t).length} steps` : ''].filter(Boolean).join(', ')
-  return `<div class="pi" data-k="nx-${t.id}"><div class="pnext${S().flash && S().flash.includes(t.id) ? ' flash' : ''}" data-drop="next"><span class="pnk">${isT ? 'Next' : 'First'}</span><div class="pnt"><b>${lk(t.title)}</b><span>${esc(meta)}</span></div><div class="pna">${isT ? `<button class="pill w press" data-act="focusOn" data-v="${t.id}">${C.I('play', 13)}Focus${isEst(t) ? ' ' + dur(taskMin(t)) : ''}</button>` : ''}<button class="pill m press" data-act="done" data-v="${t.id}">${C.I('habits', 14)}Done</button><button class="ibs press" data-act="pl_nmore" data-v="${t.id}" aria-label="More" aria-expanded="${S().pl_open === 'nx' + t.id}">${C.I('dots', 18)}</button></div></div>${logRow(t, 0)}${S().pl_open === 'nx' + t.id ? rowMenu({ ...t, id: t.id, _nx: 1 }).replace(/^/, '') : ''}</div>`
-}
 function sections() {
   const k = planDay(), list = dayList(), isT = k === today(), nm = nowMin(), fold_ = S().pl_fold || {}
   const curSec = isT ? (SLOTS.find((x) => nm >= x[3] && nm < x[4]) || [null])[0] : null
@@ -485,7 +477,6 @@ function tPlan() {
  </div>
  <section class="card g daycol" style="--i:3">${C.meetBar ? C.meetBar() : ''}
   <div class="seg g clear dayseg" data-seg>${dayIdx.map((i) => `<button data-act="pday" data-v="${i}" data-drop="day:${i}" aria-pressed="${S().pday === i}"><b class="num">${C.DAYS[i].n}</b><small>${i === C.TODAY ? 'Today' : i === C.TODAY + 1 ? 'Tmrw' : C.DAYS[i].l}</small></button>`).join('')}<i class="lens g"></i></div>
-  <div class="ptools">${nextStrip()}</div>
   <div class="dsc"><div class="psecs">${sections()}</div></div></section>
  <section class="card g todo" style="--i:4" data-drop="todo"><div class="ch"><h3>To do</h3><span class="cnt num">${pool.length}</span>
    <div class="x pchs2"><div class="sel"><button class="press" id="plProjB" data-act="pl_menu" data-v="proj" aria-haspopup="listbox" aria-expanded="${S().pl_menu === 'proj'}" title="Projects: ${esc(plab)}">${C.I('folder', 14)}<span>${esc(short(plab, 16))}</span>${C.I('down', 14)}</button></div><div class="sel"><button class="press" id="plSortB" data-act="pl_menu" data-v="sort" aria-haspopup="listbox" aria-expanded="${S().pl_menu === 'sort'}">${(SORTS.find((o) => o[0] === S().sort) || SORTS[0])[1]}${C.I('down', 14)}</button></div></div></div>
@@ -689,7 +680,7 @@ function jump(id) {
   if (t.list === 'today' && !t.done) { const i = C.DAYS.findIndex((d) => d.k === (t.plannedOn || today())); if (i >= 6 && i <= 12) s.pday = i; if (s.pl_fold) delete s.pl_fold[t.slot || 'any'] } else if (t.list === 'backlog') s.tq = ''
   s.flash = [id]; C.render()
   let tries = 0
-  const find = () => { const el = document.querySelector(`[data-drag="${CSS.escape(id)}"],.pnext[data-drop]`); if (!el && ++tries < 30) return setTimeout(find, 50); const row = document.querySelector(`[data-drag="${CSS.escape(id)}"]`) || el; if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+  const find = () => { const el = document.querySelector(`[data-drag="${CSS.escape(id)}"]`); if (!el && ++tries < 30) return setTimeout(find, 50); const row = document.querySelector(`[data-drag="${CSS.escape(id)}"]`) || el; if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
   setTimeout(find, 60); setTimeout(() => { s.flash = null; C.render() }, 2800)
 }
 
@@ -747,7 +738,6 @@ async function drop(id, el, ev) {
   const d = el.dataset.drop, nm = short(t.title)
   if (d === 'todo') { if (t.list !== 'backlog') { const r = await opAt(id, { list: 'backlog' }); if (r.ok && (t.slot || t.at)) await op('clear_task_slot', { id }); if (r.ok) C.toast(`${nm} is back in To do`) } return }
   if (d.startsWith('day:')) { const k = C.DAYS[+d.slice(4)].k; if (!onDay(t, k)) await opAt(id, { date: k }, `${nm} planned for ${dayWord(k)}`); return }
-  if (d === 'next') { if (!onDay(t)) await opAt(id, { date: planDay() }); S().pl_next = { [planDay()]: id }; C.toast(`${nm} is next`); C.render(); return }
   if (d === 'gap' || d === 'lt') {
     lineWhere(el, ev)
     drag.id = id; const w = lineWhere(el, ev); drag.id = null; if (!w) return
@@ -778,9 +768,7 @@ async function act(a, v) {
     case 'tx': s.pl_tx = { ...(s.pl_tx || {}), [v]: !(s.pl_tx || {})[v] }; break
     case 'exp': s.pl_exp = { ...(s.pl_exp || {}), [v]: !(s.pl_exp || {})[v] }; break
     case 'addstep': s.pl_exp = { ...(s.pl_exp || {}), [v]: true }; s.pl_open = null; C.render(); setTimeout(() => { const f = document.querySelector(`form[data-form="pl_sadd"][data-v="${CSS.escape(v)}"] input`); if (f) f.focus() }, 40); return
-    case 'nmore': s.pl_open = s.pl_open === 'nx' + v ? null : 'nx' + v; s.pl_mv = null; break
     case 'mv': s.pl_mv = s.pl_mv === v ? null : v; break
-    case 'next': s.pl_next = { [planDay()]: v }; s.pl_open = null; C.toast('Next up'); break
     case 'fold': s.pl_fold = { ...(s.pl_fold || {}), [v]: !(s.pl_fold || {})[v] }; break
     case 'menu': s.pl_menu = s.pl_menu === v ? null : v; break
     case 'ptag': s.pl_proj = s.pl_proj && s.pl_proj.length === 1 && s.pl_proj[0] === v ? [] : [v]; break

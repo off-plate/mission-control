@@ -13,25 +13,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="room.webp" fetchpriority="high">
-<link rel="modulepreload" href="data.js?v=250841x">
-<link rel="modulepreload" href="core.js?v=250841x">
-<link rel="modulepreload" href="plan.js?v=250841x">
-<link rel="modulepreload" href="biz.js?v=250841x">
-<link rel="modulepreload" href="jar.js?v=250841x">
-<link rel="modulepreload" href="mymind.js?v=250841x">
-<link rel="modulepreload" href="hab.js?v=250841x">
-<link rel="modulepreload" href="goals.js?v=250841x">
-<link rel="modulepreload" href="focus.js?v=250841x">
-<link rel="modulepreload" href="body.js?v=250841x">
-<link rel="modulepreload" href="rem.js?v=250841x">
-<link rel="modulepreload" href="cal.js?v=250841x">
-<link rel="modulepreload" href="nts.js?v=250841x">
-<link rel="modulepreload" href="bizp.js?v=250841x">
-<link rel="modulepreload" href="inv.js?v=250841x">
-<link rel="modulepreload" href="mcops.js?v=250841x">
-<link rel="modulepreload" href="money.js?v=250841x">
-<link rel="modulepreload" href="news.js?v=250841x">
-<link rel="modulepreload" href="pages2.js?v=250841x">
+<link rel="modulepreload" href="data.js?v=250850x">
+<link rel="modulepreload" href="core.js?v=250850x">
+<link rel="modulepreload" href="plan.js?v=250850x">
+<link rel="modulepreload" href="biz.js?v=250850x">
+<link rel="modulepreload" href="jar.js?v=250850x">
+<link rel="modulepreload" href="mymind.js?v=250850x">
+<link rel="modulepreload" href="hab.js?v=250850x">
+<link rel="modulepreload" href="goals.js?v=250850x">
+<link rel="modulepreload" href="focus.js?v=250850x">
+<link rel="modulepreload" href="body.js?v=250850x">
+<link rel="modulepreload" href="rem.js?v=250850x">
+<link rel="modulepreload" href="cal.js?v=250850x">
+<link rel="modulepreload" href="nts.js?v=250850x">
+<link rel="modulepreload" href="bizp.js?v=250850x">
+<link rel="modulepreload" href="inv.js?v=250850x">
+<link rel="modulepreload" href="mcops.js?v=250850x">
+<link rel="modulepreload" href="money.js?v=250850x">
+<link rel="modulepreload" href="news.js?v=250850x">
+<link rel="modulepreload" href="pages2.js?v=250850x">
 <link rel="preconnect" href="https://fhfempisopwsdkmvywbt.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" media="print" onload="this.media='all'">
@@ -837,12 +837,12 @@ main.f7 .top{flex-wrap:wrap;row-gap:calc(10px*var(--u))}main.f7 .top .r{flex:0 1
 #v2dlg .row2{display:flex;gap:calc(8px*var(--u));justify-content:flex-end}
 </style>
 <link rel="stylesheet" href="money.css">
-<link rel="stylesheet" href="mymind.css?v=250841x">
-<link rel="stylesheet" href="pages2.css?v=250841x">
-<link rel="stylesheet" href="news.css?v=250841x">
-<link rel="stylesheet" href="biz.css?v=250841x">
-<link rel="stylesheet" href="jar.css?v=250841x">
-<link rel="stylesheet" href="quarter.css?v=250841x">
+<link rel="stylesheet" href="mymind.css?v=250850x">
+<link rel="stylesheet" href="pages2.css?v=250850x">
+<link rel="stylesheet" href="news.css?v=250850x">
+<link rel="stylesheet" href="biz.css?v=250850x">
+<link rel="stylesheet" href="jar.css?v=250850x">
+<link rel="stylesheet" href="quarter.css?v=250850x">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="fx"></defs></svg>
@@ -925,14 +925,14 @@ setInterval(()=>{const k=wallKey();if(k!==S.wall){S.wall=k;setWall();const sh=$(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const k=wallKey();if(k!==S.wall){S.wall=k;setWall()}}})
 const wallAttr=()=>String(S.wall).startsWith('c:')?'custom':S.wall
 function wallThumbBtn(slot,k){const on=WS[slot]===k;return `<span class="wtw"><button class="wt press" data-act="wpick" data-v="${slot}:${k}" aria-pressed="${on}" aria-label="${String(k).startsWith('c:')?'Uploaded wallpaper':WALLB[k]+' wallpaper'}" style="background-image:url('${wallThumb(k)}')"></button>${String(k).startsWith('c:')?`<button class="wx press" data-act="wdel" data-v="${String(k).slice(2)}" aria-label="Remove this wallpaper">${I('x',12)}</button>`:''}</span>`}
-const BUILD='build 08:41'
+const BUILD='build 08:50'
 const AIP={groq:{label:'Groq',ep:'https://api.groq.com/openai/v1/chat/completions',model:'openai/gpt-oss-120b',ks:'mc-groq-key',ph:'gsk_…',url:'https://console.groq.com/keys',quiet:{include_reasoning:false,reasoning_effort:'low'}},
  zai:{label:'Z.ai (GLM)',ep:'https://fhfempisopwsdkmvywbt.supabase.co/functions/v1/zai-chat',model:'glm-5.3-flash',ks:'mc-zai-key',ph:'Z.ai API key…',url:'https://z.ai/model-api',quiet:{reasoning_effort:'low'}}}
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch(e){return false}}
 const aiProv=()=>lsGet('mc-ai-provider')==='zai'?'zai':'groq',aiKey=()=>lsGet(AIP[aiProv()].ks)
 async function aiEstimate(title,work){const key=aiKey();if(!key)return null
  try{const pv=aiProv(),c=AIP[pv];let h={Authorization:'Bearer '+key,'Content-Type':'application/json'}
-  if(pv==='zai'){const m=REAL.mod||await import('./data.js?v=250841x');REAL.mod=m;const t=m.token?await m.token():null;h={...(t?{Authorization:'Bearer '+t}:{}),'x-zai-key':key,'Content-Type':'application/json'}}
+  if(pv==='zai'){const m=REAL.mod||await import('./data.js?v=250850x');REAL.mod=m;const t=m.token?await m.token():null;h={...(t?{Authorization:'Bearer '+t}:{}),'x-zai-key':key,'Content-Type':'application/json'}}
   const body={model:c.model,temperature:.2,response_format:{type:'json_object'},messages:[{role:'system',content:'You estimate how long a personal task realistically takes for one focused person, including the usual friction (finding things, small interruptions). Reply as JSON: {"minutes": <integer 5-480>}. Round to a sensible 5-minute step. No text outside the JSON.'},{role:'user',content:'Task: '+title+'\nKind of work: '+(work?'work':'personal')}]}
   let r=await fetch(c.ep,{method:'POST',headers:h,body:JSON.stringify({...body,...c.quiet})});if(r.status===400)r=await fetch(c.ep,{method:'POST',headers:h,body:JSON.stringify(body)})
   if(!r.ok)return null;const d=await r.json();let raw=d.choices?.[0]?.message?.content||'';raw=raw.replace(/<think>[\s\S]*?<\/think>/gi,'');const o=raw.search(/<(think|thinking|reasoning)\b/i);if(o!==-1)raw=raw.slice(0,o)
@@ -1151,7 +1151,7 @@ function pane(){
   <div class="plbl" ${ix()}>Working on</div>${cand.map(t=>`<button class="opt press" ${ix()} data-act="zsel" data-v="${t.id}" aria-pressed="${S.zoneSel===t.id}"><span>${esc(t.t)}</span><small>${dur(t.m)}</small></button>`).join('')}`}
  if(id==='settings')b=settingsPane(ix)
  if(id==='habits')b=ROUT.map(r=>`<div class="plbl" ${ix()}>${r.n}, ${rDone(r)} of ${r.s.length}</div>${r.s.map((s,i)=>{const k=sk(r.id,i);return `<button class="prow press${S.steps[k]?' on':''}" ${ix()} data-act="step" data-v="${k}">${CK}<span class="t"><span class="tl">${esc(s)}</span></span></button>`}).join('')}`).join('')
- if(id==='reminders'&&REAL.on){const lab=r=>{if(!r.at)return '';const d=r.at.slice(0,10),t=r.at.slice(11,16),i=DAYS.findIndex(x=>x.k===d);return (i>=0?(i===TODAY?'Today':i===TODAY+1?'Tomorrow':DAYS[i].k.slice(5).replace('-','/')):d.slice(5).replace('-','/'))+(t&&t!=='08:41'?', '+t:'')}
+ if(id==='reminders'&&REAL.on){const lab=r=>{if(!r.at)return '';const d=r.at.slice(0,10),t=r.at.slice(11,16),i=DAYS.findIndex(x=>x.k===d);return (i>=0?(i===TODAY?'Today':i===TODAY+1?'Tomorrow':DAYS[i].k.slice(5).replace('-','/')):d.slice(5).replace('-','/'))+(t&&t!=='08:50'?', '+t:'')}
   b=REAL.rem.length?REAL.rem.map(r=>`<div class="prow${r.d?' on':''}" ${ix()}><span style="display:contents">${CK}<span class="t"><span class="tl">${esc(r.t)}</span>${lab(r)?`<span class="m">${lab(r)}</span>`:''}</span></span></div>`).join(''):`<p class="sub" ${ix()}>No reminders.</p>`
   b+=`<p class="sample" ${ix()}>Reminders can be changed in the original Mission Control for now.</p>`}
  else if(id==='reminders')b=`<form class="pin" ${ix()} data-form="rem"><input id="remIn" placeholder="New reminder" autocomplete="off"><button class="go" aria-label="Add">${I('plus',16)}</button></form>
@@ -1190,7 +1190,7 @@ const retLeft=()=>(S.ret||[]).filter(id=>allT().some(t=>t.id===id)&&!S.done[id]&
 function retBar(){const n=retLeft().length
  if(!n||S.rdis===tkey())return ''
  return `<div class="ret"><span>${n===1?'1 thing you did not finish is back on the list.':n+' things you did not finish are back on the list.'}</span><div class="ract"><button class="pill m press" data-act="yd">See yesterday</button><button class="pill m press" data-act="retshow">Show me</button><button class="pill w press" data-act="replan">Replan ${n===1?'it':'all '+n} for today</button><button class="ibs press" data-act="retx" aria-label="Dismiss">${I('x',14)}</button></div></div>`}
-let ydm=null;import('./daily.js?v=250841x').then(m=>{ydm=m;if(S.yd)render()}).catch(()=>{})
+let ydm=null;import('./daily.js?v=250850x').then(m=>{ydm=m;if(S.yd)render()}).catch(()=>{})
 function ydSheet(){
  if(!ydm)return `<div class="dr"><div class="drs"><p class="sub" style="padding:40px">Loading…</p></div></div>`
  const yy=DAYS[TODAY-1],m=REAL.on?(REAL.ym||(REAL.ym=ydm.yModel(REAL.raw,yy.k,yy.date))):ydm.yDemo(yy.date)
@@ -1245,7 +1245,7 @@ function calEv(k){
   list.filter(t=>S.pl[t.id].sec==='any').forEach(t=>ad.push({id:t.id,t:t.t,s:0,m:0,c:WCOL(t.sp),on:!!S.done[t.id],kind:'task'}))
   if(!REAL.on)SAMPLE.filter(e=>e.d===i).forEach((e,j)=>ev.push({id:'s'+i+j,t:e.t,s:e.s,m:e.m,c:WCOL(e.sp),on:i<TODAY,kind:'event'}))}
  if(REAL.on)REAL.rem.filter(r=>r.at.slice(0,10)===k).forEach(r=>{const tm=r.at.slice(11,16)
-  if(tm&&tm!=='08:41'){const s=+tm.slice(0,2)*60+ +tm.slice(3,5);ev.push({id:r.id,t:r.t,s,m:30,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})}
+  if(tm&&tm!=='08:50'){const s=+tm.slice(0,2)*60+ +tm.slice(3,5);ev.push({id:r.id,t:r.t,s,m:30,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})}
   else ad.push({id:r.id,t:r.t,s:0,m:0,c:'rgba(255,255,255,.6)',on:!!r.d,kind:'rem'})})
  const ov=[];for(let j=ev.length-1;j>=0;j--){const e=ev[j];if(e.s>=1440){ev.splice(j,1);ov.push(e)}else if(e.s+e.m>1440)e.m=1440-e.s}
  if(ov.length)ad.push({id:'ov'+k,t:ov.length+(ov.length>1?' more tasks':' more task'),s:0,m:ov.reduce((a,e)=>a+e.m,0),c:'rgba(255,255,255,.9)',on:false,kind:'task',over:1,n:ov.length})
@@ -1365,7 +1365,7 @@ function pBond(a){const inp=document.getElementById('pbW'),other=S.pbto;if(!othe
  S.pbto=null;S.pbq='';S.pbw='';toast('Connected');render()}
 function pUnbond(id){const x=pBonds().find(y=>y.id===id);if(!x)return
  pHold('Connection removed',[id],()=>{const L=pBonds(),i=L.findIndex(y=>y.id===id);if(i>=0)L.splice(i,1)},()=>{const L=pBonds();if(!L.some(y=>y.id===id))L.push(x)},{t:'unbond',id,pair:[x.a,x.b].sort().join()})}
-let NDM=null;import('./namedays.js?v=250841x').then(m=>{NDM=m;if(S.p==='people')render()}).catch(()=>{})
+let NDM=null;import('./namedays.js?v=250850x').then(m=>{NDM=m;if(S.p==='people')render()}).catch(()=>{})
 function ndNext(p){const n=NDM&&NDM.nameDayFor(p.n,p.nd);if(!n)return null;const t=dkey(new Date()),days=NDM.daysUntil(n.day,t);return {name:n.name,days,date:addD(parseK(t),days)}}
 function pLinks(sel,L){const by=new Map(L.map(p=>[p.id,p])),mine=pBonds().filter(b=>(b.a===sel.id||b.b===sel.id)&&by.has(b.a===sel.id?b.b:b.a))
  const rows=mine.map(b=>{const o=by.get(b.a===sel.id?b.b:b.a),w=(b.a===sel.id?b.bToA:b.aToB)||'';return `<div><button class="pname press" data-act="psel" data-v="${o.id}">${esc(o.n)}</button><small>${esc(w)}</small><button class="prm press" data-act="punbond" data-v="${b.id}" aria-label="Remove connection to ${esc(o.n)}" title="Remove">${I('x',13)}</button></div>`}).join('')
@@ -1626,7 +1626,7 @@ function act(a,v){
  else if(a==='del'){if(S.delArm!==v){S.delArm=v;clearTimeout(act.dt);act.dt=setTimeout(()=>{S.delArm=null;render()},3500)}else{const t=allT().find(x=>x.id===v);S.delArm=null;S.gone[v]=1;delete S.pl[v];delete S.done[v];S.added=S.added.filter(x=>x.id!==v);S.open=null;if(REAL.on)REAL.dels.add(v);toast(`Deleted ${t?(t.t.length>34?t.t.slice(0,34)+'…':t.t):'the task'}`)}}
  else if(a==='aiprov'){lsSet('mc-ai-provider',v==='zai'?'zai':'groq')}
  else if(a==='signin'){signInDlg();return}
- else if(a==='signout'){(async()=>{const m=REAL.mod||await import('./data.js?v=250841x');await m.signOut();location.reload()})();return}
+ else if(a==='signout'){(async()=>{const m=REAL.mod||await import('./data.js?v=250850x');await m.signOut();location.reload()})();return}
  else if(a==='reload'){location.reload();return}
  else if(a==='full'){S.pane=null;S.p=v;S.open=null;S.drawer=false}
  else if(a.slice(0,3)==='px_'){PX.act(a.slice(3),v)}
@@ -1848,13 +1848,13 @@ const IOPEN=()=>S.iopen&&IDS().find(x=>x.id===S.iopen)
 const REAL={ppl:[],cds:[],runs:[],ideas:[],rem:[],notes:[],on:false,state:'demo',msg:'',base:{},write:localStorage.getItem('v2-write')!=='0',mod:null,me:null,goals:[],dels:new Set()}
 let mm=null
 const MONEY={tMoney:()=>mm?mm.tMoney():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>mm?mm.slot():'',act:(a,v)=>{if(mm)mm.act(a,v)}}
-import('./money.js?v=250841x').then(m=>{mm=m.initMoney({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on)mm.warm();if(S.p==='money'||S.p==='quarter')render()}).catch(e=>console.error('money.js',e))
+import('./money.js?v=250850x').then(m=>{mm=m.initMoney({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on)mm.warm();if(S.p==='money'||S.p==='quarter')render()}).catch(e=>console.error('money.js',e))
 let px=null
 const PX={tNotes:()=>px?px.tNotes():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',tIdeas:()=>px?px.tIdeas():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slotNotes:()=>px?px.slotNotes():'',slotIdeas:()=>px?px.slotIdeas():'',act:(a,v)=>{if(px)px.act(a,v)}}
-import('./pages2.js?v=250841x').then(m=>{px=m.initPages2({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='notes'||S.p==='ideas')render()}).catch(e=>console.error('pages2.js',e))
+import('./pages2.js?v=250850x').then(m=>{px=m.initPages2({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='notes'||S.p==='ideas')render()}).catch(e=>console.error('pages2.js',e))
 let nw=null
 const NEWS={tNews:()=>nw?nw.tNews():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>nw?nw.slot():'',act:(a,v)=>{if(nw)nw.act(a,v)}}
-import('./news.js?v=250841x').then(m=>{nw=m.initNews({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='news')render()}).catch(e=>console.error('news.js',e))
+import('./news.js?v=250850x').then(m=>{nw=m.initNews({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='news')render()}).catch(e=>console.error('news.js',e))
 let bzm=null
 /* ===== page modules =====
    Each file in MODLIST exports init(ctx) and returns any of:
@@ -1866,7 +1866,7 @@ let bzm=null
      weekCard()  html for Plan's This week card, or null
      act(a, v)   actions written as data-act="x_<module>_<action>"
    ctx: S (getter), REAL, I, P, CK, esc, dur, render, toast, core (getter), save, go(page), DAYS, TODAY */
-const MODV='250841x'
+const MODV='250850x'
 const MODLIST=['quarter','hab','goals','focus','body','rem','cal','nts','bizp','inv']
 const MODS={}
 let modsLeft=MODLIST.length
@@ -1883,7 +1883,7 @@ const modPage=id=>{for(const n of MODLIST){const pg=MODS[n]&&MODS[n].pages&&MODS
 const modSide=ws=>MODLIST.flatMap(n=>Object.entries((MODS[n]&&MODS[n].pages)||{}).filter(([,pg])=>pg.side&&pg.side.ws===ws).map(([id,pg])=>[id,pg.side.label||pg.title,pg.side.icon||'notes',pg.side.at==null?99:pg.side.at,!!pg.side.hide]))
 /* the shared data core (core.js): every page module changes data through it */
 let CORE=null
-setTimeout(()=>import('./core.js?v=250841x').then(m=>{CORE=m.initCore({REAL,render:()=>render(),toast:x=>toast(x),setBar:()=>setBar(),refresh:refreshReal})}).catch(e=>console.error('core.js',e)),400)
+setTimeout(()=>import('./core.js?v=250850x').then(m=>{CORE=m.initCore({REAL,render:()=>render(),toast:x=>toast(x),setBar:()=>setBar(),refresh:refreshReal})}).catch(e=>console.error('core.js',e)),400)
 if(/[?&]mctest/.test(location.search))window.__mc={wall:()=>wallKey(),core:()=>CORE,S:()=>S,REAL,render:()=>render(),pl:()=>PL}
 /* ===== Plan, Projects and Day (plan.js): tasks read from the row and changed only through core.op ===== */
 let PL=null
@@ -1981,13 +1981,13 @@ async function refreshReal(){if(!REAL.on||!REAL.mod)return true;if(CORE&&CORE.pe
  if(!pushing&&!diffReal().length&&!REAL.dels.size)applyReal(r);else{REAL.raw=r.data;REAL.stamp=r.stamp}
  mcSync('change');render();return !!(r.data.lastWrite&&r.data.lastWrite.dev===globalThis.__mcDev)}
 const BIZ={tBiz:()=>bzm?bzm.tBiz():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',act:(a,v)=>{if(bzm)bzm.act(a,v)}}
-import('./biz.js?v=250841x').then(m=>{bzm=m.initBiz({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x),mod:async()=>{const m2=REAL.mod||await import('./data.js?v=250841x');REAL.mod=m2;return m2}});if(S.p==='bov')render()}).catch(e=>console.error('biz.js',e))
+import('./biz.js?v=250850x').then(m=>{bzm=m.initBiz({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x),mod:async()=>{const m2=REAL.mod||await import('./data.js?v=250850x');REAL.mod=m2;return m2}});if(S.p==='bov')render()}).catch(e=>console.error('biz.js',e))
 let jr=null
 const JAR={tJar:()=>jr?jr.tJar():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>jr?jr.slot():'',act:(a,v)=>{if(jr)jr.act(a,v)}}
-import('./jar.js?v=250841x').then(m=>{jr=m.initJar({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='jar')render()}).catch(e=>console.error('jar.js',e))
+import('./jar.js?v=250850x').then(m=>{jr=m.initJar({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(S.p==='jar')render()}).catch(e=>console.error('jar.js',e))
 let mym=null
 const MYMIND={tMM:()=>mym?mym.tMM():'<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>',slot:()=>mym?mym.slot():'',act:(a,v)=>{if(mym)mym.act(a,v)}}
-import('./mymind.js?v=250841x').then(m=>{mym=m.initMyMind({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on&&mym.warm)mym.warm();if(S.p==='mm')render()}).catch(e=>console.error('mymind.js',e))
+import('./mymind.js?v=250850x').then(m=>{mym=m.initMyMind({get S(){return S},REAL,I,esc,render:()=>render(),toast:x=>toast(x)});if(REAL.on&&mym.warm)mym.warm();if(S.p==='mm')render()}).catch(e=>console.error('mymind.js',e))
 const workedOn=(d,list)=>REAL.on?list.filter(t=>S.done[t.id]).reduce((a,t)=>a+(t.a??t.m),0):(d===TODAY?fmin():0)
 const taskMin=t=>t.subtasks&&t.subtasks.length?t.subtasks.reduce((a,x)=>a+(x.estimateMin||0),0):(t.estimateMin||30)
 function weekCard(){
@@ -2043,7 +2043,7 @@ function applyReal(r){
 }
 async function initReal(){
  try{
-  REAL.mod=await Promise.race([import('./data.js?v=250841x'),new Promise((_,j)=>setTimeout(()=>j(new Error('The data module is slow to load')),8000))])
+  REAL.mod=await Promise.race([import('./data.js?v=250850x'),new Promise((_,j)=>setTimeout(()=>j(new Error('The data module is slow to load')),8000))])
   const r=await REAL.mod.load()
   if(r.ok){applyReal(r);return}
   if(S.real){S.pl=structuredClone(DEF.pl);S.done=structuredClone(DEF.done);S.added=[];S.real=false}
@@ -2100,7 +2100,7 @@ function signInDlg(){
  q('#v2x').onclick=()=>d.remove();d.addEventListener('mousedown',e=>{if(e.target===d)d.remove()})
  addEventListener('keydown',function esc_(e){if(e.key==='Escape'){d.remove();removeEventListener('keydown',esc_)}})
  q('#v2go').onclick=async()=>{
-  const mod=REAL.mod||await import('./data.js?v=250841x');REAL.mod=mod;const em=q('#v2e').value
+  const mod=REAL.mod||await import('./data.js?v=250850x');REAL.mod=mod;const em=q('#v2e').value
   if(!sent){q('#v2m').textContent='Sending…';const er=await mod.sendCode(em);if(er){q('#v2m').textContent=er;return}
    sent=true;q('#v2c').style.display='';q('#v2m').textContent='Code sent. Check your email.';q('#v2go').textContent='Sign in';q('#v2c').focus()}
   else{q('#v2m').textContent='Checking…';const er=await mod.verify(em,q('#v2c').value);if(er){q('#v2m').textContent=er;return}

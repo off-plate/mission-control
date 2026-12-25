@@ -271,3 +271,4 @@ a.lk:hover{text-decoration-color:#fff}
 
 .pjp span:nth-child(n+4){display:none}
 main.w5 .pjgrid{grid-template-columns:repeat(auto-fit,minmax(calc(400px*var(--u)),1fr))}main.w5 .pjc{padding:calc(26px*var(--u))}main.w5 .pjp{min-height:calc(190px*var(--u));gap:calc(7px*var(--u));font-size:calc(15px*var(--u));align-content:start}main.w5 .pjp span:nth-child(n+4){display:block}main.w5 .pjh b{font-size:calc(19px*var(--u))}main.w5 .pjs{font-size:calc(14.5px*var(--u))}
+.ptools:empty{margin-top:0;height:0}.daycol .ptools:empty{margin-bottom:calc(16px*var(--u))}

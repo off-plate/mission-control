@@ -423,7 +423,7 @@ const dayOpen = () => dayList().filter((t) => !t.done).sort((a, b) => slotRank(a
 function nextUp() { const o = dayOpen(), pick = (S().pl_next || {})[planDay()]; return o.find((t) => t.id === pick) || o[0] || null }
 function nextStrip() {
   const t = nextUp(), list = dayList(), isT = planDay() === today()
-  if (!t) return `<div class="pnext empty" data-drop="next"><span class="pnk">${isT ? 'Next' : 'First'}</span><div class="pnt"><b>${list.length ? 'Everything planned is done' : 'Nothing planned for ' + dayWord(planDay())}</b><span>${list.length ? 'Pull one more from the list, or call it a day.' : 'Pull something from To do with its arrow, or drag it here.'}</span></div></div>`
+  if (!t) return ''
   const p = projOf(t), meta = [dur(taskMin(t)) + (isEst(t) ? '' : ', no estimate'), p ? '#' + tagOf(p) : '', t.at ? t.at : t.slot ? BUCKETS.find((x) => x[0] === t.slot)[1] : 'Anytime', subs(t).length ? `${subs(t).filter((x) => x.done).length} of ${subs(t).length} steps` : ''].filter(Boolean).join(', ')
   return `<div class="pi" data-k="nx-${t.id}"><div class="pnext${S().flash && S().flash.includes(t.id) ? ' flash' : ''}" data-drop="next"><span class="pnk">${isT ? 'Next' : 'First'}</span><div class="pnt"><b>${lk(t.title)}</b><span>${esc(meta)}</span></div><div class="pna">${isT ? `<button class="pill w press" data-act="focusOn" data-v="${t.id}">${C.I('play', 13)}Focus${isEst(t) ? ' ' + dur(taskMin(t)) : ''}</button>` : ''}<button class="pill m press" data-act="done" data-v="${t.id}">${C.I('habits', 14)}Done</button><button class="ibs press" data-act="pl_nmore" data-v="${t.id}" aria-label="More" aria-expanded="${S().pl_open === 'nx' + t.id}">${C.I('dots', 18)}</button></div></div>${logRow(t, 0)}${S().pl_open === 'nx' + t.id ? rowMenu({ ...t, id: t.id, _nx: 1 }).replace(/^/, '') : ''}</div>`
 }
@@ -443,33 +443,6 @@ function sections() {
   }).join('')
 }
 const addAtForm = (at) => `<form class="pin padd" data-form="pl_addat" data-v="${at}">${C.I('plus', 16)}<input id="plAddIn" placeholder="What goes at ${toHM(at)}?" aria-label="New task at ${toHM(at)}" autocomplete="off"><button class="go" aria-label="Add">${C.I('plus', 16)}</button></form>`
-function lineView() {
-  const isT = planDay() === today(), now = nowMin(), items = lineItems(), H = (d) => Math.max(46, Math.min(240, Math.round(d * 0.8)))
-  const raw = [], lead = isT ? Math.max(360, Math.ceil(now / 15) * 15) : 360
-  if (!items.length) raw.push({ k: 'gap', s: lead, e: 1440 })
-  else if (items[0].s - lead >= 15) raw.push({ k: 'gap', s: lead, e: items[0].s })
-  let reach = 0
-  items.forEach((it, i) => { raw.push({ k: 'task', it }); reach = Math.max(reach, it.s + it.d); const nx = items[i + 1]; if (!nx) { if (1440 - reach >= 15) raw.push({ k: 'gap', s: reach, e: 1440 }); return } if (nx.s - reach >= 15) raw.push({ k: 'gap', s: reach, e: nx.s }) })
-  const cuts = [720, 840, 1080], spans = []
-  for (const b of raw) { if (b.k !== 'gap') { spans.push(b); continue } let f = b.s; for (const c of cuts) if (c > f && c < b.e) { spans.push({ k: 'gap', s: f, e: c }); f = c } spans.push({ k: 'gap', s: f, e: b.e }) }
-  let last = '', out = ''
-  const nowL = (p, px) => (p == null ? '' : `<div class="plnow" style="top:${px ? p * px + 'px' : p * 100 + '%'}"><span class="num">${toHM(now)}</span></div>`)
-  for (const b of spans) {
-    const st = b.k === 'task' ? b.it.s : b.s, sl = [...SLOTS].reverse().find((x) => st >= x[3]) || SLOTS[0]
-    if (sl[0] !== last) { out += `<div class="plslot"><b>${sl[1]}</b><span>${sl[2]}</span><i></i></div>`; last = sl[0] }
-    if (b.k === 'task') {
-      const { it } = b, t = it.t, e = it.s + it.d, h = H(it.d), live = isT && !t.done && now >= it.s && now < e, pct = live ? (now - it.s) / it.d : null
-      out += `<div class="pi" data-k="l-${t.id}"><div class="plrow pltask${t.done ? ' on' : ''}${it.pinned ? '' : ' flex'}${S().flash && S().flash.includes(t.id) ? ' flash' : ''}" data-drag="${t.id}" data-drop="lt" data-s="${it.s}" data-e="${e}" style="--c:${colOf(t)}"><div class="pltc num">${toHM(it.s)}</div><div class="plrail"><i style="height:${h}px${live ? `;--p:${Math.round(pct * 100)}%` : ''}"${live ? ' class="live"' : ''}></i></div><div class="plcard g clear" style="min-height:${h}px"><button class="press" data-act="done" data-v="${t.id}" aria-label="${t.done ? 'Not done' : 'Done'}" style="display:contents">${C.CK}</button><span class="t">${titleSpan(t)}<span class="m pm">${tagChip(t)}<span class="num">${toHM(it.s)} to ${toHM(e)}, ${it.guess ? 'no estimate yet' : dur(it.d)}</span>${stepsChip(t)}${!it.pinned && !t.done ? '<span class="pflex" title="No set time. It moves with the day until you drag it somewhere.">Flexible</span>' : ''}${live ? `<span class="pleft">${dur(e - now)} left</span>` : ''}</span></span>${focusBtn(t)}${!t.done && it.pinned ? `<button class="ibs press" data-act="pl_noat" data-v="${t.id}" aria-label="Remove the set time" title="Remove the set time">${C.I('clockx', 16)}</button>` : ''}<button class="ibs press" data-act="more" data-v="${t.id}" aria-label="More">${C.I('dots', 18)}</button></div>${nowL(pct, h)}<i class="pldrop"></i></div>${logRow(t, 0)}${rowMenu(t)}${stepList(t)}</div>`
-    } else {
-      const g = isT && now >= b.e, from = isT && now > b.s && !g ? Math.ceil(now / 5) * 5 : b.s
-      if (g) { out += `<div class="plrow plgap gone"><div class="pltc"></div><div class="plrail"></div><div class="plgc"><span>Free ${dur(b.e - b.s)}</span></div></div>`; continue }
-      const adding = S().pl_addAt && S().pl_addAt.sec === 'line' && S().pl_addAt.at === from
-      out += `<div class="plrow plgap" data-drop="gap" data-s="${from}" data-e="${b.e}" data-k="g${from}"><div class="pltc"></div><div class="plrail"></div><div class="plgc">${adding ? addAtForm(from) : `<span>Free <b class="num">${dur(b.e - from)}</b>${b.e === 1440 ? ' until midnight' : ''}</span><button class="pill press" data-act="pl_addat" data-v="line|${from}">${C.I('plus', 14)}Add at ${toHM(from)}</button>`}</div>${nowL(isT && now >= b.s && now < b.e ? (now - b.s) / Math.max(1, b.e - b.s) : null)}<i class="pldrop"></i></div>`
-    }
-  }
-  return `<div class="pline">${out}</div>`
-}
-
 /* ---------- the To do list ---------- */
 function todoList() {
   const q = takeTags(S().tq || '')
@@ -501,7 +474,6 @@ function tPlan() {
   const segs = dayMin ? [...list].sort((a, c) => Number(c.done) - Number(a.done)).map((t) => `<i class="${t.done ? 'f' : ''}" style="width:${(taskMin(t) / dayMin) * 100}%;${t.done ? '' : `--pc:${colOf(t)}`}" title="${esc(short(t.title, 50))}"></i>`).join('') : ''
   const { pool, sorted } = todoList()
   const s1 = sel(), plab = !s1.length ? 'All projects' : s1.length === 1 ? (s1[0] === 'unsorted' ? 'Unsorted' : (projs().find((p) => p.id === s1[0]) || {}).name || 'Project') : s1.length + ' projects'
-  const mode = S().pl_mode === 'line' ? 'line' : 'list'
   const dayIdx = [6, 7, 8, 9, 10, 11, 12]
   return `<div class="in"><div class="plan3">
  <div class="pcolA">
@@ -513,8 +485,8 @@ function tPlan() {
  </div>
  <section class="card g daycol" style="--i:3">${C.meetBar ? C.meetBar() : ''}
   <div class="seg g clear dayseg" data-seg>${dayIdx.map((i) => `<button data-act="pday" data-v="${i}" data-drop="day:${i}" aria-pressed="${S().pday === i}"><b class="num">${C.DAYS[i].n}</b><small>${i === C.TODAY ? 'Today' : i === C.TODAY + 1 ? 'Tmrw' : C.DAYS[i].l}</small></button>`).join('')}<i class="lens g"></i></div>
-  <div class="ptools">${nextStrip()}<div class="seg g clear pmode" data-seg role="tablist" aria-label="How to show the day"><button data-act="pl_mode" data-v="list" aria-pressed="${mode === 'list'}">Parts</button><button data-act="pl_mode" data-v="line" aria-pressed="${mode === 'line'}">Line</button><i class="lens g"></i></div></div>
-  <div class="dsc">${mode === 'line' ? lineView() : `<div class="psecs">${sections()}</div>`}</div></section>
+  <div class="ptools">${nextStrip()}</div>
+  <div class="dsc"><div class="psecs">${sections()}</div></div></section>
  <section class="card g todo" style="--i:4" data-drop="todo"><div class="ch"><h3>To do</h3><span class="cnt num">${pool.length}</span>
    <div class="x pchs2"><div class="sel"><button class="press" id="plProjB" data-act="pl_menu" data-v="proj" aria-haspopup="listbox" aria-expanded="${S().pl_menu === 'proj'}" title="Projects: ${esc(plab)}">${C.I('folder', 14)}<span>${esc(short(plab, 16))}</span>${C.I('down', 14)}</button></div><div class="sel"><button class="press" id="plSortB" data-act="pl_menu" data-v="sort" aria-haspopup="listbox" aria-expanded="${S().pl_menu === 'sort'}">${(SORTS.find((o) => o[0] === S().sort) || SORTS[0])[1]}${C.I('down', 14)}</button></div></div></div>
   ${filterBar()}${C.retBar()}
@@ -810,7 +782,6 @@ async function act(a, v) {
     case 'mv': s.pl_mv = s.pl_mv === v ? null : v; break
     case 'next': s.pl_next = { [planDay()]: v }; s.pl_open = null; C.toast('Next up'); break
     case 'fold': s.pl_fold = { ...(s.pl_fold || {}), [v]: !(s.pl_fold || {})[v] }; break
-    case 'mode': s.pl_mode = v; break
     case 'menu': s.pl_menu = s.pl_menu === v ? null : v; break
     case 'ptag': s.pl_proj = s.pl_proj && s.pl_proj.length === 1 && s.pl_proj[0] === v ? [] : [v]; break
     case 'projall': s.pl_proj = []; s.pl_menu = null; break

@@ -8,7 +8,7 @@
    Nothing here edits the calendar. The one thing it adds is "Write it up": a meeting note named for
    him (title and date, the people, a blank bullet), tied to the meeting by a hidden uid marker, made
    with the connector's add_note. Plan tasks and reminders stay on the grid as before. */
-import { core } from './core.js?v=242327x'
+import { core } from './core.js?v=250841x'
 
 const FN_URL = 'https://fhfempisopwsdkmvywbt.supabase.co/functions/v1/calendar?days=31'
 /* The publishable key, public by design (same value as data.js). The function only answers his session. */
@@ -61,7 +61,7 @@ export function init(ctx) {
     cpeople: '<circle cx="9" cy="9" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3 6"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=242327x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=250841x">')
   const S = () => ctx.S
   const REAL = ctx.REAL
 
@@ -84,7 +84,7 @@ export function init(ctx) {
   const dropCache = () => { try { localStorage.removeItem(CACHE_KEY) } catch { /* blocked */ } }
 
   async function readCalendar() {
-    const mod = REAL.mod || await import('./data.js?v=242327x')
+    const mod = REAL.mod || await import('./data.js?v=250841x')
     const tok = await mod.token()
     if (!tok) return { status: 'signed-out' }
     let r
@@ -292,18 +292,21 @@ export function init(ctx) {
       <span class="cdo">${badge(e)}${doButtons(e, w, false)}</span></div>`
   }
 
-  /* The meeting prompt (V1 meetingprompt.tsx): now or next, Write it up or Open the note. */
+  /* The meeting prompt (V1 meetingprompt.tsx): now or next, Write it up or Open the note.
+     The cross hides it for that one meeting, on this device; the next meeting shows again. */
+  const HIDE_KEY = 'mc:meethide'
+  const hidden = () => { try { return JSON.parse(localStorage.getItem(HIDE_KEY)) || [] } catch { return [] } }
   function meetBar() {
     ensure()
     if (!core.blob) return ''
     const evs = events()
     const f = evs.length ? meetingToWriteUp(evs, new Date()) : null
-    if (!f) return ''
+    if (!f || hidden().includes(evKey(f.event))) return ''
     const e = f.event, today = dkey(new Date())
     const said = f.state === 'now' ? `${esc(plainTitle(e.title))} until ${HM(e.end ?? e.start)}`
       : e.day === today ? `${esc(plainTitle(e.title))} at ${HM(e.start)}` : `${esc(plainTitle(e.title))}, ${shortDate(e.day)} at ${HM(e.start)}`
     const has = !!noteFor(e.uid)
-    return `<div class="cmeet" data-k="cmeet"><span class="cbadge${f.state === "now" ? " live" : ""}">${f.state === 'now' ? 'Now' : 'Next'}</span><button class="cmw press" data-act="x_cal_ev" data-v="${esc(evKey(e))}">${said}</button>${e.link ? `<a class="pill m press" href="${esc(e.link)}" target="_blank" rel="noreferrer">${I('ext', 14)}Join</a>` : ''}<button class="pill w press" data-act="x_cal_write" data-v="${esc(evKey(e))}" ${busy === e.uid ? 'disabled' : ''}>${has ? 'Open the note' : busy === e.uid ? 'Writing' : 'Write it up'}</button></div>`
+    return `<div class="cmeet" data-k="cmeet"><span class="cbadge${f.state === "now" ? " live" : ""}">${f.state === 'now' ? 'Now' : 'Next'}</span><button class="cmw press" data-act="x_cal_ev" data-v="${esc(evKey(e))}">${said}</button>${e.link ? `<a class="pill m press" href="${esc(e.link)}" target="_blank" rel="noreferrer">${I('ext', 14)}Join</a>` : ''}<button class="pill w press" data-act="x_cal_write" data-v="${esc(evKey(e))}" ${busy === e.uid ? 'disabled' : ''}>${has ? 'Open the note' : busy === e.uid ? 'Writing' : 'Write it up'}</button><button class="ibs press" data-act="x_cal_hide" data-v="${esc(evKey(e))}" aria-label="Close" title="Close for this meeting">${I('x', 17)}</button></div>`
   }
 
   function statusLine() {
@@ -381,6 +384,7 @@ export function init(ctx) {
   async function act(a, v) {
     if (a === 'ev') { open = v; ctx.render(); return }
     if (a === 'close') { open = null; ctx.render(); return }
+    if (a === 'hide') { try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hidden(), v].slice(-30))) } catch { /* blocked */ } ctx.render(); return }
     if (a === 'refresh') { refresh(true); return }
     if (a === 'write') {
       let e = EVMAP.get(v)

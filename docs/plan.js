@@ -404,15 +404,17 @@ function rowMenu(t) {
   return out
 }
 function focusBtn(t) { return t.done || planDay() !== today() ? '' : `<button class="ibs press" data-act="focusOn" data-v="${t.id}" aria-label="Focus on it" title="${isEst(t) ? 'Focus ' + dur(taskMin(t)) : 'Focus'}">${C.I('play', 15)}</button>` }
+const isTop = (t) => t.top === planDay()
+const topBtn = (t) => t.done && !isTop(t) ? '' : `<button class="ibs press ptop${isTop(t) ? ' on' : ''}" data-act="pl_top" data-v="${t.id}" aria-pressed="${isTop(t)}" aria-label="${isTop(t) ? 'Take out of the Top 3' : 'Put in the Top 3'}" title="${isTop(t) ? (t.topBy === 'app' ? 'Top 3, chosen by Puppet Master' : 'Top 3') : 'Top 3'}">${C.I('star', 16)}</button>`
 function dayRow(t) {
   const fl = S().flash && S().flash.includes(t.id)
   const meta = [tagChip(t), t.at ? `<span class="pat num">${t.at}</span>` : '', goalChip(t), stepsChip(t)].filter(Boolean).join('')
-  return `<div class="pi" data-k="d-${t.id}"><div class="tr${t.done ? ' on' : ''}${fl ? ' flash' : ''}" data-drag="${t.id}" style="--c:${colOf(t)}">${GRIP}<button class="press" data-act="done" data-v="${t.id}" aria-label="${t.done ? 'Not done' : 'Done'}" style="display:contents">${C.CK}</button><span class="t">${titleSpan(t)}${meta ? `<span class="m pm">${meta}</span>` : ''}</span>${estChip(t)}${focusBtn(t)}<button class="ibs press" data-act="more" data-v="${t.id}" aria-label="More" aria-expanded="${S().pl_open === t.id}">${C.I('dots', 18)}</button></div>${logRow(t, 0)}${rowMenu(t)}${stepList(t)}</div>`
+  return `<div class="pi" data-k="d-${t.id}"><div class="tr${t.done ? ' on' : ''}${fl ? ' flash' : ''}" data-drag="${t.id}" style="--c:${colOf(t)}">${GRIP}<button class="press" data-act="done" data-v="${t.id}" aria-label="${t.done ? 'Not done' : 'Done'}" style="display:contents">${C.CK}</button><span class="t">${titleSpan(t)}${meta ? `<span class="m pm">${meta}</span>` : ''}</span>${estChip(t)}${topBtn(t)}${focusBtn(t)}<button class="ibs press" data-act="more" data-v="${t.id}" aria-label="More" aria-expanded="${S().pl_open === t.id}">${C.I('dots', 18)}</button></div>${logRow(t, 0)}${rowMenu(t)}${stepList(t)}</div>`
 }
 function todoRow(t) {
   const fl = S().flash && S().flash.includes(t.id), age = t.createdAt ? daysSince(t.createdAt) : 0, n = subs(t).length
   const meta = [`<span>${t.space === 'work' ? 'Work' : 'Personal'}</span>`, tagChip(t), goalChip(t), age > 0 ? `<span class="page${age > 30 ? ' stale' : ''}" title="On the list since ${t.createdAt}">${age === 1 ? '1 day' : age + ' days'}</span>` : '', t.carried ? `<span class="pcar" title="Carried to the next day ${t.carried} times">carried ${t.carried}x</span>` : '', n ? `<button class="psteps press" data-act="pl_exp" data-v="${t.id}" aria-expanded="${!!(S().pl_exp || {})[t.id]}">${subs(t).filter((x) => x.done).length}/${n}${C.I('down', 12)}</button>` : ''].filter(Boolean).join('')
-  return `<div class="pi" data-k="q-${t.id}"><div class="tr${fl ? ' flash' : ''}" data-drag="${t.id}" style="--c:${colOf(t)}">${GRIP}<span class="t">${titleSpan(t)}<span class="m pm">${meta}</span></span>${estChip(t, true)}<button class="ibs press" data-act="pl_edit" data-v="${t.id}" aria-label="Edit" title="Edit">${C.I('pen', 15)}</button><button class="ibs press del${S().delArm === t.id ? ' arm' : ''}" data-act="del" data-v="${t.id}" aria-label="${S().delArm === t.id ? 'Click again to delete' : 'Delete'}" title="${S().delArm === t.id ? 'Click again to delete' : 'Delete'}">${C.I('trash', 15)}</button><button class="ibs press" data-act="pull" data-v="${t.id}" aria-label="Plan it for ${dayWord(planDay())}" title="Plan it for ${dayWord(planDay())}">${C.I('arrow', 17)}</button></div>${stepList(t)}</div>`
+  return `<div class="pi" data-k="q-${t.id}"><div class="tr${fl ? ' flash' : ''}" data-drag="${t.id}" style="--c:${colOf(t)}">${GRIP}<span class="t">${titleSpan(t)}<span class="m pm">${meta}</span></span>${estChip(t, true)}${topBtn(t)}<button class="ibs press" data-act="pl_edit" data-v="${t.id}" aria-label="Edit" title="Edit">${C.I('pen', 15)}</button><button class="ibs press del${S().delArm === t.id ? ' arm' : ''}" data-act="del" data-v="${t.id}" aria-label="${S().delArm === t.id ? 'Click again to delete' : 'Delete'}" title="${S().delArm === t.id ? 'Click again to delete' : 'Delete'}">${C.I('trash', 15)}</button><button class="ibs press" data-act="pull" data-v="${t.id}" aria-label="Plan it for ${dayWord(planDay())}" title="Plan it for ${dayWord(planDay())}">${C.I('arrow', 17)}</button></div>${stepList(t)}</div>`
 }
 
 /* ---------- the day ---------- */
@@ -764,6 +766,7 @@ async function act(a, v) {
   const s = S()
   const [id, x, y] = String(v ?? '').split('|')
   switch (a) {
+    case 'top': { const t = taskOf(v); if (t) await op('mark_top', { id: v, on: !isTop(t), date: planDay() }, isTop(t) ? 'Out of the Top 3' : `Top 3 for ${dayWord(planDay())}: ${short(t.title)}`); return }
     case 'ws': s.pl_ws = v; break
     case 'tx': s.pl_tx = { ...(s.pl_tx || {}), [v]: !(s.pl_tx || {})[v] }; break
     case 'exp': s.pl_exp = { ...(s.pl_exp || {}), [v]: !(s.pl_exp || {})[v] }; break

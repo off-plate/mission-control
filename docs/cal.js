@@ -5,10 +5,10 @@
    (days=31), kept on the device under V1's own cache key so the page draws at once and the network
    only updates it. Signed out or with no feed, it says so plainly rather than drawing a free week.
 
-   Nothing here edits the calendar. The one thing it adds is "Write it up": a meeting note named for
+   Nothing here edits the calendar: a moved block is a row of its own (calMoves), shared with the phone app. The one thing it adds is "Write it up": a meeting note named for
    him (title and date, the people, a blank bullet), tied to the meeting by a hidden uid marker, made
    with the connector's add_note. Plan tasks and reminders stay on the grid as before. */
-import { core } from './core.js?v=310805x'
+import { core } from './core.js?v=312029x'
 
 const FN_URL = 'https://fhfempisopwsdkmvywbt.supabase.co/functions/v1/calendar?days=31'
 /* The publishable key, public by design (same value as data.js). The function only answers his session. */
@@ -45,7 +45,7 @@ function meetingNote(e) {
 /** V1 meetingToWriteUp: the meeting running now, or the very next timed one, however far off. */
 function meetingToWriteUp(events, now) {
   const day = dkey(now), mins = now.getHours() * 60 + now.getMinutes()
-  const timed = events.filter((e) => !e.allDay && e.start !== null)
+  const timed = events.filter((e) => !e.allDay && e.start !== null && !e.skip)
   const running = timed.find((e) => e.day === day && e.start <= mins && mins < (e.end ?? e.start + 60))
   if (running) return { event: running, state: 'now' }
   const up = timed.filter((e) => e.day > day || (e.day === day && e.start > mins))
@@ -61,7 +61,7 @@ export function init(ctx) {
     cpeople: '<circle cx="9" cy="9" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3 6"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   })
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=310805x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="cal.css?v=312029x">')
   const S = () => ctx.S
   const REAL = ctx.REAL
 
@@ -84,7 +84,7 @@ export function init(ctx) {
   const dropCache = () => { try { localStorage.removeItem(CACHE_KEY) } catch { /* blocked */ } }
 
   async function readCalendar() {
-    const mod = REAL.mod || await import('./data.js?v=310805x')
+    const mod = REAL.mod || await import('./data.js?v=312029x')
     const tok = await mod.token()
     if (!tok) return { status: 'signed-out' }
     let r
@@ -150,7 +150,22 @@ export function init(ctx) {
       { uid: 'demo-7', day: k(-1), start: 11 * 60, end: 12 * 60, title: 'Weekly status', allDay: false, people: ['Alex Kim', 'Riley Chen'] },
     ]
   }
-  const events = () => (REAL.on ? (CAL.status === 'ok' ? CAL.events : []) : demoEvents())
+  /* What he changed about a block, here or on the phone (blob.calMoves, ops-calmoves.ts). The calendar's own time stays
+     in s0/was, so a change always finds its entry again. Second halves and pushed blocks exist only as such a row. */
+  function laid(list) {
+    const all = (core.blob && core.blob() && core.blob().calMoves) || []
+    if (!all.length) return list
+    const by = new Map(all.filter((m) => m && !m.part).map((m) => [`${m.day}|${m.uid}|${m.start}`, m])), days = new Set(list.map((e) => e.day))
+    const L = list.map((e) => {
+      const m = e.allDay || e.start == null ? null : by.get(`${e.day}|${e.uid}|${e.start}`)
+      if (!m || m.back) return e
+      const own = { ...e, key: evKey(e), s0: e.start, was: { start: e.start, end: e.end } }
+      return m.skip ? { ...own, skip: true } : { ...own, start: m.to, end: m.to + m.min }
+    })
+    for (const m of all) if (m && m.part && !m.back && !m.skip && days.has(m.day)) L.push({ uid: m.uid, day: m.day, start: m.to, end: m.to + m.min, title: m.title, allDay: false, people: [], part: m.part, s0: m.start, key: m.id })
+    return L
+  }
+  const events = () => laid(REAL.on ? (CAL.status === 'ok' ? CAL.events : []) : demoEvents())
 
   /* Which meetings already have a note: read off the notes themselves, so it cannot drift. */
   function written() {
@@ -221,8 +236,8 @@ export function init(ctx) {
       const key = evKey(e)
       if (e.allDay || e.start === null) { ad.push({ id: key, t: e.title, s: 0, m: 0, c: EVC, on: false, kind: 'cal', e }); continue }
       const end = e.end ?? e.start + 60
-      const past = k < tk || (k === tk && end <= nm)
-      ev.push({ id: key, t: e.title, s: e.start, m: Math.max(15, end - e.start), c: EVC, on: past, kind: 'cal', e, now: k === tk && e.start <= nm && nm < end })
+      const past = e.skip || k < tk || (k === tk && end <= nm)
+      ev.push({ id: key, t: e.title, s: e.start, m: Math.max(15, end - e.start), c: EVC, on: past, kind: 'cal', e, now: !e.skip && k === tk && e.start <= nm && nm < end })
     }
     const ov = []
     for (let j = ev.length - 1; j >= 0; j--) { const e = ev[j]; if (e.s >= 1440) { ev.splice(j, 1); ov.push(e) } else if (e.s + e.m > 1440) e.m = 1440 - e.s }
@@ -240,7 +255,7 @@ export function init(ctx) {
     close()
     return { ev, ad }
   }
-  const evKey = (e) => `${e.uid}|${e.day}|${e.start ?? 'a'}`
+  const evKey = (e) => e.key || `${e.uid}|${e.day}|${e.start ?? 'a'}`
   let EVMAP = new Map()
 
   /* ---------- small renderers ---------- */
@@ -261,6 +276,7 @@ export function init(ctx) {
   const plainTitle = (t) => t.replace(URL_RE, (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } })
   function badge(e) {
     if (e.allDay || e.start === null) return ''
+    if (e.skip) return '<span class="cbadge">Skipped</span>'
     const tk = dkey(new Date()), nm = nowMin(), end = e.end ?? e.start + 60
     if (e.day !== tk) return ''
     if (e.start <= nm && nm < end) return '<span class="cbadge live">Now</span>'
@@ -319,6 +335,25 @@ export function init(ctx) {
     return ''
   }
 
+  /* Move, resize or skip a block for its day. Only here and on the phone: the calendar entry itself is never touched. */
+  function moveRow(e) {
+    if (e.allDay || e.start == null || e.day < dkey(new Date())) return ''
+    const end = e.end ?? e.start + 60, b = (v, l, off) => `<button class="pill m press" data-act="x_cal_mv" data-v="${v}"${off || moving ? ' disabled' : ''}>${l}</button>`
+    const was = e.skip ? `Skipped. In your calendar ${when(e.was)}.` : e.was ? `Moved. In your calendar ${when(e.was)}.` : e.part ? 'Only here and on your phone, not in your calendar.' : ''
+    const back = e.was || e.part ? b('back', e.part ? 'Remove' : 'Put it back') : ''
+    return `<div class="cmv">${was ? `<p>${was}</p>` : ''}${e.skip ? `<div>${back}</div>` : `<div>${b('-30,0', '30 min earlier', e.start < 30)}${b('30,0', '30 min later', end + 30 > 1440)}${b('0,-15', 'Shorter', end - e.start <= 15)}${b('0,15', 'Longer', end + 15 > 1440)}${e.part ? '' : b('skip', 'Skip')}${back}</div>`}</div>`
+  }
+  let moving = false
+  async function move(e, v) {
+    if (moving) return
+    moving = true; ctx.render()
+    const end = e.end ?? e.start + 60, [dt, dl] = v.split(',').map(Number)
+    const args = { day: e.day, uid: e.uid, start: HM(e.s0 ?? e.start), title: e.title, ...(e.part ? { part: e.part } : {}), ...(v === 'back' ? { back: true } : v === 'skip' ? { skip: true } : { to: HM(e.start + dt), minutes: Math.max(15, end - e.start + dl) }) }
+    try { await core.op('move_calendar_block', args) } finally { moving = false }
+    if (v === 'back' && e.part) open = null
+    ctx.render()
+  }
+
   function sheet() {
     const e = open && EVMAP.get(open)
     if (!e) return ''
@@ -327,6 +362,7 @@ export function init(ctx) {
       <div class="pd"><div class="t"><h2>${linkify(e.title)}</h2><small>${dayWord(e.day)}, ${when(e)}</small></div>${badge(e)}<button class="ib press" data-act="x_cal_close" aria-label="Close">${I('x', 17)}</button></div>
       ${e.where ? `<p class="cline">${I('pin', 16)}<span>${linkify(e.where)}</span></p>` : ''}
       ${e.people && e.people.length ? `<div class="cline top">${I('cpeople', 16)}<div class="cpeople">${e.people.map((p, i) => `<span${i === 0 ? ' title="Organiser"' : ''}>${esc(p)}</span>`).join('')}</div></div>` : ''}
+      ${moveRow(e)}
       <div class="cacts">${doButtons(e, w, true)}</div>
     </div></div>`
   }
@@ -363,7 +399,7 @@ export function init(ctx) {
     const evAttr = (e) => (e.kind === 'cal' ? `role="button" tabindex="0" data-act="x_cal_ev" data-v="${esc(e.id)}"` : e.kind === 'rem' ? `role="button" tabindex="0" data-act="x_rem_go" data-v="${esc(e.id)}"` : '')
     const evHtml = (e) => {
       const top = (Math.max(e.s, CH0 * 60) - CH0 * 60) / 60 * PH, h = Math.max(24, e.m / 60 * PH - 3)
-      return `<div class="ev s cev${e.on ? ' on' : ''}${e.kind === 'rem' ? ' rem' : ''}${e.kind === 'cal' ? ' xev' : ''}${e.now ? ' isnow' : ''}${e.n > 1 ? ' nar' : ''}" data-k="${esc(e.id)}" ${evAttr(e)} style="top:${top}px;height:${h}px;--ln:${Math.max(1, Math.floor((h - 8) / 14))};left:calc(${e.lane / e.n * 100}% + 3px);width:calc(${100 / e.n}% - 6px);--c:${e.c}" title="${esc(e.kind === 'cal' ? plainTitle(e.t) : e.t)}, ${HM(e.s)}"><b>${esc(e.kind === 'cal' ? plainTitle(e.t) : e.t)}</b>${h >= 36 ? `<span>${HM(e.s)}${e.kind === 'rem' ? '' : ' to ' + HM(e.s + e.m)}${e.kind === 'cal' && e.e.people && e.e.people.length > 1 ? `, ${e.e.people.length} people` : ''}</span>` : ''}</div>`
+      return `<div class="ev s cev${e.on ? ' on' : ''}${e.kind === 'rem' ? ' rem' : ''}${e.kind === 'cal' ? ' xev' : ''}${e.now ? ' isnow' : ''}${e.kind === 'cal' && e.e.skip ? ' skp' : ''}${e.n > 1 ? ' nar' : ''}" data-k="${esc(e.id)}" ${evAttr(e)} style="top:${top}px;height:${h}px;--ln:${Math.max(1, Math.floor((h - 8) / 14))};left:calc(${e.lane / e.n * 100}% + 3px);width:calc(${100 / e.n}% - 6px);--c:${e.c}" title="${esc(e.kind === 'cal' ? plainTitle(e.t) : e.t)}, ${HM(e.s)}"><b>${esc(e.kind === 'cal' ? plainTitle(e.t) : e.t)}</b>${h >= 36 ? `<span>${HM(e.s)}${e.kind === 'rem' ? '' : ' to ' + HM(e.s + e.m)}${e.kind === 'cal' && e.e.people && e.e.people.length > 1 ? `, ${e.e.people.length} people` : ''}</span>` : ''}</div>`
     }
     const head = `<div class="cg head" style="${cols}"><div></div>${data.map((x) => `<button class="cdh${x.k === tk ? ' td' : ''}" data-act="cday" data-v="${x.k}">${fmt(x.d, { weekday: 'short' })}<b class="num">${x.d.getDate()}</b></button>`).join('')}</div>`
     const adr = anyAd ? `<div class="cad" style="${cols}"><div>All day</div>${data.map((x) => `<div>${x.ad.map((e) => `<div class="ev s cev${e.kind === 'rem' ? ' rem' : ''}${e.kind === 'cal' ? ' xev' : ''}${e.on ? ' on' : ''}" ${evAttr(e)} style="--c:${e.c}" title="${e.over ? 'Does not fit in the day, ' : ''}${esc(e.t)}"><b>${esc(e.kind === 'cal' ? plainTitle(e.t) : e.t)}</b>${e.over ? `<span>${ctx.dur(e.m)}, no room today</span>` : ''}</div>`).join('')}</div>`).join('')}</div>` : ''
@@ -386,6 +422,7 @@ export function init(ctx) {
     if (a === 'close') { open = null; ctx.render(); return }
     if (a === 'hide') { try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hidden(), v].slice(-30))) } catch { /* blocked */ } ctx.render(); return }
     if (a === 'refresh') { refresh(true); return }
+    if (a === 'mv') { const e = events().find((x) => evKey(x) === open); if (e) await move(e, v); return }
     if (a === 'write') {
       let e = EVMAP.get(v)
       if (!e) { const evs = events(); e = evs.find((x) => evKey(x) === v) }

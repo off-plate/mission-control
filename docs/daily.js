@@ -52,7 +52,7 @@ export function yModel(data,yk,date){
     const dn=mine.filter(h=>keptAll.has(h.id)).length;if(dn<mine.length)half.push({k:'r'+r.id,name:r.title,a:dn,b:mine.length})}
   const asRoutine=new Set(half.map(x=>(routines.find(r=>'r'+r.id===x.k)||{}).habitId).filter(Boolean))
   const inFolder=new Set(half.flatMap(x=>habits.filter(h=>'r'+h.folderId===x.k).map(h=>h.id)))
-  const un=habits.filter(h=>!asRoutine.has(h.id)&&!h.folderId&&!inFolder.has(h.id)&&h.kind!=='break'&&!h.auto&&h.kind!=='measured'&&h.measure!=='amount'&&h.source!=='focus'&&!keptAll.has(h.id)&&dueOn(h,yk)).map(h=>({k:'h'+h.id,name:h.name,s:streak(log,h.id,yk)}))
+  const un=habits.filter(h=>!asRoutine.has(h.id)&&!(h.folderId&&routines.some(r=>r.id===h.folderId))&&!inFolder.has(h.id)&&h.kind!=='break'&&!h.auto&&h.kind!=='measured'&&h.measure!=='amount'&&h.source!=='focus'&&!keptAll.has(h.id)&&dueOn(h,yk)).map(h=>({k:'h'+h.id,name:h.name,s:streak(log,h.id,yk)}))
   const goals=(data.goals||[]).filter(g=>{if(!g||g.closed||!(g.target>0)||g.habitId)return false;const tf=g.timeframe||'quarter',r=periodRange(tf,g.periodKey||'');return r.from<=yk&&yk<=r.to}).map(g=>{const cur=g.current||0;return{id:g.id,name:g.name,cur,target:g.target,unit:g.unit||'',pct:Math.min(100,Math.round(cur/g.target*100))}})
   const quits=habits.filter(h=>h.kind==='break'&&!h.paused&&(!h.quitSince||h.quitSince<=yk)).map(h=>({id:h.id,name:h.name,clean:daysClean(h,slips,yk),slipped:slips.some(s=>s.habitId===h.id&&s.day===yk)}))
   const due=kept.length+un.length+half.length

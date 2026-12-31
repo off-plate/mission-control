@@ -6,7 +6,7 @@
    Owns: habTab('habits'), habTab('quit'), habNew for those two, pane('habits'), and the write buttons of the
    Yesterday review (daily.js renders them with data-act="x_hab_yd*"). Sheets, menus, listboxes and the day
    picker live in one root on <body> (#hbroot), so no glass ancestor can trap their fixed position. */
-import { core } from './core.js?v=291937x'
+import { core } from './core.js?v=310805x'
 
 const PALETTE = ['#A3E635', '#A78BFA', '#38BDF8', '#F472B6', '#FB923C', '#2DD4BF', '#22D3EE', '#FACC15', '#4ADE80', '#818CF8', '#F87171', '#E879F9', '#60A5FA', '#34D399', '#F59E0B', '#FB7185', '#C084FC', '#5EEAD4', '#FDBA74', '#94A3B8']
 const ICONS = {
@@ -73,6 +73,8 @@ function model() {
   const log = (b.habitLog || []).filter(Boolean), slips = (b.slips || []).filter(Boolean)
   const days = new Map()
   for (const x of log) { let s = days.get(x.habitId); if (!s) days.set(x.habitId, (s = new Set())); s.add(x.day) }
+  /* a habit whose routine was deleted stands on its own, it never disappears with it */
+  const live = new Set(routines.map((r) => r.id)), alone = (h) => !h.folderId || !live.has(h.folderId)
   const kept = (id, d) => !!(days.get(id) && days.get(id).has(d))
   const driven = new Map(routines.filter((r) => r.habitId && (r.steps || []).length).map((r) => [r.habitId, r]))
   const own = new Set(routines.map((r) => r.habitId).filter(Boolean))
@@ -80,7 +82,7 @@ function model() {
   const fs = (b.focusSessions || []).filter((s) => s && s.day === t)
   /* a measured habit counts its own space, a habit kept by the app counts all focus (V1) */
   const focusFor = (h) => fs.filter((s) => h.kind !== 'measured' || !h.space || !s.space || s.space === h.space).reduce((a, s) => a + (s.minutes || 0), 0)
-  return { b, g, t, habits, routines, log, slips, days, kept, driven, own, goalOn, focusFor, stepLog: b.stepLog || [] }
+  return { b, g, t, habits, routines, log, slips, days, kept, driven, own, alone, goalOn, focusFor, stepLog: b.stepLog || [] }
 }
 function track(m, h) {
   if (h.kind === 'break') return 'quit'
@@ -358,14 +360,14 @@ function habitsTab() {
   const sched = fs.filter((f) => !onDemand(f) && ['daily', 'weekdays'].includes(folderFreq(f)))
   const rare = fs.filter((f) => !onDemand(f) && !['daily', 'weekdays'].includes(folderFreq(f)))
   const demand = fs.filter(onDemand)
-  const loose = m.habits.filter((h) => !h.folderId && !m.own.has(h.id) && h.kind !== 'break')
+  const loose = m.habits.filter((h) => m.alone(h) && !m.own.has(h.id) && h.kind !== 'break')
   const auto = loose.filter((h) => ['auto', 'sealed'].includes(track(m, h))).sort((a, b) => Number(isHevy(b)) - Number(isHevy(a)))
   const manual = loose.filter((h) => !auto.includes(h)).sort((a, b) => Number(!!a.paused) - Number(!!b.paused) || Number(doneNow(m, a)) - Number(doneNow(m, b)))
   /* a ticked card stays where it is until he leaves the page: when it jumped to the end, the next tick landed on another habit */
   if (!HELD || HELD.day !== m.t) HELD = { day: m.t, at: new Map() }
   manual.forEach((h) => { if (!HELD.at.has(h.id)) HELD.at.set(h.id, HELD.at.size) })
   manual.sort((a, b) => HELD.at.get(a.id) - HELD.at.get(b.id))
-  const quits = m.habits.filter((h) => h.kind === 'break' && !h.folderId)
+  const quits = m.habits.filter((h) => h.kind === 'break' && m.alone(h))
   const fin = (f) => { const d = folderDone(m, f.list); return d.total > 0 && d.done === d.total }
   const qClean = quits.filter((h) => !m.slips.some((s) => s.habitId === h.id && s.day === m.t)).length
   let n = 1
@@ -480,7 +482,7 @@ function paneBody() {
     const d = folderDone(m, f.list)
     out.push(`<div class="plbl" ${ix()}>${esc(f.r.title)}, ${d.done} of ${d.total}</div>${list.map(row).join('')}`)
   }
-  const loose = m.habits.filter((h) => !h.folderId && !m.own.has(h.id) && due(h))
+  const loose = m.habits.filter((h) => m.alone(h) && !m.own.has(h.id) && due(h))
   if (loose.length) out.push(`<div class="plbl" ${ix()}>On their own, ${loose.filter((h) => doneNow(m, h)).length} of ${loose.length}</div>${loose.map(row).join('')}`)
   if (!out.length) out.push(`<p class="sub" ${ix()}>Nothing is due today.</p>`)
   out.push(`<button class="opt press" ${ix()} data-act="x_hab_open" data-v="habits">${I('habits', 16)}<span>Open Habits</span></button>`)
@@ -794,7 +796,7 @@ function seed(b) {
 export function init(ctx) {
   X = ctx
   Object.assign(ctx.P, UI)
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=291937x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=310805x">')
   core.seed((b) => { try { for (const k of ['habits', 'habitLog', 'routines', 'routineLog', 'slips']) if (!Array.isArray(b[k])) b[k] = []; seed(b) } catch (e) { console.error('hab seed', e) } })
   core.onReady(() => { X.render(); draw() })
   /* remember the element that was clicked, so a menu opens beside it; close layers on an outside click */

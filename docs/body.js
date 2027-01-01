@@ -10,7 +10,8 @@
      numbers match get_gym. Goals change only through add_gym_goal, edit_gym_goal, delete_gym_goal.
    - Longevity is computed from the state row with the connector's streak and goal helpers.
    Signed out, all of it is invented demo data and nothing leaves the page. */
-import { core } from './core.js?v=011418x'
+import { core } from './core.js?v=011912x'
+import { moneyStore } from './money.js?v=011912x'
 
 let X = null
 const SB = 'https://fhfempisopwsdkmvywbt.supabase.co'
@@ -260,7 +261,8 @@ export const floorStore = {
 }
 function parsed() {
   if (!core.ready) return null
-  if (!G.h && G.raw) G.h = core.M.ops_body.parseHevy(G.raw)
+  const ch = moneyStore.map('challenges')
+  if (G.raw && (!G.h || G.ch !== JSON.stringify(ch))) { G.ch = JSON.stringify(ch); G.h = core.M.ops_body.parseHevy(G.raw, core.M.ops_challenges.challengeOnly(ch || {})) }
   return G.h
 }
 /* What V1 last cached on this device, shown until the live read lands (no titles, no stair days). */
@@ -761,7 +763,7 @@ function seedDemo() {
 export function init(ctx) {
   X = ctx
   ctx.P.edit = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="body.css?v=011418x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="body.css?v=011912x">')
   seedDemo()
   core.onReady(() => X.render())
   globalThis.__mcJarExt = { sections: () => { try { return jarSections() } catch (e) { console.error('body', e); return `<section class="card g" style="padding:22px"><p class="sub">This part of the Jar could not draw: ${esc(e && e.message)}</p></section>` } }, slot: () => navSlot('jar') }

@@ -3,8 +3,8 @@
    Challenges are the rows the phone app keeps too (profile settings, map by id; the shape and the one counting rule
    live in the connector's ops-challenges.ts, used here as core.M.ops_challenges). Slips and habit ticks stay where
    they were. hab.js owns the sheet layer and passes its helpers in as K. */
-import { core } from './core.js?v=011418x'
-import { moneyStore } from './money.js?v=011418x'
+import { core } from './core.js?v=011912x'
+import { moneyStore } from './money.js?v=011912x'
 
 const REWARDS = ['Film night', 'Free evening', 'Day trip', 'Favourite food']
 const STEPS = [1, 3, 7, 14, 30, 60, 90, 180, 365]

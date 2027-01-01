@@ -257,3 +257,7 @@ body:has(#plundo.on) .toast{bottom:calc(92px*var(--u))}
 
 @media (max-width:700px){.ch-claims{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;padding:calc(24px*var(--u)) 0;margin:calc(-24px*var(--u)) 0}.ch-claim{flex:none;scroll-snap-align:start;white-space:nowrap}}
 .ch-ok{align-self:center;display:grid;place-items:center;flex:none;width:calc(36px*var(--u));height:calc(36px*var(--u));border-radius:50%;background:#ffc24b;color:#1a1208;font-style:normal}
+/* a suggestion is something to press */
+.ch-i .hb-qa .pill.m{background-color:#ffc24b;color:#1a1208;font-weight:700}
+/* the finished ones go on to the side on a narrow screen: the edge fades and an arrow says so */
+@media (max-width:700px){.ch-done.more{position:relative}.ch-done.more .ch-shelf{-webkit-mask-image:linear-gradient(90deg,#000 80%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 80%,rgba(0,0,0,.25))}.ch-done.more::after{content:'\203A';position:absolute;z-index:3;right:calc(8px*var(--u));bottom:calc(150px*var(--u));width:calc(34px*var(--u));height:calc(34px*var(--u));border-radius:50%;background:rgba(6,18,22,.88);color:#fff;font:700 calc(24px*var(--u))/calc(31px*var(--u)) system-ui,sans-serif;text-align:center;pointer-events:none}}

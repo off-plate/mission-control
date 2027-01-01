@@ -3,8 +3,8 @@
    Challenges are the rows the phone app keeps too (profile settings, map by id; the shape and the one counting rule
    live in the connector's ops-challenges.ts, used here as core.M.ops_challenges). Slips and habit ticks stay where
    they were. hab.js owns the sheet layer and passes its helpers in as K. */
-import { core } from './core.js?v=011257x'
-import { moneyStore } from './money.js?v=011257x'
+import { core } from './core.js?v=011306x'
+import { moneyStore } from './money.js?v=011306x'
 
 const REWARDS = ['Film night', 'Free evening', 'Day trip', 'Favourite food']
 const STEPS = [1, 3, 7, 14, 30, 60, 90, 180, 365]
@@ -247,7 +247,7 @@ export function makeQuit(K) {
  ${claim ? `<div class="ch-claims">${claim}</div>` : ''}
  ${on.length ? `<div class="ch-grid">${on.map(([c, s]) => runCard(m, c, s, i++)).join('')}</div>`
       : `<div class="ch-grid"><section class="ch-sc g" style="--i:${i++}">${tower([], { of: 30 })}<footer><div class="ch-num sm"><b class="cond">A dark house</b></div><p>Every day you keep something small lights one window.</p><div class="ch-btns">${main('x_hab_cnew', '|', 'Start one')}</div></footer></section></div>`}
- ${over.length ? `<section class="hsec ch-done">${head('Finished')}${shelf}</section>` : ''}
+ ${over.length ? `<section class="hsec ch-done${over.length > 1 ? ' more' : ''}">${head('Finished')}${shelf}</section>` : ''}
  ${tips.length ? `<section class="hsec">${head('Worth trying')}<div class="hcards hb-qs">${tips.map((x) => `<section class="qt g ch-i" data-k="ci-${esc(x.h.id)}" style="--i:${i++};--h:${colOf(x.h)}"><div class="ch hb-qh">${icHtml(icOf(x.h), 24)}<h3 title="${esc(x.t)}">${esc(x.t)}</h3></div><p class="sub">${esc(x.s)}</p><div class="hb-qa"><button class="pill m press" data-act="x_hab_cnew" data-v="${x.k}|${esc(x.h.id)}|${x.n}~${x.j}">Try it</button></div></section>`).join('')}</div></section>` : ''}</div>`
   }
 
@@ -366,9 +366,9 @@ export function makeQuit(K) {
       else { it('gmove', `${id}|pause`, 'Pause'); it('gmove', `${id}|hold`, 'Hold this target for a few days'); it('gmove', `${id}|back`, 'One step back'); it('gmove', `${id}|faster`, c.p.dir < 0 ? 'Cut down faster' : 'Grow faster'); if (g.v !== 1) it('gmove', `${id}|normal`, 'Back to the normal pace') }
       sep()
     }
-    if (s.state === 'run') it('cstop', id, 'Stop it')
+    if (s.state === 'run') it('cstop', id, 'Stop, keep the days')
     else if (c.k === 'hand' || habitOf(m, c)) it('cagain', id, 'Try it again')
-    sep(); it('cdel', id, S().hb_arm === 'c:' + id ? 'Tap again to delete' : 'Delete', 'hb-danger')
+    sep(); it('cdel', id, S().hb_arm === 'c:' + id ? 'Tap again to delete' : 'Delete with its days', 'hb-danger')
   }
   async function act(a, v) {
     const [p1, p2, p3] = String(v ?? '').split('|'), st = S(), map = rows() || {}, c = map[p1], shut = () => { st.hb_menu = null; st.hb_arm = null; draw() }

@@ -6,8 +6,8 @@
    Owns: habTab('habits'), and through quit.js habTab('chal') and habTab('quit'), habNew for those three, pane('habits'), and the write buttons of the
    Yesterday review (daily.js renders them with data-act="x_hab_yd*"). Sheets, menus, listboxes and the day
    picker live in one root on <body> (#hbroot), so no glass ancestor can trap their fixed position. */
-import { core } from './core.js?v=011257x'
-import { makeQuit } from './quit.js?v=011257x'
+import { core } from './core.js?v=011306x'
+import { makeQuit } from './quit.js?v=011306x'
 
 const PALETTE = ['#A3E635', '#A78BFA', '#38BDF8', '#F472B6', '#FB923C', '#2DD4BF', '#22D3EE', '#FACC15', '#4ADE80', '#818CF8', '#F87171', '#E879F9', '#60A5FA', '#34D399', '#F59E0B', '#FB7185', '#C084FC', '#5EEAD4', '#FDBA74', '#94A3B8']
 const ICONS = {
@@ -729,7 +729,7 @@ function seed(b) {
 export function init(ctx) {
   X = ctx
   Object.assign(ctx.P, UI)
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=011257x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=011306x">')
   core.seed((b) => { try { for (const k of ['habits', 'habitLog', 'routines', 'routineLog', 'slips']) if (!Array.isArray(b[k])) b[k] = []; seed(b) } catch (e) { console.error('hab seed', e) } })
   QZ = makeQuit({ I, esc, icHtml, icOf, colOf, model, run, draw, S, fmtD, fmtDY, plural, lb, dateField, fld, fdiv, canTick, ctx: () => X }); QZ.demo()
   core.onReady(() => { X.render(); draw() })

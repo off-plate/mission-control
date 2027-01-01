@@ -3,10 +3,11 @@
    here is exactly the row V1 and the connector write. Derived numbers (streaks, days clean, periods) come
    from the connector's own helpers (core.M.ops_growth).
 
-   Owns: habTab('habits'), habTab('quit'), habNew for those two, pane('habits'), and the write buttons of the
+   Owns: habTab('habits'), and through quit.js habTab('chal') and habTab('quit'), habNew for those three, pane('habits'), and the write buttons of the
    Yesterday review (daily.js renders them with data-act="x_hab_yd*"). Sheets, menus, listboxes and the day
    picker live in one root on <body> (#hbroot), so no glass ancestor can trap their fixed position. */
-import { core } from './core.js?v=312029x'
+import { core } from './core.js?v=011257x'
+import { makeQuit } from './quit.js?v=011257x'
 
 const PALETTE = ['#A3E635', '#A78BFA', '#38BDF8', '#F472B6', '#FB923C', '#2DD4BF', '#22D3EE', '#FACC15', '#4ADE80', '#818CF8', '#F87171', '#E879F9', '#60A5FA', '#34D399', '#F59E0B', '#FB7185', '#C084FC', '#5EEAD4', '#FDBA74', '#94A3B8']
 const ICONS = {
@@ -46,7 +47,6 @@ const PER = [['day', 'a day'], ['week', 'a week'], ['month', 'a month']]
 const MEAS = [['times', 'Times you do it'], ['minutes', 'Minutes of focus time'], ['amount', 'An amount, like ml or pages']]
 const SLOTW = { morning: 'morning', noon: 'noon', afternoon: 'afternoon', evening: 'evening' }
 const HEVY = 'workout / gym / fitness', CARDIO = 'bike / run / stairs'
-const QUIT_MILES = [7, 30, 90, 100, 180, 365]
 const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 let X = null, S0 = null, root = null, lastEl = null
@@ -388,79 +388,6 @@ function habitsTab() {
   return `<div class="in hb-page">${bar}${runner(m)}${parts.join('')}</div>`
 }
 
-/* ============================== the Quitting tab (V1 quitting.tsx) ============================== */
-const FALLS = [[3, 5, 'Crushing'], [7, 4, 'Very poor'], [13, 3, 'Poor'], [29, 2, 'Bad'], [Infinity, 1, 'Minor setback']]
-const strength = (run) => (run >= 60 ? 6 : run >= 30 ? 5 : run >= 21 ? 4 : run >= 14 ? 3 : run >= 7 ? 2 : 1)
-function attemptStart(m, h) {
-  if (!h.quitSince) return undefined
-  const days = [...new Set(m.slips.filter((s) => s.habitId === h.id).map((s) => s.day))].filter((k) => k >= h.quitSince).sort()
-  let start = h.quitSince
-  for (const d of days) { const lo = m.g.addDays(d, -6); if (days.filter((k) => k >= lo && k <= d && k >= start).length >= 4) start = m.g.addDays(d, 1) }
-  return start
-}
-function holdOf(m, h, began) {
-  if (!began) return { lvl: 'new', word: 'No start date', detail: '' }
-  const age = Math.max(1, Math.round((Date.parse(m.t + 'T12:00:00Z') - Date.parse(began + 'T12:00:00Z')) / 864e5) + 1)
-  const span = Math.min(90, age), from = m.g.addDays(m.t, -(span - 1))
-  const n = new Set(m.slips.filter((s) => s.habitId === h.id && s.day >= from && s.day >= began).map((s) => s.day)).size
-  const detail = n === 0 ? `No slips in ${span} days` : `${plural(n, 'slip')} in ${span} days`
-  if (age < 14) return { lvl: 'new', word: 'Just started', detail }
-  const per30 = (n / span) * 30
-  if (n === 0) return { lvl: 'solid', word: 'Solid', detail }
-  if (per30 <= 0.5) return { lvl: 'steady', word: 'Steady', detail }
-  if (per30 <= 1.5) return { lvl: 'shaky', word: 'Shaky', detail }
-  return { lvl: 'rough', word: 'Failing often', detail }
-}
-function heat(m, h) {
-  const g = m.g, sl = new Set(m.slips.filter((s) => s.habitId === h.id).map((s) => s.day)), info = new Map()
-  if (h.quitSince) {
-    let run = 0
-    for (let d = h.quitSince; d <= m.t; d = g.addDays(d, 1)) {
-      if (sl.has(d)) { const f = FALLS.find((x) => run <= x[0]); info.set(d, [`r${f[1]}`, `${fmtD(d)}: slipped after ${plural(run, 'day')}. ${f[2]}`]); run = 0 }
-      else { run++; info.set(d, [`g${strength(run)}`, `${fmtD(d)}: clean day ${run}`]) }
-    }
-  }
-  const end = g.addDays(g.mondayOf(m.t), 6), out = []
-  for (let i = 0; i < 18 * 7; i++) {
-    const d = g.addDays(end, i - (18 * 7 - 1))
-    if (d > m.t) { out.push('<i class="no"></i>'); continue }
-    const c = info.get(d) || ['pre', `${fmtD(d)}: before you started`]
-    out.push(`<i class="${c[0]}" title="${esc(c[1])}"></i>`)
-  }
-  return `<div class="hb-heat" aria-label="Last 18 weeks">${out.join('')}</div>`
-}
-function quitTab() {
-  if (!core.ready) return '<div class="in"><section class="card g" style="padding:22px"><p class="sub">Loading</p></section></div>'
-  const m = model(), g = m.g, st = S()
-  const qs = m.habits.filter((h) => h.kind === 'break').map((h) => {
-    const began = attemptStart(m, h)
-    const dIn = began ? Math.max(0, Math.round((Date.parse(m.t + 'T12:00:00Z') - Date.parse(began + 'T12:00:00Z')) / 864e5)) : null
-    return { h, clean: g.daysClean(h, m.slips, m.t) ?? 0, best: g.bestCleanRun(h, m.slips, m.t), hold: holdOf(m, h, began), dIn, slips: g.slipCount(h, m.slips) }
-  }).sort((a, b) => Number(!!a.h.paused) - Number(!!b.h.paused) || b.clean - a.clean)
-  if (!qs.length) return '<div class="in"><section class="card g hb-empty" style="--i:1"><p class="sub">Nothing you are quitting yet. Add one with New.</p></section></div>'
-  const standing = qs.reduce((a, q) => a + q.clean, 0)
-  let n = 1
-  return `<div class="in hb-page"><div class="hsec-h"><h2>${qs.length === 1 ? 'One thing you are not doing' : `${qs.length} things you are not doing`}</h2><span class="r"><span class="cnt num">${standing} clean days standing</span></span></div>
- <div class="hcards hb-qs">${qs.map(({ h, clean, best, hold, dIn, slips }) => {
-    const next = QUIT_MILES.find((x) => x > clean) || null
-    const slippedToday = m.slips.some((s) => s.habitId === h.id && s.day === m.t)
-    const last = m.slips.filter((s) => s.habitId === h.id).map((s) => s.day).sort().pop()
-    const saved = h.dailyCost && h.quitSince ? g.daysClean(h, [], m.t) - slips : 0
-    const pct = next ? Math.min(100, Math.round((clean / next) * 100)) : 100
-    return `<section class="qt g hb-q${h.paused ? ' hb-paused' : ''}" data-k="q-${esc(h.id)}" style="--i:${n++};--h:${colOf(h)}">
-   <div class="ch hb-qh">${icHtml(icOf(h), 26)}<h3>${esc(h.name)}</h3><button class="ibs press" data-act="x_hab_menu" data-v="q|${esc(h.id)}" aria-label="Options for ${esc(h.name)}" aria-haspopup="menu">${I('dots', 18)}</button></div>
-   <div class="hb-qn"><span><b class="cond num${slippedToday ? ' hb-broke' : ''}">${clean}</b><span class="sub">clean streak</span></span><span><b class="cond num hb-q2">${dIn ?? '0'}</b><span class="sub">days in</span></span></div>
-   <div class="hb-qhold"><span class="hb-tag ${hold.lvl}">${hold.word}</span>${hold.detail ? `<span class="sub">${hold.detail}</span>` : ''}</div>
-   <div class="hb-mile"><i class="hb-bar"><u style="width:${pct}%"></u>${next && best > 0 && best < next ? `<s style="left:${Math.round((best / next) * 100)}%" title="Best run, ${best} days"></s>` : ''}</i>
-   <div class="sub hb-ml"><span>${next ? `${next - clean} to ${next}` : 'Past every milestone'}</span><span>${best > 0 ? `best ${best}` : 'no run yet'}</span></div></div>
-   ${heat(m, h)}
-   <p class="sub hb-qmeta">${h.quitSince ? `Since ${fmtDY(h.quitSince)}` : 'No start date'}${slips ? `, ${plural(slips, 'slip')}, last ${fmtD(last)}` : ', no slips'}${h.dailyCost ? `, ${(Math.max(0, saved) * h.dailyCost).toLocaleString('cs-CZ')} Kč saved` : ''}${h.paused ? ', paused' : ''}</p>
-   <div class="hb-qa">${slippedToday ? `<span class="hb-slipped">Slipped today</span><button class="pill m press" data-act="x_hab_unslip" data-v="${esc(h.id)}">${I('hb_undo', 14)}Undo</button>`
-      : `<button class="hold" data-hb-hold="${esc(h.id)}"><i class="fill"></i><span>Hold to log a slip</span></button>`}
-   <button class="pill m press" data-act="jar_giveup">I want to give up</button></div></section>`
-  }).join('')}</div></div>`
-}
-
 /* ============================== the rail pane ============================== */
 function paneBody() {
   if (!core.ready) return '<p class="sub">Loading</p>'
@@ -484,6 +411,8 @@ function paneBody() {
   }
   const loose = m.habits.filter((h) => m.alone(h) && !m.own.has(h.id) && due(h))
   if (loose.length) out.push(`<div class="plbl" ${ix()}>On their own, ${loose.filter((h) => doneNow(m, h)).length} of ${loose.length}</div>${loose.map(row).join('')}`)
+  const own = QZ.byHand()
+  if (own.length) out.push(`<div class="plbl" ${ix()}>Challenges</div>${own.map((c) => `<button class="prow press${c.on ? ' on' : ''}" ${ix()} data-act="x_hab_cday" data-v="${esc(c.id)}" data-k="pc-${esc(c.id)}">${X.CK}<span class="t"><span class="tl">${esc(c.t)}</span></span></button>`).join('')}`)
   if (!out.length) out.push(`<p class="sub" ${ix()}>Nothing is due today.</p>`)
   out.push(`<button class="opt press" ${ix()} data-act="x_hab_open" data-v="habits">${I('habits', 16)}<span>Open Habits</span></button>`)
   return out.join('')
@@ -603,9 +532,12 @@ function menuHtml() {
   const it = (a, v, l, cls = '') => items.push(`<button role="menuitem" class="${cls}" data-act="x_hab_${a}" data-v="${esc(v)}">${l}</button>`)
   if (mn.kind === 'new') { it('newh', 'habit', 'Habit'); it('newh', 'routine', 'Routine'); it('newh', 'quit', 'Something to quit'); if (archived().length) { items.push('<span class="hb-sep"></span>'); it('arch', '1', 'Bring back a deleted one') } }
   else if (mn.kind === 'arch') { items.push('<span class="hb-mlbl">Bring back</span>'); archived().slice(0, 12).forEach((h) => it('unarch', h.id, `${esc(h.name)}<small class="sub"> deleted ${fmtD(h.archivedAt)}</small>`)) }
+  else if (mn.kind === 'c') QZ.menu(mn.id, it, () => items.push('<span class="hb-sep"></span>'))
   else if (mn.kind === 'h' || mn.kind === 'q') {
     const h = m.habits.find((x) => x.id === mn.id); if (!h) return ''
     it('edit', h.id, mn.kind === 'q' ? 'Edit this quit' : 'Edit this habit')
+    if (mn.kind === 'q') { it('slip', h.id, 'Slips and earlier days'); if (!h.paused) it('cnew', `quit|${h.id}|`, 'Make it a challenge') }
+    else if (QZ && canTick(m, h)) it('cnew', `keep|${h.id}|`, 'Make it a challenge')
     it('pause', h.id, h.paused ? 'Resume it' : 'Pause it')
     if (mn.kind === 'h') { const gl = m.goalOn.get(h.id); it('goal', h.id, gl ? `Goal: ${esc(gl.name)}` : 'Set a goal on this') }
     if (mn.kind === 'h' && h.folderId) { it('runat', h.folderId, 'Run its routine') }
@@ -632,7 +564,7 @@ function draw(force) {
   const st = S(), sh = st.hb_sheet
   let html = ''
   if (sh && core.ready) {
-    const v = sh.type === 'habit' ? habitSheet(sh) : routineSheet(sh)
+    const v = sh.type === 'chal' || sh.type === 'slip' || sh.type === 'amt' ? QZ.sheet(sh) : sh.type === 'habit' ? habitSheet(sh) : routineSheet(sh)
     html += `<div class="cmdk hb-modal" data-act="x_hab_shut" role="dialog" aria-modal="true" aria-label="${esc(v.title)}"><div class="box g hb-box"><div class="hb-bh"><h2>${esc(v.title)}</h2><button class="ibs press" data-act="x_hab_shut" aria-label="Close">${I('x', 17)}</button></div>
     <div class="hb-bb">${v.body}</div><div class="hb-bf"><button class="pill m press" data-act="x_hab_shut">Cancel</button><button class="pill w press" data-act="x_hab_save"${v.can ? '' : ' disabled'}>${v.ok}</button></div></div></div>`
   }
@@ -651,6 +583,7 @@ function closeLayers() { const st = S(); let c = false; if (st.hb_lb) { st.hb_lb
 
 async function save() {
   const st = S(), sh = st.hb_sheet; if (!sh) return
+  if (sh.type === 'chal' || sh.type === 'slip' || sh.type === 'amt') return QZ.save(sh)
   const d = sh.d, m = model()
   const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : NaN }
   if (sh.type === 'habit') {
@@ -796,15 +729,16 @@ function seed(b) {
 export function init(ctx) {
   X = ctx
   Object.assign(ctx.P, UI)
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=312029x">')
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="hab.css?v=011257x">')
   core.seed((b) => { try { for (const k of ['habits', 'habitLog', 'routines', 'routineLog', 'slips']) if (!Array.isArray(b[k])) b[k] = []; seed(b) } catch (e) { console.error('hab seed', e) } })
+  QZ = makeQuit({ I, esc, icHtml, icOf, colOf, model, run, draw, S, fmtD, fmtDY, plural, lb, dateField, fld, fdiv, canTick, ctx: () => X }); QZ.demo()
   core.onReady(() => { X.render(); draw() })
   /* remember the element that was clicked, so a menu opens beside it; close layers on an outside click */
   document.addEventListener('click', (e) => {
     lastEl = e.target.closest && e.target.closest('[data-act]')
     const st = S(); if (!st) return
     if ((st.hb_lb || st.hb_dp || st.hb_menu) && !e.target.closest('.hb-lb,.hb-dp,.hb-pop,[data-act="x_hab_lb"],[data-act="x_hab_dp"],[data-act="x_hab_menu"],[data-act="x_hab_new"]')) { if (closeLayers()) draw() }
-    if (st.hb_arm && !e.target.closest('[data-act="x_hab_del"],[data-act="x_hab_rdel"],[data-act="x_hab_stepx"]')) { st.hb_arm = null; draw() }
+    if (st.hb_arm && !e.target.closest('[data-act="x_hab_del"],[data-act="x_hab_cdel"],[data-act="x_hab_rdel"],[data-act="x_hab_stepx"]')) { st.hb_arm = null; draw() }
   }, true)
   document.addEventListener('keydown', (e) => {
     const st = S(); if (!st) return
@@ -824,23 +758,15 @@ export function init(ctx) {
     st.hb_sheet.d[f] = e.target.value
     const ok = root && root.querySelector('[data-act="x_hab_save"]')
     if (ok && (f === 'name' || f === 'title')) ok.disabled = !e.target.value.trim()
+    if (ok && f === 'n' && st.hb_sheet.type === 'amt') ok.disabled = !(Number(e.target.value.replace(',', '.')) > 0)
   })
-  /* hold to log a slip */
-  let holdT = 0
-  document.addEventListener('pointerdown', (e) => {
-    const c = e.target.closest && e.target.closest('[data-hb-hold]'); if (!c) return
-    c.classList.add('holding'); const id = c.dataset.hbHold
-    holdT = setTimeout(() => { c.classList.remove('holding'); run('log_slip', { id }, () => X.toast('Slip logged. The count starts again today.')) }, 1200)
-  })
-  const stop = () => { clearTimeout(holdT); document.querySelectorAll('[data-hb-hold].holding').forEach((x) => x.classList.remove('holding')) }
-  addEventListener('pointerup', stop); addEventListener('pointercancel', stop)
   addEventListener('resize', () => { if (S() && S().hb_menu) { S().hb_menu = null; draw() } })
   document.addEventListener('scroll', () => { if (S() && S().hb_menu) { S().hb_menu = null; draw() } }, true)
 
   return {
-    habTab(f) { const h = f === 'habits' ? habitsTab() : f === 'quit' ? quitTab() : null; if (h != null) queueMicrotask(() => draw()); return h },
+    habTab(f) { const h = f === 'habits' ? habitsTab() : f === 'quit' ? QZ.quitTab() : f === 'chal' ? QZ.challengeTab() : null; if (h != null) queueMicrotask(() => draw()); return h },
     habNew(f) {
-      if (f !== 'habits' && f !== 'quit') return null
+      if (f !== 'habits' && f !== 'quit' && f !== 'chal') return null
       return `<button class="pill w press" style="height:calc(50px*var(--u));padding:0 calc(20px*var(--u))" data-act="x_hab_new" data-v="${f}" aria-haspopup="${f === 'habits' ? 'menu' : 'dialog'}">${I('plus', 16)}New</button>`
     },
     pane(id) { if (id !== 'habits') return null; queueMicrotask(() => draw()); return { title: 'Habits', body: paneBody() } },
@@ -848,7 +774,12 @@ export function init(ctx) {
   }
 }
 
+/** He ticks it himself: no number to hit, no answer to pick, no routine that sets it. */
+const canTick = (m, h) => track(m, h) === 'check' && !m.driven.has(h.id) && !m.g.habitGate(h) && !(h.alts && h.alts.length)
+let QZ = null
+
 async function act(a, v) {
+  if (await QZ.act(a, v)) return
   const st = S(), m = core.ready ? model() : null
   const [p1, p2, p3] = String(v ?? '').split('|')
   const rect = () => { const r = lastEl && lastEl.getBoundingClientRect ? lastEl.getBoundingClientRect() : { right: innerWidth / 2, bottom: 100 }; return { x: r.right, y: r.bottom } }
@@ -881,7 +812,7 @@ async function act(a, v) {
       if (r.text) X.toast(r.text.replace(/^Logged /, 'Logged '))
       return
     }
-    case 'unslip': await run('undo_slip', { id: v }, () => X.toast('Slip taken back')); return
+    case 'unslip': await run('undo_slip', p2 ? { id: p1, day: p2 } : { id: v }, () => X.toast('Slip taken back')); return
     case 'go': X.go(v); return
     case 'open': X.go(v); return
     case 'goal': {
@@ -893,6 +824,7 @@ async function act(a, v) {
     }
     case 'new': {
       if (v === 'quit') return openSheet('quit')
+      if (v === 'chal') return QZ.openChallenge()
       const r = rect(); st.hb_menu = { kind: 'new', x: r.x, y: r.y }; draw(); return
     }
     case 'arch': if (st.hb_menu) st.hb_menu = { ...st.hb_menu, kind: 'arch' }; draw(); return

@@ -56,10 +56,9 @@ const readCache = () => { try { const c = JSON.parse(localStorage.getItem(CK) ||
 const writeCache = () => { try { localStorage.setItem(CK, JSON.stringify({ me: whoami(), data: M.real, food: M.food })) } catch {} }
 const late = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('No answer')), 15000))])
 function fresh(data) {
-  const old = tasksOf(M.real); M.real = data; M.fresh = true
-  /* a device that saved from an older copy of the settings can drop Quarter tasks: put back what is newer here */
-  const now = tasksOf(data), lost = Object.fromEntries(Object.entries(old).filter(([id, t]) => !now[id] || (t.at || 0) > (now[id].at || 0)))
-  writeCache(); if (Object.keys(lost).length) saveTasks(lost)
+  const was = M.real; M.real = data; M.fresh = true; writeCache()
+  /* a device that saved from an older copy of the settings can drop rows of a map: put back what is newer here */
+  for (const key of MAPS) { const now = mapIn(data, key), lost = Object.fromEntries(Object.entries(mapIn(was, key)).filter(([id, t]) => !now[id] || (t.at || 0) > (now[id].at || 0))); if (Object.keys(lost).length) saveMap(key, lost) }
 }
 function ensureRows() {
   if (!M.real) { const c = readCache(); if (c && c.data) { M.real = c.data; M.food = c.food } }
@@ -67,20 +66,33 @@ function ensureRows() {
   M.loading = true
   late(X.REAL.mod.loadCompass()).then((r) => { if (r.ok) fresh(r.data); else M.err = r.message || r.reason }).catch((e) => { M.err = String((e && e.message) || e) }).then(() => { M.loading = false; X.render() })
 }
-/* ---------- the Quarter page's own tasks: a map by id in the profile settings, never in To do ---------- */
-const tasksOf = (d) => (d && d.profile && d.profile.settings && d.profile.settings.quarterTasks) || {}
-const setTasks = (d, patch) => { d.profile = d.profile || { settings: {} }; d.profile.settings = { ...(d.profile.settings || {}), quarterTasks: { ...tasksOf(d), ...patch } } }
-let held = {}, line = Promise.resolve()
-function saveTasks(patch) {
-  if (!real()) { ensure(); setTasks(D(), patch); X.render(); return Promise.resolve(true) }
-  held = { ...held, ...patch }; X.render()
-  const p = line.then(() => late(X.REAL.mod.moneyOp({ t: 'settings', patch: { quarterTasks: patch } }))).catch((e) => ({ ok: false, message: String((e && e.message) || e) })).then((r) => {
-    if (r.ok && M.real) { setTasks(M.real, patch); writeCache() }
-    for (const id of Object.keys(patch)) if (held[id] === patch[id]) delete held[id]
+/* ---------- maps by id in the profile settings: the Quarter page's own tasks (never in To do) and the challenges ---------- */
+const MAPS = ['quarterTasks', 'challenges']
+const mapIn = (d, key) => (d && d.profile && d.profile.settings && d.profile.settings[key]) || {}
+const setMap = (d, key, patch) => { d.profile = d.profile || { settings: {} }; d.profile.settings = { ...(d.profile.settings || {}), [key]: { ...mapIn(d, key), ...patch } } }
+const held = { quarterTasks: {}, challenges: {} }
+let line = Promise.resolve()
+function saveMap(key, patch) {
+  if (!real()) { ensure(); setMap(D(), key, patch); X.render(); return Promise.resolve(true) }
+  Object.assign(held[key], patch); X.render()
+  const p = line.then(() => late(X.REAL.mod.moneyOp({ t: 'settings', patch: { [key]: patch } }))).catch((e) => ({ ok: false, message: String((e && e.message) || e) })).then((r) => {
+    if (r.ok && M.real) { setMap(M.real, key, patch); writeCache() }
+    for (const id of Object.keys(patch)) if (held[key][id] === patch[id]) delete held[key][id]
     if (!r.ok) X.toast('Not saved: ' + r.message)
     X.render(); return r.ok
   })
   line = p; return p
+}
+/** One change to one row of a map, made on the newest copy: the phone may have written to it since this page was opened. Shown at once. */
+async function changeRow(key, id, make) {
+  const now = () => ({ ...mapIn(D(), key), ...held[key] })[id]
+  if (!real()) return saveMap(key, { [id]: make(now()) })
+  const shown = make(now()), drop = () => { if (held[key][id] === shown) delete held[key][id] }
+  held[key][id] = shown; X.render()
+  const r = await late(X.REAL.mod.loadCompass()).catch((e) => ({ ok: false, message: String((e && e.message) || e) }))
+  if (!r.ok) { drop(); X.toast('Not saved: ' + (r.message || r.reason)); X.render(); return false }
+  drop(); fresh(r.data)
+  const c = now(); return c ? saveMap(key, { [id]: make(c) }) : (X.render(), false)
 }
 function ensure() {
   if (!real()) { if (!M.demo) M.demo = demoData(); return }
@@ -462,7 +474,7 @@ function act(a, v) {
 /* other devices write bills and debts too: read them again on wake and on Sync now */
 let synced = 0
 const again = async (k) => {
-  if (!real() || writing || k === 'change' || (X.S.p !== 'money' && X.S.p !== 'quarter' && k !== 'force') || (k === 'tick' && Date.now() - synced < 120000)) return
+  if (!real() || writing || k === 'change' || (!['money', 'quarter', 'habits'].includes(X.S.p) && k !== 'force') || (k === 'tick' && Date.now() - synced < 120000)) return
   synced = Date.now(); await reload()
   if (k !== 'tick') { const r = await X.REAL.mod.loadRevolut(addDays(todayISO(), -730)); if (r.ok) M.rev = { rows: r.rows, sync: r.sync, pockets: r.pockets, asOf: (r.sync && r.sync.range_to) || todayISO() } }
   X.render()
@@ -474,7 +486,10 @@ export const moneyStore = {
   retry() { M.err = ''; if (X) X.render() },
   write: (op, local, msg) => write(op, local, msg),
   keepFood(n) { if (real() && M.food !== n) { M.food = n; if (M.real) writeCache() } },
-  tasks() { if (!X) return {}; if (real()) ensureRows(); else ensure(); return { ...tasksOf(D()), ...(real() ? held : {}) } },
-  saveTasks,
+  /** The rows of one settings map, or null while they are not read yet. */
+  map(key) { if (!X) return null; if (real()) ensureRows(); else ensure(); return D() ? { ...mapIn(D(), key), ...(real() ? held[key] : {}) } : null },
+  error: () => M.err,
+  tasks() { return this.map('quarterTasks') || {} },
+  saveMap, changeRow, saveTasks: (patch) => saveMap('quarterTasks', patch),
 }
 export function initMoney(ctx) { X = ctx; if (typeof window !== 'undefined') addEventListener('mc-sync', (e) => { again(e.detail).catch(() => {}) }); return { tMoney, slot, act, warm: () => { if (real()) ensureRows() } } }

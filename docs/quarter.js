@@ -6,11 +6,11 @@
    Money is the second view, behind the switch: the Money page's own rows, one cycle (14th to 13th) per month.
 
    m is a month counted from January of the year on screen: 12 is January of the next one. */
-import { core } from './core.js?v=312029x'
-import { moneyStore } from './money.js?v=312029x'
-import { unpaidInvoices } from './inv.js?v=312029x'
-import { prospectStore } from './bizp.js?v=312029x'
-import { floorStore } from './body.js?v=312029x'
+import { core } from './core.js?v=011257x'
+import { moneyStore } from './money.js?v=011257x'
+import { unpaidInvoices } from './inv.js?v=011257x'
+import { prospectStore } from './bizp.js?v=011257x'
+import { floorStore } from './body.js?v=011257x'
 import * as MC from './money-calc.js'
 let C = null, YEAR = 2000
 const A = (a) => `x_quarter_${a}`
